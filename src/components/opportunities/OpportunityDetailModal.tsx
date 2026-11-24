@@ -40,6 +40,15 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
   const { navigate } = useApp();
   const [copied, setCopied] = React.useState(false);
 
+  React.useEffect(() => {
+    if (!opportunity) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [opportunity, onClose]);
+
   if (!opportunity) return null;
 
   const daysLeft = getDaysUntilDeadline(opportunity.deadline);
@@ -83,6 +92,9 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
       onClick={onClose}
     >
       <div 
+        role="dialog"
+        aria-modal="true"
+        aria-label={opportunity.title}
         className="relative w-full max-w-3xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-y-auto flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >

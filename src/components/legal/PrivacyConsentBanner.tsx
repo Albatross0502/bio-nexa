@@ -1,27 +1,34 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ShieldCheck, Cookie } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
+  PRIVACY_CONSENT_EVENT,
   readPrivacyConsent,
-  savePrivacyConsent
+  savePrivacyConsent,
 } from '../../services/legal/legalCompliance';
 
 export const PrivacyConsentBanner: React.FC = () => {
   const { navigate, currentPath, addToast } = useApp();
   const [savedConsent, setSavedConsent] = useState(() => readPrivacyConsent());
 
+  useEffect(() => {
+    const sync = () => setSavedConsent(readPrivacyConsent());
+    window.addEventListener(PRIVACY_CONSENT_EVENT, sync);
+    return () => window.removeEventListener(PRIVACY_CONSENT_EVENT, sync);
+  }, []);
+
   // Don't obstruct the Admin login portal or show once consent preference is stored
   if (savedConsent || currentPath.startsWith('/admin')) {
     return null;
   }
 
-  const handleChoice = (allowOptionalTelemetry: boolean) => {
-    const next = savePrivacyConsent(allowOptionalTelemetry);
+  const handleChoice = (allowOptional: boolean) => {
+    const next = savePrivacyConsent(allowOptional, undefined, allowOptional);
     setSavedConsent(next);
     addToast(
-      allowOptionalTelemetry
-        ? 'Privacy preferences saved (All session & functional tools enabled).'
-        : 'Saved: Essential Only mode active (optional Google Apps Script telemetry disabled).',
+      allowOptional
+        ? 'Privacy preferences saved (Optional session entry count & YouTube embeds enabled).'
+        : 'Saved: Essential Only mode active (optional telemetry & external video embeds blocked).',
       'info'
     );
   };
@@ -42,7 +49,7 @@ export const PrivacyConsentBanner: React.FC = () => {
               <span>Privacy, Cookies &amp; Browser Storage Notice (India DPDP Act)</span>
             </div>
             <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
-              BIO-INEXA uses strictly necessary browser storage for bookmarks/theme, strictly necessary HttpOnly session cookies for authenticated Student &amp; Admin accounts, and an optional session visit ping via Google Apps Script. No advertising trackers are used.{' '}
+              BIO-INEXA uses strictly necessary browser storage for theme/bookmarks and HttpOnly session cookies for signed-in Student, Company &amp; Admin accounts. Optional Google Apps Script visit pings and external YouTube video embeds stay <strong>off by default</strong> unless you opt in. Zero advertising trackers are used.{' '}
               <button
                 type="button"
                 onClick={() => navigate('/privacy')}
@@ -56,7 +63,7 @@ export const PrivacyConsentBanner: React.FC = () => {
                 onClick={() => navigate('/cookies')}
                 className="font-semibold text-[#0B2A5B] dark:text-sky-300 underline cursor-pointer"
               >
-                Cookie &amp; Tracking Inventory
+                Cookie &amp; Tracking Controls
               </button>
             </p>
           </div>

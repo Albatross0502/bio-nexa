@@ -1,0 +1,13 @@
+# BIO-INEXA Robots Exclusion Protocol
+# https://bio-inexa-0.netlify.app/
+
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /dashboard-student
+Disallow: /dashboard-company
+Disallow: /student/
+Disallow: /company/
+
+Sitemap: https://bio-inexa-0.netlify.app/sitemap.xml

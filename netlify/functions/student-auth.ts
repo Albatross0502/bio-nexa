@@ -41,6 +41,16 @@ import {
   verifyStudentPassword,
 } from '../../src/services/student/studentAuthService';
 import {
+  buildStudentApplicationSummary,
+  partitionSavedItems,
+  validateExternalRedirectInput,
+  validateExternalRedirectUpdate,
+  validateSavedItemInput,
+} from '../../src/services/dashboard/dashboardHelpers';
+import { isCourseExpired } from '../../src/services/courses/courseHelpers';
+import { isWorkshopExpired } from '../../src/services/workshops/workshopHelpers';
+import { getEmailProviderConfig } from '../../src/services/notifications/emailNotificationService';
+import {
   errorResponse,
   extractSubPath,
   getHeader,
@@ -792,6 +802,306 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
     }
 
     return methodNotAllowedResponse(event, ['POST', 'DELETE']);
+  }
+
+  // =========================================================================
+  // PHASE 16: REAL STUDENT DASHBOARD ENDPOINTS
+  // =========================================================================
+
+  // GET /api/student/dashboard
+  if (subPath === 'dashboard') {
+    if (method !== 'GET') return methodNotAllowedResponse(event, ['GET']);
+    const [savedItems, portalAppsRaw, externalRedirects, notifications, allCourses, allWorkshops] =
+      await Promise.all([
+        repo.getStudentSavedItems(verified.student.id),
+        repo.getStudentPortalApplications(verified.student.email),
+        repo.getStudentExternalRedirects(verified.student.id),
+        repo.getUserNotifications('student', verified.student.id, 50),
+        repo.getCourses({ onlyApproved: true }).catch(() => []),
+        repo.getWorkshops({ onlyApproved: true }).catch(() => []),
+      ]);
+
+    const partitioned = partitionSavedItems(savedItems);
+    const portalApplications = portalAppsRaw.map((app: any) => ({
+      ...app,
+      channel: 'bionexa_portal' as const,
+    }));
+    const applicationSummary = buildStudentApplicationSummary(portalApplications, externalRedirects);
+    const unreadNotificationsCount = notifications.filter((n) => !n.isRead).length;
+    const courses = allCourses
+      .filter((c: any) => !isCourseExpired(c))
+      .slice(0, 12);
+    const workshops = allWorkshops
+      .filter((w: any) => !isWorkshopExpired(w))
+      .slice(0, 12);
+
+    return jsonResponse(
+      event,
+      200,
+      {
+        success: true,
+        profile: safeProfile,
+        savedItems,
+        savedOpportunities: partitioned.savedOpportunities,
+        savedInternships: partitioned.savedInternships,
+        savedCourses: partitioned.savedCourses,
+        savedWorkshops: partitioned.savedWorkshops,
+        portalApplications,
+        externalRedirects,
+        applicationSummary,
+        courses,
+        workshops,
+        notifications,
+        unreadNotificationsCount,
+      },
+      ['GET']
+    );
+  }
+
+  // GET & POST /api/student/saved-items
+  if (subPath === 'saved-items') {
+    if (method === 'GET') {
+      const savedItems = await repo.getStudentSavedItems(verified.student.id);
+      return jsonResponse(
+        event,
+        200,
+        { success: true, savedItems, ...partitionSavedItems(savedItems) },
+        ['GET', 'POST']
+      );
+    }
+    if (method === 'POST') {
+      const parsed = parseJsonBody(event);
+      if (!parsed.ok) {
+        return errorResponse(event, 400, 'Bad Request', parsed.message, {
+          code: 'INVALID_JSON',
+          allowedMethods: ['GET', 'POST'],
+        });
+      }
+      const validated = validateSavedItemInput(parsed.data || {});
+      if (!validated.valid || !validated.value) {
+        return errorResponse(event, 400, 'Validation Error', validated.error || 'Invalid saved item.', {
+          code: 'INVALID_SAVED_ITEM',
+          allowedMethods: ['GET', 'POST'],
+        });
+      }
+      const savedItem = await repo.upsertStudentSavedItem({
+        studentId: verified.student.id,
+        ...validated.value,
+      });
+      return jsonResponse(
+        event,
+        201,
+        { success: true, savedItem, message: 'Saved to your dashboard.' },
+        ['GET', 'POST']
+      );
+    }
+    return methodNotAllowedResponse(event, ['GET', 'POST']);
+  }
+
+  // DELETE /api/student/saved-items/:itemId
+  if (subPath.startsWith('saved-items/')) {
+    if (method !== 'DELETE') return methodNotAllowedResponse(event, ['DELETE']);
+    const itemId = decodeURIComponent(subPath.slice('saved-items/'.length)).trim();
+    if (!itemId) {
+      return errorResponse(event, 400, 'Validation Error', 'Item identifier is required.', {
+        code: 'INVALID_ITEM_ID',
+        allowedMethods: ['DELETE'],
+      });
+    }
+    const itemType = (event.queryStringParameters?.itemType || '').trim() || undefined;
+    const deleted = await repo.deleteStudentSavedItem(verified.student.id, itemId, itemType as any);
+    return jsonResponse(event, 200, { success: true, deleted }, ['DELETE']);
+  }
+
+  // GET & POST /api/student/external-applications
+  if (subPath === 'external-applications') {
+    if (method === 'GET') {
+      const externalRedirects = await repo.getStudentExternalRedirects(verified.student.id);
+      return jsonResponse(event, 200, { success: true, externalRedirects }, ['GET', 'POST']);
+    }
+    if (method === 'POST') {
+      const parsed = parseJsonBody(event);
+      if (!parsed.ok) {
+        return errorResponse(event, 400, 'Bad Request', parsed.message, {
+          code: 'INVALID_JSON',
+          allowedMethods: ['GET', 'POST'],
+        });
+      }
+      const validated = validateExternalRedirectInput(parsed.data || {});
+      if (!validated.valid || !validated.value) {
+        return errorResponse(
+          event,
+          400,
+          'Validation Error',
+          validated.error || 'Invalid external redirect payload.',
+          { code: 'INVALID_EXTERNAL_REDIRECT', allowedMethods: ['GET', 'POST'] }
+        );
+      }
+      const externalRedirect = await repo.recordStudentExternalRedirect({
+        studentId: verified.student.id,
+        ...validated.value,
+      });
+      return jsonResponse(
+        event,
+        201,
+        {
+          success: true,
+          externalRedirect,
+          message:
+            'External employer website redirect logged for your personal reference (not a BIO-INEXA transaction).',
+        },
+        ['GET', 'POST']
+      );
+    }
+    return methodNotAllowedResponse(event, ['GET', 'POST']);
+  }
+
+  // PATCH & DELETE /api/student/external-applications/:id
+  if (subPath.startsWith('external-applications/')) {
+    const recordId = decodeURIComponent(subPath.slice('external-applications/'.length)).trim();
+    if (method === 'PATCH') {
+      const parsed = parseJsonBody(event);
+      if (!parsed.ok) {
+        return errorResponse(event, 400, 'Bad Request', parsed.message, {
+          code: 'INVALID_JSON',
+          allowedMethods: ['PATCH', 'DELETE'],
+        });
+      }
+      const validated = validateExternalRedirectUpdate(parsed.data || {});
+      if (!validated.valid || !validated.value) {
+        return errorResponse(event, 400, 'Validation Error', validated.error || 'Invalid update.', {
+          code: 'INVALID_EXTERNAL_UPDATE',
+          allowedMethods: ['PATCH', 'DELETE'],
+        });
+      }
+      const updated = await repo.updateStudentExternalRedirect(
+        verified.student.id,
+        recordId,
+        validated.value
+      );
+      if (!updated) {
+        return errorResponse(event, 404, 'Not Found', 'External redirect record not found.', {
+          code: 'EXTERNAL_REDIRECT_NOT_FOUND',
+          allowedMethods: ['PATCH', 'DELETE'],
+        });
+      }
+      return jsonResponse(event, 200, { success: true, externalRedirect: updated }, ['PATCH', 'DELETE']);
+    }
+    if (method === 'DELETE') {
+      const deleted = await repo.deleteStudentExternalRedirect(verified.student.id, recordId);
+      if (!deleted) {
+        return errorResponse(event, 404, 'Not Found', 'External redirect record not found.', {
+          code: 'EXTERNAL_REDIRECT_NOT_FOUND',
+          allowedMethods: ['PATCH', 'DELETE'],
+        });
+      }
+      return jsonResponse(event, 200, { success: true }, ['PATCH', 'DELETE']);
+    }
+    return methodNotAllowedResponse(event, ['PATCH', 'DELETE']);
+  }
+
+  // GET /api/student/notifications
+  if (subPath === 'notifications') {
+    if (method !== 'GET') return methodNotAllowedResponse(event, ['GET']);
+    const notifications = await repo.getUserNotifications('student', verified.student.id, 50);
+    return jsonResponse(
+      event,
+      200,
+      { success: true, notifications, unreadCount: notifications.filter((n) => !n.isRead).length },
+      ['GET']
+    );
+  }
+
+  // POST /api/student/notifications/read-all
+  if (subPath === 'notifications/read-all') {
+    if (method !== 'POST') return methodNotAllowedResponse(event, ['POST']);
+    const markedRead = await repo.markAllUserNotificationsRead('student', verified.student.id);
+    return jsonResponse(event, 200, { success: true, markedRead }, ['POST']);
+  }
+
+  // PATCH /api/student/notifications/:id/read
+  if (subPath.startsWith('notifications/') && subPath.endsWith('/read')) {
+    if (method !== 'PATCH') return methodNotAllowedResponse(event, ['PATCH']);
+    const ntfId = decodeURIComponent(subPath.slice('notifications/'.length, -'/read'.length)).trim();
+    const updated = await repo.markUserNotificationRead('student', verified.student.id, ntfId);
+    return jsonResponse(event, 200, { success: true, updated }, ['PATCH']);
+  }
+
+  // GET / PATCH /api/student/notification-preferences
+  if (subPath === 'notification-preferences') {
+    if (method === 'GET') {
+      const prefs = await repo.getEmailPreferences(verified.student.email);
+      const emailHistory = await repo.getEmailNotificationLogs({
+        recipientEmail: verified.student.email,
+        limit: 40,
+      });
+      return jsonResponse(
+        event,
+        200,
+        {
+          success: true,
+          preferences: prefs || {
+            email: verified.student.email.toLowerCase(),
+            userRole: 'student',
+            userId: verified.student.id,
+            optionalOpportunityAlerts: true,
+            optionalWorkshopUpdates: true,
+            optionalCourseUpdates: true,
+            optionalNewsletter: true,
+            unsubscribedAllOptional: false,
+            updatedAt: new Date().toISOString(),
+          },
+          emailHistory,
+          providerConfigured: getEmailProviderConfig().configured,
+        },
+        ['GET', 'PATCH']
+      );
+    }
+    if (method === 'PATCH') {
+      const parsedBody = parseJsonBody(event);
+      if (!parsedBody.ok) {
+        return errorResponse(event, 400, 'Invalid JSON', parsedBody.message, {
+          code: 'INVALID_JSON',
+          allowedMethods: ['GET', 'PATCH'],
+        });
+      }
+      const body = parsedBody.data;
+      const unsubAll =
+        typeof body.unsubscribedAllOptional === 'boolean'
+          ? body.unsubscribedAllOptional
+          : undefined;
+      const updated = await repo.upsertEmailPreferences(verified.student.email, {
+        userRole: 'student',
+        userId: verified.student.id,
+        optionalOpportunityAlerts:
+          unsubAll === true
+            ? false
+            : typeof body.optionalOpportunityAlerts === 'boolean'
+            ? body.optionalOpportunityAlerts
+            : undefined,
+        optionalWorkshopUpdates:
+          unsubAll === true
+            ? false
+            : typeof body.optionalWorkshopUpdates === 'boolean'
+            ? body.optionalWorkshopUpdates
+            : undefined,
+        optionalCourseUpdates:
+          unsubAll === true
+            ? false
+            : typeof body.optionalCourseUpdates === 'boolean'
+            ? body.optionalCourseUpdates
+            : undefined,
+        optionalNewsletter:
+          unsubAll === true
+            ? false
+            : typeof body.optionalNewsletter === 'boolean'
+            ? body.optionalNewsletter
+            : undefined,
+        unsubscribedAllOptional: unsubAll,
+      });
+      return jsonResponse(event, 200, { success: true, preferences: updated }, ['GET', 'PATCH']);
+    }
+    return methodNotAllowedResponse(event, ['GET', 'PATCH']);
   }
 
   return errorResponse(event, 404, 'Not Found', 'Student auth endpoint not found.', {

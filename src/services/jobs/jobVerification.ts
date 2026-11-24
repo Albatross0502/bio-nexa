@@ -127,12 +127,30 @@ export function validateApplicationUrl(rawUrl?: string): ApplicationUrlValidatio
   }
 
   const domain = parsed.hostname.toLowerCase();
-  if (!domain || (!domain.includes('.') && domain !== 'localhost')) {
+  const PLACEHOLDER_OR_LOCAL_HOSTS = new Set([
+    'localhost',
+    '127.0.0.1',
+    '0.0.0.0',
+    'example.com',
+    'www.example.com',
+    'example.org',
+    'www.example.org',
+    'example.net',
+    'test.com',
+  ]);
+  if (
+    !domain ||
+    !domain.includes('.') ||
+    PLACEHOLDER_OR_LOCAL_HOSTS.has(domain) ||
+    domain.endsWith('.example.com') ||
+    domain.endsWith('.example.org') ||
+    domain.endsWith('.localhost')
+  ) {
     return {
       valid: false,
       normalizedUrl: trimmed,
       domain,
-      reason: 'Application URL must contain a valid destination hostname.',
+      reason: 'Application URL must point to a real external employer or institutional domain (placeholder and localhost URLs are not allowed).',
       isShortener: false,
       hasSuspiciousFeeTerms: false,
       isOfficialDomain: false,

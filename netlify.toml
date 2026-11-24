@@ -300,10 +300,31 @@
   to = "/.netlify/functions/company-auth/:splat"
   status = 200
 
+[[redirects]]
+  from = "/api/notifications/*"
+  to = "/.netlify/functions/notifications/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/admin/notifications"
+  to = "/.netlify/functions/notifications/admin"
+  status = 200
+
+[[redirects]]
+  from = "/api/admin/notifications/*"
+  to = "/.netlify/functions/notifications/admin/:splat"
+  status = 200
+
 # Catch unknown /api/* routes with structured JSON 404 instead of SPA HTML
 [[redirects]]
   from = "/api/*"
   to = "/.netlify/functions/api-not-found/:splat"
+  status = 200
+
+# Dynamic XML Sitemap (evaluated before SPA catch-all)
+[[redirects]]
+  from = "/sitemap.xml"
+  to = "/.netlify/functions/sitemap"
   status = 200
 
 # Single-Page Application (SPA) catch-all rewrite:
@@ -321,8 +342,29 @@
     X-Content-Type-Options = "nosniff"
     X-XSS-Protection = "1; mode=block"
     Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.supabase.co; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Cache-Control = "no-store, no-cache, must-revalidate, private"
+    Pragma = "no-cache"
 
 [[headers]]
   for = "/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/robots.txt"
+  [headers.values]
+    Content-Type = "text/plain; charset=utf-8"
+    Cache-Control = "public, max-age=3600"
+
+[[headers]]
+  for = "/sitemap.xml"
+  [headers.values]
+    Content-Type = "application/xml; charset=utf-8"
+    Cache-Control = "public, max-age=900"

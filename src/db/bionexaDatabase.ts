@@ -62,6 +62,27 @@ import {
   normalizeCompanyEmail,
   normalizeVerificationStatus as normalizeCompanyVerificationStatus,
 } from '../services/company/companyAuthService.js';
+import {
+  type ExternalRedirectStatus,
+  type NotificationCategory,
+  type NotificationUserRole,
+  type SavedItemType,
+  type StudentExternalRedirectRecord,
+  type StudentSavedItemRecord,
+  type UserNotificationRecord,
+  normalizeExternalRedirectStatus,
+  normalizeSavedItemType,
+} from '../services/dashboard/dashboardHelpers.js';
+import {
+  type EmailCategory,
+  type EmailDeliveryStatus,
+  type EmailEventType,
+  type EmailNotificationLogRecord,
+  type EmailPreferencesRecord,
+  type EmailProviderName,
+  type EmailRecipientRole,
+  normalizeNotificationEmail,
+} from '../services/notifications/emailNotificationService.js';
 
 export type JobVerificationStatus = 
   | 'Pending Verification'
@@ -876,6 +897,80 @@ export class BionexaDatabase {
         created_at TEXT NOT NULL
       );
 
+      CREATE TABLE IF NOT EXISTS student_saved_items (
+        id TEXT PRIMARY KEY,
+        student_id TEXT NOT NULL REFERENCES student_accounts(id) ON DELETE CASCADE,
+        item_type TEXT NOT NULL DEFAULT 'job',
+        item_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        organization TEXT DEFAULT '',
+        location TEXT DEFAULT '',
+        url TEXT DEFAULT '',
+        metadata TEXT NOT NULL DEFAULT '{}',
+        created_at TEXT NOT NULL,
+        UNIQUE(student_id, item_type, item_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS student_external_redirects (
+        id TEXT PRIMARY KEY,
+        student_id TEXT NOT NULL REFERENCES student_accounts(id) ON DELETE CASCADE,
+        opportunity_id TEXT NOT NULL,
+        opportunity_type TEXT NOT NULL DEFAULT 'job',
+        title TEXT NOT NULL,
+        organization TEXT DEFAULT '',
+        external_url TEXT NOT NULL,
+        self_status TEXT NOT NULL DEFAULT 'Redirect Opened',
+        notes TEXT DEFAULT '',
+        opened_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        UNIQUE(student_id, opportunity_type, opportunity_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS user_notifications (
+        id TEXT PRIMARY KEY,
+        user_role TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'system',
+        title TEXT NOT NULL,
+        message TEXT NOT NULL,
+        link TEXT DEFAULT '',
+        is_read INTEGER NOT NULL DEFAULT 0,
+        dedupe_key TEXT DEFAULT NULL,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS email_notification_logs (
+        id TEXT PRIMARY KEY,
+        dedupe_key TEXT DEFAULT NULL,
+        event_type TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'transactional',
+        recipient_email TEXT NOT NULL,
+        recipient_role TEXT NOT NULL DEFAULT 'public',
+        recipient_user_id TEXT DEFAULT '',
+        subject TEXT NOT NULL,
+        provider TEXT NOT NULL DEFAULT 'none',
+        status TEXT NOT NULL DEFAULT 'not_configured',
+        provider_message_id TEXT DEFAULT '',
+        error_message TEXT DEFAULT '',
+        attempt_count INTEGER NOT NULL DEFAULT 0,
+        metadata TEXT DEFAULT '{}',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        sent_at TEXT DEFAULT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS email_preferences (
+        email TEXT PRIMARY KEY,
+        user_role TEXT NOT NULL DEFAULT 'public',
+        user_id TEXT DEFAULT '',
+        optional_opportunity_alerts INTEGER NOT NULL DEFAULT 1,
+        optional_workshop_updates INTEGER NOT NULL DEFAULT 1,
+        optional_course_updates INTEGER NOT NULL DEFAULT 1,
+        optional_newsletter INTEGER NOT NULL DEFAULT 1,
+        unsubscribed_all_optional INTEGER NOT NULL DEFAULT 0,
+        updated_at TEXT NOT NULL
+      );
+
       CREATE INDEX IF NOT EXISTS idx_jobs_is_active ON jobs(is_active);
       CREATE INDEX IF NOT EXISTS idx_jobs_is_approved ON jobs(is_approved);
       CREATE INDEX IF NOT EXISTS idx_jobs_sector ON jobs(sector);
@@ -906,7 +1001,17 @@ export class BionexaDatabase {
       CREATE INDEX IF NOT EXISTS idx_company_audit_company ON company_audit_logs(company_id, created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_admin_attempts_ident ON admin_login_attempts(identifier, created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_admin_resets_hash ON admin_password_resets(token_hash);
+      CREATE INDEX IF NOT EXISTS idx_student_saved_student ON student_saved_items(student_id, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_student_ext_redirects_student ON student_external_redirects(student_id, updated_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_user_notifications_owner ON user_notifications(user_role, user_id, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_email_logs_created ON email_notification_logs(created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_email_logs_recipient ON email_notification_logs(recipient_email, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_email_logs_owner ON email_notification_logs(recipient_role, recipient_user_id, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_email_logs_status ON email_notification_logs(status, created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_email_logs_dedupe ON email_notification_logs(dedupe_key);
     `);
+    try { this.db.exec('ALTER TABLE user_notifications ADD COLUMN dedupe_key TEXT DEFAULT NULL;'); } catch (_) {}
+    try { this.db.exec('CREATE INDEX IF NOT EXISTS idx_user_notifications_dedupe ON user_notifications(user_role, user_id, dedupe_key);'); } catch (_) {}
 
     // Ensure verification & Phase 15 employer columns exist on existing databases
     try { this.db.exec("ALTER TABLE jobs ADD COLUMN original_job_url TEXT DEFAULT '';"); } catch (_) {}
@@ -4577,6 +4682,14 @@ export class BionexaDatabase {
       `).run(reqId, studentId, emailHash, reason || 'Self-service immediate erasure', nowIso, nowIso);
 
       this.revokeAllStudentSessions(studentId);
+      this.db.prepare('DELETE FROM student_saved_items WHERE student_id = ?').run(studentId);
+      this.db.prepare('DELETE FROM student_external_redirects WHERE student_id = ?').run(studentId);
+      this.db
+        .prepare("DELETE FROM user_notifications WHERE user_role = 'student' AND user_id = ?")
+        .run(studentId);
+      this.db
+        .prepare('DELETE FROM email_preferences WHERE email = ?')
+        .run(normalizeNotificationEmail(account.email));
       this.db.prepare('DELETE FROM student_accounts WHERE id = ?').run(studentId);
 
       return {
@@ -5310,8 +5423,687 @@ export class BionexaDatabase {
 
   public deleteCompanyAccount(companyId: string): boolean {
     this.revokeAllCompanySessions(companyId);
+    this.db
+      .prepare("DELETE FROM user_notifications WHERE user_role = 'company' AND user_id = ?")
+      .run(companyId);
     const res = this.db.prepare('DELETE FROM company_accounts WHERE id = ?').run(companyId) as any;
     return (res.changes ?? 0) > 0;
+  }
+
+  // =========================================================================
+  // PHASE 16: REAL STUDENT & COMPANY DASHBOARDS (SAVED ITEMS, EXTERNAL
+  // REDIRECT TRACKING, SCOPED PORTAL APPLICATIONS, USER NOTIFICATIONS)
+  // =========================================================================
+
+  private mapSavedItemRow(r: any): StudentSavedItemRecord {
+    let metadata: Record<string, string> = {};
+    try {
+      const parsed = JSON.parse(r.metadata || '{}');
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        metadata = parsed;
+      }
+    } catch {
+      metadata = {};
+    }
+    return {
+      id: r.id,
+      studentId: r.student_id,
+      itemType: normalizeSavedItemType(r.item_type),
+      itemId: r.item_id,
+      title: r.title,
+      organization: r.organization || '',
+      location: r.location || '',
+      url: r.url || '',
+      metadata,
+      createdAt: r.created_at,
+    };
+  }
+
+  public getStudentSavedItems(studentId: string): StudentSavedItemRecord[] {
+    const rows = this.db
+      .prepare('SELECT * FROM student_saved_items WHERE student_id = ? ORDER BY created_at DESC')
+      .all(studentId) as any[];
+    return rows.map((r) => this.mapSavedItemRow(r));
+  }
+
+  public upsertStudentSavedItem(input: {
+    studentId: string;
+    itemType: SavedItemType;
+    itemId: string;
+    title: string;
+    organization?: string;
+    location?: string;
+    url?: string;
+    metadata?: Record<string, string>;
+  }): StudentSavedItemRecord {
+    const itemType = normalizeSavedItemType(input.itemType);
+    const existing = this.db
+      .prepare('SELECT * FROM student_saved_items WHERE student_id = ? AND item_type = ? AND item_id = ?')
+      .get(input.studentId, itemType, input.itemId) as any;
+    const now = new Date().toISOString();
+    const metaJson = JSON.stringify(input.metadata || {});
+
+    if (existing) {
+      this.db
+        .prepare(`
+          UPDATE student_saved_items
+          SET title = ?, organization = ?, location = ?, url = ?, metadata = ?
+          WHERE id = ?
+        `)
+        .run(
+          input.title,
+          input.organization || existing.organization || '',
+          input.location || existing.location || '',
+          input.url || existing.url || '',
+          metaJson,
+          existing.id
+        );
+      const updated = this.db.prepare('SELECT * FROM student_saved_items WHERE id = ?').get(existing.id) as any;
+      return this.mapSavedItemRow(updated);
+    }
+
+    const id = `sav-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+    this.db
+      .prepare(`
+        INSERT INTO student_saved_items (
+          id, student_id, item_type, item_id, title, organization, location, url, metadata, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `)
+      .run(
+        id,
+        input.studentId,
+        itemType,
+        input.itemId,
+        input.title,
+        input.organization || '',
+        input.location || '',
+        input.url || '',
+        metaJson,
+        now
+      );
+
+    const created = this.db.prepare('SELECT * FROM student_saved_items WHERE id = ?').get(id) as any;
+    return this.mapSavedItemRow(created);
+  }
+
+  public deleteStudentSavedItem(studentId: string, itemId: string, itemType?: SavedItemType): boolean {
+    const res = itemType
+      ? (this.db
+          .prepare('DELETE FROM student_saved_items WHERE student_id = ? AND item_id = ? AND item_type = ?')
+          .run(studentId, itemId, normalizeSavedItemType(itemType)) as any)
+      : (this.db
+          .prepare('DELETE FROM student_saved_items WHERE student_id = ? AND (item_id = ? OR id = ?)')
+          .run(studentId, itemId, itemId) as any);
+    return (res.changes ?? 0) > 0;
+  }
+
+  private mapExternalRedirectRow(r: any): StudentExternalRedirectRecord {
+    return {
+      id: r.id,
+      studentId: r.student_id,
+      opportunityId: r.opportunity_id,
+      opportunityType: normalizeSavedItemType(r.opportunity_type),
+      title: r.title,
+      organization: r.organization || '',
+      externalUrl: r.external_url,
+      selfStatus: normalizeExternalRedirectStatus(r.self_status),
+      notes: r.notes || '',
+      openedAt: r.opened_at,
+      updatedAt: r.updated_at,
+    };
+  }
+
+  public getStudentExternalRedirects(studentId: string): StudentExternalRedirectRecord[] {
+    const rows = this.db
+      .prepare('SELECT * FROM student_external_redirects WHERE student_id = ? ORDER BY updated_at DESC')
+      .all(studentId) as any[];
+    return rows.map((r) => this.mapExternalRedirectRow(r));
+  }
+
+  public recordStudentExternalRedirect(input: {
+    studentId: string;
+    opportunityId: string;
+    opportunityType: SavedItemType;
+    title: string;
+    organization?: string;
+    externalUrl: string;
+    selfStatus?: ExternalRedirectStatus;
+    notes?: string;
+  }): StudentExternalRedirectRecord {
+    const oppType = normalizeSavedItemType(input.opportunityType);
+    const now = new Date().toISOString();
+    const existing = this.db
+      .prepare(
+        'SELECT * FROM student_external_redirects WHERE student_id = ? AND opportunity_type = ? AND opportunity_id = ?'
+      )
+      .get(input.studentId, oppType, input.opportunityId) as any;
+
+    if (existing) {
+      const nextStatus = input.selfStatus
+        ? normalizeExternalRedirectStatus(input.selfStatus)
+        : normalizeExternalRedirectStatus(existing.self_status);
+      const nextNotes = input.notes !== undefined ? input.notes : existing.notes || '';
+      this.db
+        .prepare(`
+          UPDATE student_external_redirects
+          SET title = ?, organization = ?, external_url = ?, self_status = ?, notes = ?, updated_at = ?
+          WHERE id = ?
+        `)
+        .run(
+          input.title || existing.title,
+          input.organization || existing.organization || '',
+          input.externalUrl || existing.external_url,
+          nextStatus,
+          nextNotes,
+          now,
+          existing.id
+        );
+      const updated = this.db
+        .prepare('SELECT * FROM student_external_redirects WHERE id = ?')
+        .get(existing.id) as any;
+      return this.mapExternalRedirectRow(updated);
+    }
+
+    const id = `ext-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+    this.db
+      .prepare(`
+        INSERT INTO student_external_redirects (
+          id, student_id, opportunity_id, opportunity_type, title, organization,
+          external_url, self_status, notes, opened_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `)
+      .run(
+        id,
+        input.studentId,
+        input.opportunityId,
+        oppType,
+        input.title,
+        input.organization || 'External Organization',
+        input.externalUrl,
+        normalizeExternalRedirectStatus(input.selfStatus || 'Redirect Opened'),
+        input.notes || '',
+        now,
+        now
+      );
+
+    const created = this.db
+      .prepare('SELECT * FROM student_external_redirects WHERE id = ?')
+      .get(id) as any;
+    return this.mapExternalRedirectRow(created);
+  }
+
+  public updateStudentExternalRedirect(
+    studentId: string,
+    id: string,
+    updates: { selfStatus?: ExternalRedirectStatus; notes?: string }
+  ): StudentExternalRedirectRecord | null {
+    const existing = this.db
+      .prepare('SELECT * FROM student_external_redirects WHERE id = ? AND student_id = ?')
+      .get(id, studentId) as any;
+    if (!existing) return null;
+
+    const now = new Date().toISOString();
+    const nextStatus =
+      updates.selfStatus !== undefined
+        ? normalizeExternalRedirectStatus(updates.selfStatus)
+        : normalizeExternalRedirectStatus(existing.self_status);
+    const nextNotes = updates.notes !== undefined ? updates.notes : existing.notes || '';
+
+    this.db
+      .prepare(
+        'UPDATE student_external_redirects SET self_status = ?, notes = ?, updated_at = ? WHERE id = ? AND student_id = ?'
+      )
+      .run(nextStatus, nextNotes, now, id, studentId);
+
+    const row = this.db
+      .prepare('SELECT * FROM student_external_redirects WHERE id = ?')
+      .get(id) as any;
+    return this.mapExternalRedirectRow(row);
+  }
+
+  public deleteStudentExternalRedirect(studentId: string, id: string): boolean {
+    const res = this.db
+      .prepare('DELETE FROM student_external_redirects WHERE id = ? AND student_id = ?')
+      .run(id, studentId) as any;
+    return (res.changes ?? 0) > 0;
+  }
+
+  public getStudentPortalApplications(studentEmail: string): DbJobApplication[] {
+    const cleanEmail = normalizeStudentEmail(studentEmail);
+    if (!cleanEmail) return [];
+    const rows = this.db
+      .prepare('SELECT * FROM job_applications WHERE LOWER(TRIM(applicant_email)) = ? ORDER BY created_at DESC')
+      .all(cleanEmail) as any[];
+    return rows.map((r) => ({
+      id: r.id,
+      jobId: r.job_id,
+      jobTitle: r.job_title,
+      company: r.company,
+      applicantName: r.applicant_name,
+      applicantEmail: r.applicant_email,
+      phone: r.phone || '',
+      qualification: r.qualification || '',
+      experienceYears: r.experience_years || '',
+      coverNote: r.cover_note || '',
+      appliedDate: r.applied_date,
+      status: r.status,
+      createdAt: r.created_at,
+    }));
+  }
+
+  public getCompanyPortalApplications(companyAccountId: string, organizationName: string): DbJobApplication[] {
+    const companyJobs = this.getJobsByCompanyAccountId(companyAccountId);
+    const ownJobIds = new Set(companyJobs.map((j) => j.id));
+    const orgLower = (organizationName || '').trim().toLowerCase();
+    const allApps = this.getJobApplications();
+    return allApps.filter(
+      (app) =>
+        (app.jobId && ownJobIds.has(app.jobId)) ||
+        (orgLower && (app.company || '').trim().toLowerCase() === orgLower)
+    );
+  }
+
+  public getJobApplicationById(id: string): DbJobApplication | null {
+    const r = this.db.prepare('SELECT * FROM job_applications WHERE id = ?').get(id) as any;
+    if (!r) return null;
+    return {
+      id: r.id,
+      jobId: r.job_id,
+      jobTitle: r.job_title,
+      company: r.company,
+      applicantName: r.applicant_name,
+      applicantEmail: r.applicant_email,
+      phone: r.phone || '',
+      qualification: r.qualification || '',
+      experienceYears: r.experience_years || '',
+      coverNote: r.cover_note || '',
+      appliedDate: r.applied_date,
+      status: r.status,
+      createdAt: r.created_at,
+    };
+  }
+
+  private mapNotificationRow(r: any): UserNotificationRecord {
+    const role: NotificationUserRole =
+      r.user_role === 'admin' ? 'admin' : r.user_role === 'company' ? 'company' : 'student';
+    return {
+      id: r.id,
+      userRole: role,
+      userId: r.user_id,
+      category: (r.category || 'system') as NotificationCategory,
+      title: r.title,
+      message: r.message,
+      link: r.link || '',
+      isRead: Boolean(r.is_read),
+      dedupeKey: r.dedupe_key || null,
+      createdAt: r.created_at,
+    };
+  }
+
+  public createUserNotification(input: {
+    userRole: NotificationUserRole;
+    userId: string;
+    category: NotificationCategory;
+    title: string;
+    message: string;
+    link?: string;
+    dedupeKey?: string | null;
+  }): UserNotificationRecord {
+    const cleanDedupeKey = input.dedupeKey ? String(input.dedupeKey).trim().slice(0, 180) : null;
+    if (cleanDedupeKey) {
+      const existing = this.db
+        .prepare(
+          'SELECT * FROM user_notifications WHERE user_role = ? AND user_id = ? AND dedupe_key = ? LIMIT 1'
+        )
+        .get(input.userRole, input.userId, cleanDedupeKey) as any;
+      if (existing) {
+        return this.mapNotificationRow(existing);
+      }
+    }
+
+    const id = `ntf-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+    const now = new Date().toISOString();
+    this.db
+      .prepare(`
+        INSERT INTO user_notifications (id, user_role, user_id, category, title, message, link, is_read, dedupe_key, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+      `)
+      .run(
+        id,
+        input.userRole,
+        input.userId,
+        input.category || 'system',
+        input.title.slice(0, 180),
+        input.message.slice(0, 600),
+        (input.link || '').slice(0, 300),
+        cleanDedupeKey,
+        now
+      );
+    const row = this.db.prepare('SELECT * FROM user_notifications WHERE id = ?').get(id) as any;
+    return this.mapNotificationRow(row);
+  }
+
+  public getUserNotifications(
+    userRole: NotificationUserRole,
+    userId: string,
+    limit: number = 50
+  ): UserNotificationRecord[] {
+    const clamped = Math.max(1, Math.min(limit, 100));
+    const rows = this.db
+      .prepare(
+        'SELECT * FROM user_notifications WHERE user_role = ? AND user_id = ? ORDER BY created_at DESC LIMIT ?'
+      )
+      .all(userRole, userId, clamped) as any[];
+    return rows.map((r) => this.mapNotificationRow(r));
+  }
+
+  public markUserNotificationRead(
+    userRole: NotificationUserRole,
+    userId: string,
+    notificationId: string
+  ): boolean {
+    const res = this.db
+      .prepare(
+        'UPDATE user_notifications SET is_read = 1 WHERE id = ? AND user_role = ? AND user_id = ?'
+      )
+      .run(notificationId, userRole, userId) as any;
+    return (res.changes ?? 0) > 0;
+  }
+
+  public markAllUserNotificationsRead(userRole: NotificationUserRole, userId: string): number {
+    const res = this.db
+      .prepare(
+        'UPDATE user_notifications SET is_read = 1 WHERE user_role = ? AND user_id = ? AND is_read = 0'
+      )
+      .run(userRole, userId) as any;
+    return res.changes ?? 0;
+  }
+
+  // =========================================================================
+  // PHASE 18: TRANSACTIONAL EMAIL LOGS, PREFERENCES & SAVED-ITEM RECIPIENTS
+  // =========================================================================
+
+  private mapEmailLogRow(r: any): EmailNotificationLogRecord {
+    let parsedMeta: Record<string, unknown> = {};
+    try {
+      parsedMeta = r.metadata ? JSON.parse(r.metadata) : {};
+    } catch {
+      parsedMeta = {};
+    }
+    return {
+      id: r.id,
+      dedupeKey: r.dedupe_key || null,
+      eventType: r.event_type as EmailEventType,
+      category: (r.category === 'optional' ? 'optional' : 'transactional') as EmailCategory,
+      recipientEmail: r.recipient_email,
+      recipientRole: (r.recipient_role || 'public') as EmailRecipientRole,
+      recipientUserId: r.recipient_user_id || '',
+      subject: r.subject,
+      provider: (r.provider || 'none') as EmailProviderName,
+      status: (r.status || 'not_configured') as EmailDeliveryStatus,
+      providerMessageId: r.provider_message_id || '',
+      errorMessage: r.error_message || '',
+      attemptCount: Number(r.attempt_count || 0),
+      metadata: parsedMeta,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+      sentAt: r.sent_at || null,
+    };
+  }
+
+  public findEmailLogByDedupeKey(dedupeKey: string): EmailNotificationLogRecord | null {
+    const clean = String(dedupeKey || '').trim();
+    if (!clean) return null;
+    const row = this.db
+      .prepare('SELECT * FROM email_notification_logs WHERE dedupe_key = ? ORDER BY created_at DESC LIMIT 1')
+      .get(clean) as any;
+    return row ? this.mapEmailLogRow(row) : null;
+  }
+
+  public createEmailNotificationLog(input: {
+    dedupeKey?: string | null;
+    eventType: EmailEventType;
+    category: EmailCategory;
+    recipientEmail: string;
+    recipientRole: EmailRecipientRole;
+    recipientUserId?: string;
+    subject: string;
+    provider: EmailProviderName;
+    status: EmailDeliveryStatus;
+    providerMessageId?: string;
+    errorMessage?: string;
+    attemptCount?: number;
+    metadata?: Record<string, unknown>;
+    sentAt?: string | null;
+  }): EmailNotificationLogRecord {
+    const id = `eml-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+    const now = new Date().toISOString();
+    this.db
+      .prepare(`
+        INSERT INTO email_notification_logs (
+          id, dedupe_key, event_type, category, recipient_email, recipient_role,
+          recipient_user_id, subject, provider, status, provider_message_id,
+          error_message, attempt_count, metadata, created_at, updated_at, sent_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `)
+      .run(
+        id,
+        input.dedupeKey ? String(input.dedupeKey).trim().slice(0, 180) : null,
+        input.eventType,
+        input.category,
+        normalizeNotificationEmail(input.recipientEmail),
+        input.recipientRole,
+        input.recipientUserId || '',
+        String(input.subject || '').slice(0, 240),
+        input.provider,
+        input.status,
+        input.providerMessageId || '',
+        String(input.errorMessage || '').slice(0, 800),
+        Number(input.attemptCount || 0),
+        JSON.stringify(input.metadata || {}),
+        now,
+        now,
+        input.sentAt || null
+      );
+    const row = this.db.prepare('SELECT * FROM email_notification_logs WHERE id = ?').get(id) as any;
+    return this.mapEmailLogRow(row);
+  }
+
+  public updateEmailNotificationLog(
+    id: string,
+    patch: {
+      provider?: EmailProviderName;
+      status?: EmailDeliveryStatus;
+      providerMessageId?: string;
+      errorMessage?: string;
+      attemptCount?: number;
+      sentAt?: string | null;
+    }
+  ): EmailNotificationLogRecord | null {
+    const existing = this.getEmailNotificationLogById(id);
+    if (!existing) return null;
+    const now = new Date().toISOString();
+    this.db
+      .prepare(`
+        UPDATE email_notification_logs
+        SET provider = ?, status = ?, provider_message_id = ?, error_message = ?,
+            attempt_count = ?, sent_at = ?, updated_at = ?
+        WHERE id = ?
+      `)
+      .run(
+        patch.provider ?? existing.provider,
+        patch.status ?? existing.status,
+        patch.providerMessageId ?? existing.providerMessageId,
+        patch.errorMessage !== undefined ? String(patch.errorMessage).slice(0, 800) : existing.errorMessage,
+        patch.attemptCount ?? existing.attemptCount,
+        patch.sentAt !== undefined ? patch.sentAt : existing.sentAt,
+        now,
+        id
+      );
+    return this.getEmailNotificationLogById(id);
+  }
+
+  public getEmailNotificationLogById(id: string): EmailNotificationLogRecord | null {
+    const row = this.db.prepare('SELECT * FROM email_notification_logs WHERE id = ?').get(id) as any;
+    return row ? this.mapEmailLogRow(row) : null;
+  }
+
+  public getEmailNotificationLogs(filters?: {
+    recipientEmail?: string;
+    recipientRole?: EmailRecipientRole;
+    recipientUserId?: string;
+    status?: EmailDeliveryStatus;
+    eventType?: EmailEventType;
+    limit?: number;
+  }): EmailNotificationLogRecord[] {
+    const where: string[] = [];
+    const args: any[] = [];
+    if (filters?.recipientEmail) {
+      where.push('recipient_email = ?');
+      args.push(normalizeNotificationEmail(filters.recipientEmail));
+    }
+    if (filters?.recipientRole) {
+      where.push('recipient_role = ?');
+      args.push(filters.recipientRole);
+    }
+    if (filters?.recipientUserId) {
+      where.push('recipient_user_id = ?');
+      args.push(filters.recipientUserId);
+    }
+    if (filters?.status) {
+      where.push('status = ?');
+      args.push(filters.status);
+    }
+    if (filters?.eventType) {
+      where.push('event_type = ?');
+      args.push(filters.eventType);
+    }
+    const limit = Math.max(1, Math.min(filters?.limit ?? 100, 250));
+    const sql = `SELECT * FROM email_notification_logs ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY created_at DESC LIMIT ?`;
+    args.push(limit);
+    const rows = this.db.prepare(sql).all(...args) as any[];
+    return rows.map((r) => this.mapEmailLogRow(r));
+  }
+
+  private mapEmailPreferencesRow(r: any): EmailPreferencesRecord {
+    return {
+      email: r.email,
+      userRole: (r.user_role || 'public') as EmailRecipientRole,
+      userId: r.user_id || '',
+      optionalOpportunityAlerts: Boolean(r.optional_opportunity_alerts),
+      optionalWorkshopUpdates: Boolean(r.optional_workshop_updates),
+      optionalCourseUpdates: Boolean(r.optional_course_updates),
+      optionalNewsletter: Boolean(r.optional_newsletter),
+      unsubscribedAllOptional: Boolean(r.unsubscribed_all_optional),
+      updatedAt: r.updated_at,
+    };
+  }
+
+  public getEmailPreferences(email: string): EmailPreferencesRecord | null {
+    const clean = normalizeNotificationEmail(email);
+    if (!clean) return null;
+    const row = this.db.prepare('SELECT * FROM email_preferences WHERE email = ?').get(clean) as any;
+    return row ? this.mapEmailPreferencesRow(row) : null;
+  }
+
+  public upsertEmailPreferences(
+    email: string,
+    patch: {
+      userRole?: EmailRecipientRole;
+      userId?: string;
+      optionalOpportunityAlerts?: boolean;
+      optionalWorkshopUpdates?: boolean;
+      optionalCourseUpdates?: boolean;
+      optionalNewsletter?: boolean;
+      unsubscribedAllOptional?: boolean;
+    }
+  ): EmailPreferencesRecord {
+    const clean = normalizeNotificationEmail(email);
+    const existing = this.getEmailPreferences(clean);
+    const now = new Date().toISOString();
+
+    const next = {
+      userRole: patch.userRole ?? existing?.userRole ?? 'public',
+      userId: patch.userId ?? existing?.userId ?? '',
+      optionalOpportunityAlerts:
+        patch.optionalOpportunityAlerts ?? existing?.optionalOpportunityAlerts ?? true,
+      optionalWorkshopUpdates:
+        patch.optionalWorkshopUpdates ?? existing?.optionalWorkshopUpdates ?? true,
+      optionalCourseUpdates:
+        patch.optionalCourseUpdates ?? existing?.optionalCourseUpdates ?? true,
+      optionalNewsletter:
+        patch.optionalNewsletter ?? existing?.optionalNewsletter ?? true,
+      unsubscribedAllOptional:
+        patch.unsubscribedAllOptional ?? existing?.unsubscribedAllOptional ?? false,
+    };
+
+    if (next.unsubscribedAllOptional) {
+      next.optionalOpportunityAlerts = false;
+      next.optionalWorkshopUpdates = false;
+      next.optionalCourseUpdates = false;
+      next.optionalNewsletter = false;
+    }
+
+    this.db
+      .prepare(`
+        INSERT INTO email_preferences (
+          email, user_role, user_id, optional_opportunity_alerts,
+          optional_workshop_updates, optional_course_updates,
+          optional_newsletter, unsubscribed_all_optional, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(email) DO UPDATE SET
+          user_role = excluded.user_role,
+          user_id = excluded.user_id,
+          optional_opportunity_alerts = excluded.optional_opportunity_alerts,
+          optional_workshop_updates = excluded.optional_workshop_updates,
+          optional_course_updates = excluded.optional_course_updates,
+          optional_newsletter = excluded.optional_newsletter,
+          unsubscribed_all_optional = excluded.unsubscribed_all_optional,
+          updated_at = excluded.updated_at
+      `)
+      .run(
+        clean,
+        next.userRole,
+        next.userId,
+        next.optionalOpportunityAlerts ? 1 : 0,
+        next.optionalWorkshopUpdates ? 1 : 0,
+        next.optionalCourseUpdates ? 1 : 0,
+        next.optionalNewsletter ? 1 : 0,
+        next.unsubscribedAllOptional ? 1 : 0,
+        now
+      );
+
+    if (!next.optionalNewsletter || next.unsubscribedAllOptional) {
+      this.removeNewsletterSubscriber(clean);
+    }
+
+    return this.getEmailPreferences(clean)!;
+  }
+
+  public removeNewsletterSubscriber(email: string): boolean {
+    const clean = normalizeNotificationEmail(email);
+    if (!clean) return false;
+    const res = this.db.prepare('DELETE FROM newsletter_subscribers WHERE LOWER(email) = ?').run(clean) as any;
+    return (res.changes ?? 0) > 0;
+  }
+
+  public getStudentsWhoSavedItem(
+    itemType: SavedItemType,
+    itemId: string
+  ): Array<{ studentId: string; email: string; fullName: string }> {
+    const rows = this.db
+      .prepare(`
+        SELECT DISTINCT sa.id AS student_id, sa.email, sa.full_name
+        FROM student_saved_items ssi
+        INNER JOIN student_accounts sa ON sa.id = ssi.student_id
+        WHERE ssi.item_type = ? AND ssi.item_id = ? AND sa.account_status = 'active'
+      `)
+      .all(normalizeSavedItemType(itemType), itemId) as any[];
+    return rows.map((r) => ({
+      studentId: r.student_id,
+      email: r.email,
+      fullName: r.full_name || 'Student',
+    }));
   }
 }
 

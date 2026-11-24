@@ -193,6 +193,9 @@ export function parseRoute(rawPath: string): ParsedRoute {
         return { route: 'report-job', pathname, params, queryParams };
       case 'content-removal':
         return { route: 'content-removal', pathname, params, queryParams };
+      case 'unsubscribe':
+      case 'email-preferences':
+        return { route: 'unsubscribe', pathname, params, queryParams };
       default:
         return { route: 'not-found', pathname, params, queryParams };
     }

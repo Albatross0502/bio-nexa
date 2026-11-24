@@ -58,6 +58,15 @@ export const SubmitOpportunityModal: React.FC<SubmitOpportunityModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [legalConsentAccepted, setLegalConsentAccepted] = useState(false);
 
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const handleBranchToggle = (branchId: string) => {
@@ -159,6 +168,9 @@ export const SubmitOpportunityModal: React.FC<SubmitOpportunityModalProps> = ({
       onClick={onClose}
     >
       <div 
+        role="dialog"
+        aria-modal="true"
+        aria-label="Post an Opportunity or Workshop"
         className="relative w-full max-w-2xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
@@ -169,10 +181,12 @@ export const SubmitOpportunityModal: React.FC<SubmitOpportunityModalProps> = ({
             <p className="text-xs text-slate-500">Free submission. Goes to moderation queue for verification.</p>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close submission modal"
             className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 

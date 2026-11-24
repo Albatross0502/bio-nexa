@@ -55,7 +55,11 @@
 /api/admin/companies                 /.netlify/functions/admin-companies                     200
 /api/admin/companies/*               /.netlify/functions/admin-companies/:splat              200
 /api/company/*                       /.netlify/functions/company-auth/:splat                 200
+/api/notifications/*                 /.netlify/functions/notifications/:splat                200
+/api/admin/notifications             /.netlify/functions/notifications/admin                 200
+/api/admin/notifications/*           /.netlify/functions/notifications/admin/:splat          200
 /api/*                               /.netlify/functions/api-not-found/:splat              200
+/sitemap.xml                         /.netlify/functions/sitemap                           200
 
 # Single-Page Application fallback
 /*                                   /index.html                                           200

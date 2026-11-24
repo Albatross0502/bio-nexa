@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Course, CourseLesson } from '../../types';
+import { optimizeRemoteImageUrl } from '../../services/seo/seoManager';
 import {
   AlertCircle,
   Award,
@@ -42,6 +43,13 @@ import {
 } from '../../services/courses/courseHelpers';
 import { bionexaApi } from '../../services/api/bionexaApiClient';
 import { CourseDetailModal } from './CourseDetailModal';
+import {
+  PRIVACY_CONSENT_EVENT,
+  canLoadExternalEmbeds,
+  readPrivacyConsent,
+  savePrivacyConsent,
+  toPrivacyEnhancedYouTubeUrl,
+} from '../../services/legal/legalCompliance';
 
 interface SubmitCourseFormState {
   title: string;
@@ -78,7 +86,7 @@ const EMPTY_SUBMIT_FORM: SubmitCourseFormState = {
 };
 
 export const CoursesPage: React.FC = () => {
-  const { courses, addToast } = useApp();
+  const { courses, addToast, navigate } = useApp();
 
   // Optional Self-Study Reference & Practice Quiz state (unaccredited; no fake enrollment/certificates)
   const [selectedCourse, setSelectedCourse] = useState<Course>(courses[0]);
@@ -86,6 +94,16 @@ export const CoursesPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'lessons' | 'notes' | 'quiz'>('lessons');
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
+  const [externalEmbedsAllowed, setExternalEmbedsAllowed] = useState<boolean>(() =>
+    canLoadExternalEmbeds()
+  );
+  const [unlockedVideoIds, setUnlockedVideoIds] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    const syncConsent = () => setExternalEmbedsAllowed(canLoadExternalEmbeds());
+    window.addEventListener(PRIVACY_CONSENT_EVENT, syncConsent);
+    return () => window.removeEventListener(PRIVACY_CONSENT_EVENT, syncConsent);
+  }, []);
 
   // Phase 13 Database-Connected Course Discovery Catalog State
   const [liveCourses, setLiveCourses] = useState<UnifiedCourse[]>([]);
@@ -818,11 +836,12 @@ export const CoursesPage: React.FC = () => {
                     {/* Course Image Header */}
                     <div className="relative h-44 w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
                       <img
-                        src={imgSrc}
-                        alt={course.title}
+                        src={optimizeRemoteImageUrl(imgSrc, 640)}
+                        alt={`${course.title} — ${course.category || 'Biotechnology'} course by ${course.provider || 'BIO-INEXA'}`}
                         onError={() => setImgErrors((prev) => ({ ...prev, [course.id]: true }))}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         loading="lazy"
+                        decoding="async"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent" />
 
@@ -1069,13 +1088,62 @@ export const CoursesPage: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 border-b border-slate-200 dark:border-slate-800">
               <div className="lg:col-span-8 bg-black flex flex-col justify-center min-h-[340px] sm:min-h-[420px] relative">
                 {activeLesson?.videoUrl ? (
-                  <iframe
-                    src={activeLesson.videoUrl}
-                    title={activeLesson.title}
-                    className="w-full h-full aspect-video"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                  />
+                  externalEmbedsAllowed || unlockedVideoIds[activeLesson.id] ? (
+                    <iframe
+                      src={toPrivacyEnhancedYouTubeUrl(activeLesson.videoUrl)}
+                      title={activeLesson.title}
+                      className="w-full h-full aspect-video"
+                      referrerPolicy="strict-origin-when-cross-origin"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <div className="p-6 sm:p-8 text-center flex flex-col items-center justify-center space-y-4 bg-slate-950 text-slate-200 h-full">
+                      <div className="w-12 h-12 rounded-2xl bg-teal-500/15 border border-teal-500/30 flex items-center justify-center text-teal-400">
+                        <ShieldCheck className="w-6 h-6" />
+                      </div>
+                      <div className="max-w-md space-y-1.5">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-teal-400">
+                          External Video Privacy Shield (DPDP Opt-In)
+                        </div>
+                        <p className="text-sm font-bold text-white">{activeLesson.title}</p>
+                        <p className="text-xs text-slate-400 leading-relaxed">
+                          To protect your privacy, BIO-INEXA does not load third-party YouTube iframes until you opt in. Loading this lesson connects to YouTube&apos;s privacy-enhanced domain (<span className="font-mono text-slate-300">www.youtube-nocookie.com</span>).
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setUnlockedVideoIds((prev) => ({ ...prev, [activeLesson.id]: true }))
+                          }
+                          className="px-4 py-2 rounded-xl bg-[#14A3A0] hover:bg-teal-600 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <PlayCircle className="w-4 h-4" />
+                          <span>Load Video (youtube-nocookie.com)</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const current = readPrivacyConsent();
+                            savePrivacyConsent(current?.optionalTelemetry ?? false, undefined, true);
+                            setExternalEmbedsAllowed(true);
+                            addToast('Saved: External YouTube video embeds enabled (privacy-enhanced domain).', 'info');
+                          }}
+                          className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          Always Allow Video Embeds
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => navigate('/cookies')}
+                          className="px-3 py-2 text-[11px] font-semibold text-sky-300 hover:text-sky-200 underline cursor-pointer"
+                        >
+                          Privacy &amp; Cookie Controls
+                        </button>
+                      </div>
+                    </div>
+                  )
                 ) : (
                   <div className="p-8 text-center text-slate-400">
                     <PlayCircle className="w-12 h-12 mx-auto mb-2 text-teal-400" />

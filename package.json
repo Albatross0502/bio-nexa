@@ -9,9 +9,16 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test:unit": "find src netlify -name '*.test.ts' | sort | xargs tsx --test",
+    "test:integration": "tsx --test scripts/integration-audit.test.ts",
+    "test": "npm run test:unit && npm run test:integration",
+    "db:backup": "tsx scripts/backup-database.ts",
+    "verify:env": "tsx scripts/verify-production-env.ts"
   },
   "dependencies": {
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/plus-jakarta-sans": "^5.3.0",
     "@google/genai": "^2.4.0",
     "@supabase/supabase-js": "^2.119.0",
     "@tailwindcss/vite": "^4.3.3",

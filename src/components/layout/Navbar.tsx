@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   Search,
@@ -34,6 +34,32 @@ export const Navbar: React.FC = () => {
   } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [accountDropdownOpen, setAccountDropdownOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!accountDropdownOpen && !mobileMenuOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setAccountDropdownOpen(false);
+        setMobileMenuOpen(false);
+      }
+    };
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        accountDropdownOpen &&
+        accountMenuRef.current &&
+        !accountMenuRef.current.contains(e.target as Node)
+      ) {
+        setAccountDropdownOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [accountDropdownOpen, mobileMenuOpen]);
 
   const navLinks = [
     { label: 'Opportunities', path: '/opportunities' },
@@ -100,14 +126,20 @@ export const Navbar: React.FC = () => {
             className="flex items-center gap-2 whitespace-nowrap shrink-0 group focus:outline-none"
             aria-label="BIO-INEXA Home"
           >
-            <img
-              src="/assets/aistudio/LOGO_2306a641.jpeg"
-              alt="BIO-INEXA Official Logo"
-              className="h-9 w-auto object-contain rounded-xs shrink-0"
-              onError={(e) => {
-                (e.target as HTMLElement).style.display = 'none';
-              }}
-            />
+            <picture>
+              <source srcSet="/assets/img/logo-brand.webp" type="image/webp" />
+              <img
+                src="/assets/aistudio/LOGO_2306a641.jpeg"
+                alt="BIO-INEXA — Biotechnology & Life Sciences Portal Logo"
+                width={54}
+                height={36}
+                decoding="async"
+                className="h-9 w-auto object-contain rounded-xs shrink-0"
+                onError={(e) => {
+                  (e.target as HTMLElement).style.display = 'none';
+                }}
+              />
+            </picture>
             <div className="flex flex-col">
               <span className="text-lg xl:text-xl font-bold tracking-tight text-[#0B2A5B] dark:text-sky-300">
                 BIO-INEXA
@@ -119,13 +151,17 @@ export const Navbar: React.FC = () => {
           </a>
 
           {/* Zone 2: Single-line text navigation links */}
-          <nav className="hidden lg:flex items-center gap-2.5 xl:gap-3.5 text-[13px] font-medium text-slate-700 dark:text-slate-300">
+          <nav
+            aria-label="Primary navigation"
+            className="hidden lg:flex items-center gap-2.5 xl:gap-3.5 text-[13px] font-medium text-slate-700 dark:text-slate-300"
+          >
             {navLinks.map((item) => {
               const isActive = currentPath.startsWith(item.path);
               return (
                 <a
                   key={item.path}
                   href={item.path}
+                  aria-current={isActive ? 'page' : undefined}
                   onClick={(e) => {
                     e.preventDefault();
                     handleNavClick(item.path);
@@ -172,11 +208,12 @@ export const Navbar: React.FC = () => {
             </button>
 
             {/* Student / Employer Account & Portal Access Menu */}
-            <div className="relative">
+            <div className="relative" ref={accountMenuRef}>
               {isStudentAuthenticated && studentUser ? (
                 <button
                   onClick={() => setAccountDropdownOpen(!accountDropdownOpen)}
                   aria-label="Student account menu"
+                  aria-haspopup="menu"
                   aria-expanded={accountDropdownOpen}
                   className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-teal-50 dark:bg-teal-950/50 hover:bg-teal-100 dark:hover:bg-teal-900/50 rounded-lg border border-teal-200 dark:border-teal-800 transition-colors whitespace-nowrap cursor-pointer"
                 >
@@ -190,6 +227,7 @@ export const Navbar: React.FC = () => {
                 <button
                   onClick={() => setAccountDropdownOpen(!accountDropdownOpen)}
                   aria-label="Employer account menu"
+                  aria-haspopup="menu"
                   aria-expanded={accountDropdownOpen}
                   className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100 dark:hover:bg-sky-900/50 rounded-lg border border-sky-200 dark:border-sky-800 transition-colors whitespace-nowrap cursor-pointer"
                 >
@@ -203,6 +241,7 @@ export const Navbar: React.FC = () => {
                 <button
                   onClick={() => setAccountDropdownOpen(!accountDropdownOpen)}
                   aria-label="Account sign in and portals menu"
+                  aria-haspopup="menu"
                   aria-expanded={accountDropdownOpen}
                   className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0B2A5B] hover:bg-blue-900 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
                 >
@@ -214,6 +253,8 @@ export const Navbar: React.FC = () => {
 
               {accountDropdownOpen && (
                 <div
+                  role="menu"
+                  aria-label="Account and portal links"
                   className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-slate-200 dark:border-slate-800 py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100"
                 >
                   {isStudentAuthenticated && studentUser ? (
@@ -368,6 +409,8 @@ export const Navbar: React.FC = () => {
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="lg:hidden p-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
               aria-label="Toggle mobile navigation"
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-nav-drawer"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -377,24 +420,32 @@ export const Navbar: React.FC = () => {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 pt-2 pb-4 space-y-1">
-          {navLinks.map((item) => (
-            <a
-              key={item.path}
-              href={item.path}
-              onClick={(e) => {
-                e.preventDefault();
-                handleNavClick(item.path);
-              }}
-              className={`block px-3 py-2 rounded-lg text-sm font-medium ${
-                currentPath.startsWith(item.path)
-                  ? 'bg-teal-50 dark:bg-slate-800 text-[#0B2A5B] dark:text-sky-300 font-semibold'
-                  : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-              }`}
-            >
-              {item.label}
-            </a>
-          ))}
+        <nav
+          id="mobile-nav-drawer"
+          aria-label="Mobile navigation"
+          className="lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 pt-2 pb-4 space-y-1"
+        >
+          {navLinks.map((item) => {
+            const isActive = currentPath.startsWith(item.path);
+            return (
+              <a
+                key={item.path}
+                href={item.path}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleNavClick(item.path);
+                }}
+                className={`block px-3 py-2 rounded-lg text-sm font-medium ${
+                  isActive
+                    ? 'bg-teal-50 dark:bg-slate-800 text-[#0B2A5B] dark:text-sky-300 font-semibold'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                }`}
+              >
+                {item.label}
+              </a>
+            );
+          })}
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800 mt-2 flex flex-col gap-1">
             {isStudentAuthenticated && studentUser ? (
               <>
@@ -467,7 +518,7 @@ export const Navbar: React.FC = () => {
               About BIO-INEXA
             </button>
           </div>
-        </div>
+        </nav>
       )}
     </header>
   );

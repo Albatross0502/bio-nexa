@@ -1,43 +1,120 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
-import { GlobalSearchModal } from './components/common/GlobalSearchModal';
 import { ToastContainer } from './components/common/Toast';
-
 import { HomePage } from './components/home/HomePage';
-import { JobsPage } from './components/jobs/JobsPage';
-import { InternshipsPage } from './components/internships/InternshipsPage';
-import { CoursesPage } from './components/courses/CoursesPage';
-import { ExamsPage } from './components/exams/ExamsPage';
-import { ScholarshipsPage } from './components/scholarships/ScholarshipsPage';
-import { ResearchPage } from './components/research/ResearchPage';
-import { CareerGuidancePage } from './components/guidance/CareerGuidancePage';
-import { CommunityPage } from './components/community/CommunityPage';
-import { NewsPage } from './components/news/NewsPage';
-import { StudentDashboard } from './components/dashboard/StudentDashboard';
-import { StudentAuthPage } from './components/student/StudentAuthPage';
-import { CompanyAuthPage } from './components/company/CompanyAuthPage';
-import { CompanyDashboard } from './components/dashboard/CompanyDashboard';
-import { AdminPanel } from './components/admin/AdminPanel';
-import {
-  VerifyCertificatePage,
-  AboutPage,
-  ContactPage,
-  PrivacyPage,
-  TermsPage
-} from './components/pages/StaticPages';
 import { WelcomeLandingPage } from './components/welcome/WelcomeLandingPage';
-import { OpportunitiesPortal } from './components/opportunities/OpportunitiesPortal';
-import { JobDetailPage } from './components/jobs/JobDetailPage';
-import { WorkshopsPage } from './components/workshops/WorkshopsPage';
-import { NotFoundPage } from './components/pages/NotFoundPage';
-import { LegalCompliancePage } from './components/legal/LegalPages';
 import { PrivacyConsentBanner } from './components/legal/PrivacyConsentBanner';
 import { parseRoute } from './utils/routeMatcher';
+import {
+  applyDocumentSeo,
+  getRouteSeoMetadata,
+  upsertJsonLdScript
+} from './services/seo/seoManager';
+
+// Route-level code splitting to significantly reduce initial JS payload
+const GlobalSearchModal = lazy(() =>
+  import('./components/common/GlobalSearchModal').then((m) => ({ default: m.GlobalSearchModal }))
+);
+const JobsPage = lazy(() =>
+  import('./components/jobs/JobsPage').then((m) => ({ default: m.JobsPage }))
+);
+const JobDetailPage = lazy(() =>
+  import('./components/jobs/JobDetailPage').then((m) => ({ default: m.JobDetailPage }))
+);
+const OpportunitiesPortal = lazy(() =>
+  import('./components/opportunities/OpportunitiesPortal').then((m) => ({
+    default: m.OpportunitiesPortal
+  }))
+);
+const WorkshopsPage = lazy(() =>
+  import('./components/workshops/WorkshopsPage').then((m) => ({ default: m.WorkshopsPage }))
+);
+const InternshipsPage = lazy(() =>
+  import('./components/internships/InternshipsPage').then((m) => ({ default: m.InternshipsPage }))
+);
+const CoursesPage = lazy(() =>
+  import('./components/courses/CoursesPage').then((m) => ({ default: m.CoursesPage }))
+);
+const ExamsPage = lazy(() =>
+  import('./components/exams/ExamsPage').then((m) => ({ default: m.ExamsPage }))
+);
+const ScholarshipsPage = lazy(() =>
+  import('./components/scholarships/ScholarshipsPage').then((m) => ({
+    default: m.ScholarshipsPage
+  }))
+);
+const ResearchPage = lazy(() =>
+  import('./components/research/ResearchPage').then((m) => ({ default: m.ResearchPage }))
+);
+const CareerGuidancePage = lazy(() =>
+  import('./components/guidance/CareerGuidancePage').then((m) => ({
+    default: m.CareerGuidancePage
+  }))
+);
+const CommunityPage = lazy(() =>
+  import('./components/community/CommunityPage').then((m) => ({ default: m.CommunityPage }))
+);
+const NewsPage = lazy(() =>
+  import('./components/news/NewsPage').then((m) => ({ default: m.NewsPage }))
+);
+const StudentDashboard = lazy(() =>
+  import('./components/dashboard/StudentDashboard').then((m) => ({
+    default: m.StudentDashboard
+  }))
+);
+const StudentAuthPage = lazy(() =>
+  import('./components/student/StudentAuthPage').then((m) => ({ default: m.StudentAuthPage }))
+);
+const CompanyAuthPage = lazy(() =>
+  import('./components/company/CompanyAuthPage').then((m) => ({ default: m.CompanyAuthPage }))
+);
+const CompanyDashboard = lazy(() =>
+  import('./components/dashboard/CompanyDashboard').then((m) => ({
+    default: m.CompanyDashboard
+  }))
+);
+const AdminPanel = lazy(() =>
+  import('./components/admin/AdminPanel').then((m) => ({ default: m.AdminPanel }))
+);
+const VerifyCertificatePage = lazy(() =>
+  import('./components/pages/StaticPages').then((m) => ({ default: m.VerifyCertificatePage }))
+);
+const AboutPage = lazy(() =>
+  import('./components/pages/StaticPages').then((m) => ({ default: m.AboutPage }))
+);
+const ContactPage = lazy(() =>
+  import('./components/pages/StaticPages').then((m) => ({ default: m.ContactPage }))
+);
+const PrivacyPage = lazy(() =>
+  import('./components/pages/StaticPages').then((m) => ({ default: m.PrivacyPage }))
+);
+const TermsPage = lazy(() =>
+  import('./components/pages/StaticPages').then((m) => ({ default: m.TermsPage }))
+);
+const LegalCompliancePage = lazy(() =>
+  import('./components/legal/LegalPages').then((m) => ({ default: m.LegalCompliancePage }))
+);
+const NotFoundPage = lazy(() =>
+  import('./components/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
+);
+
+const RouteLoadingFallback: React.FC = () => (
+  <div
+    role="status"
+    aria-live="polite"
+    className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 flex items-center justify-center min-h-[45vh]"
+  >
+    <div className="flex flex-col items-center gap-3 text-slate-500 dark:text-slate-400">
+      <div className="w-7 h-7 rounded-full border-2 border-slate-200 dark:border-slate-700 border-t-[#14A3A0] animate-spin" />
+      <span className="text-xs font-medium tracking-wide">Loading BIO-INEXA view...</span>
+    </div>
+  </div>
+);
 
 const MainContent: React.FC = () => {
-  const { currentPath } = useApp();
+  const { currentPath, isSearchOpen, setIsSearchOpen } = useApp();
   const [hasEntered, setHasEntered] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     const params = new URLSearchParams(window.location.search);
@@ -55,6 +132,29 @@ const MainContent: React.FC = () => {
       setHasEntered(false);
     };
   }, []);
+
+  // Global keyboard shortcut (Ctrl+K / Cmd+K) for lazy-loaded search modal
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen(!isSearchOpen);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isSearchOpen, setIsSearchOpen]);
+
+  // Synchronize per-route title, meta description, robots, Open Graph, Twitter cards & canonical URL
+  useEffect(() => {
+    const parsed = parseRoute(currentPath);
+    const meta = getRouteSeoMetadata(currentPath);
+    applyDocumentSeo(meta);
+    // Clear job-specific structured data whenever navigating away from a job detail page
+    if (parsed.route !== 'job-detail' && parsed.route !== 'opportunity-detail') {
+      upsertJsonLdScript('job-posting', null);
+    }
+  }, [currentPath]);
 
   const handleEnterWebsite = () => {
     sessionStorage.setItem('bionexa_welcome_entered', 'true');
@@ -142,7 +242,7 @@ const MainContent: React.FC = () => {
       case 'not-found':
       default:
         return (
-          <NotFoundPage 
+          <NotFoundPage
             title="404 - Page Not Found"
             message={`The URL "${parsed.pathname}" does not correspond to any active BIO-INEXA scientific page or resource.`}
             requestedResource={parsed.pathname}
@@ -153,14 +253,24 @@ const MainContent: React.FC = () => {
 
   return (
     <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#0B2A5B] focus:text-white focus:text-xs focus:font-semibold focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
       {!hasEntered && <WelcomeLandingPage onEnter={handleEnterWebsite} />}
       <div className="min-h-screen flex flex-col bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
         <Navbar />
-        <main className="flex-1">
-          {renderRoute()}
+        <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+          <Suspense fallback={<RouteLoadingFallback />}>{renderRoute()}</Suspense>
         </main>
         <Footer />
-        <GlobalSearchModal />
+        {isSearchOpen && (
+          <Suspense fallback={null}>
+            <GlobalSearchModal />
+          </Suspense>
+        )}
         <PrivacyConsentBanner />
         <ToastContainer />
       </div>

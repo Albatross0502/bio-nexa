@@ -1,9 +1,51 @@
 /**
- * BIO-INEXA Company & Employer API Client (Phase 15)
+ * BIO-INEXA Company & Employer API Client (Phase 15 & Phase 16)
  *
  * Strictly uses server-issued HttpOnly cookies (`credentials: 'include'`).
  * Never stores company session secrets in localStorage or sessionStorage.
  */
+
+import type {
+  CompanySubmissionHistoryEntry,
+  UserNotificationRecord,
+} from '../dashboard/dashboardHelpers';
+import type { ClientEmailDeliverySummary } from '../notifications/notificationApiClient';
+
+export type { CompanySubmissionHistoryEntry, UserNotificationRecord };
+
+export interface CompanyPortalApplicationItem {
+  id: string;
+  jobId: string;
+  jobTitle: string;
+  company: string;
+  applicantName: string;
+  applicantEmail: string;
+  phone: string;
+  qualification: string;
+  experienceYears: string;
+  coverNote: string;
+  appliedDate: string;
+  status: 'Under Review' | 'Shortlisted' | 'Interview Scheduled' | 'Rejected';
+  channel: 'bionexa_portal';
+}
+
+export interface CompanyDashboardPayload {
+  success: boolean;
+  company: CompanyProfile;
+  jobs: CompanyJobRecord[];
+  summary: {
+    total: number;
+    published: number;
+    pendingReview: number;
+    rejected: number;
+    expired: number;
+    closed: number;
+  };
+  portalApplications: CompanyPortalApplicationItem[];
+  submissionHistory: CompanySubmissionHistoryEntry[];
+  notifications: UserNotificationRecord[];
+  unreadNotificationsCount: number;
+}
 
 export type CompanyVerificationStatus =
   | 'unverified'
@@ -214,6 +256,7 @@ class CompanyApiClient {
     message: string;
     verificationRequired: boolean;
     devVerificationToken?: string;
+    emailDelivery?: ClientEmailDeliverySummary;
   }> {
     const res = await fetch('/api/company/register', {
       method: 'POST',
@@ -264,6 +307,7 @@ class CompanyApiClient {
     success: boolean;
     message: string;
     devVerificationToken?: string;
+    emailDelivery?: ClientEmailDeliverySummary;
   }> {
     const res = await fetch('/api/company/resend-verification', {
       method: 'POST',
@@ -277,6 +321,7 @@ class CompanyApiClient {
     success: boolean;
     message: string;
     devResetToken?: string;
+    emailDelivery?: ClientEmailDeliverySummary;
   }> {
     const res = await fetch('/api/company/password-reset/request', {
       method: 'POST',
@@ -371,6 +416,7 @@ class CompanyApiClient {
     job: CompanyJobRecord;
     publishedAsVerified: boolean;
     message: string;
+    emailDelivery?: ClientEmailDeliverySummary;
   }> {
     const res = await fetch('/api/company/jobs', {
       method: 'POST',
@@ -454,6 +500,60 @@ class CompanyApiClient {
       headers: this.headers(),
     });
     return parseCompanyJson(res, 'Unable to load company audit logs.');
+  }
+
+  // --- Phase 16: Real Database-Backed Company Dashboard APIs ---
+
+  public async getDashboard(): Promise<CompanyDashboardPayload> {
+    const res = await fetch('/api/company/dashboard', {
+      credentials: 'include',
+      headers: this.headers(),
+    });
+    return parseCompanyJson(res, 'Unable to load employer dashboard.');
+  }
+
+  public async getApplications(): Promise<{
+    success: boolean;
+    applications: CompanyPortalApplicationItem[];
+    count: number;
+    note?: string;
+  }> {
+    const res = await fetch('/api/company/applications', {
+      credentials: 'include',
+      headers: this.headers(),
+    });
+    return parseCompanyJson(res, 'Unable to load portal applications.');
+  }
+
+  public async updateApplicationStatus(
+    id: string,
+    status: 'Under Review' | 'Shortlisted' | 'Interview Scheduled' | 'Rejected'
+  ): Promise<{ success: boolean; application: CompanyPortalApplicationItem }> {
+    const res = await fetch(`/api/company/applications/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: this.headers(),
+      body: JSON.stringify({ status }),
+    });
+    return parseCompanyJson(res, 'Unable to update application status.');
+  }
+
+  public async markNotificationRead(id: string): Promise<{ success: boolean; updated: boolean }> {
+    const res = await fetch(`/api/company/notifications/${encodeURIComponent(id)}/read`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: this.headers(),
+    });
+    return parseCompanyJson(res, 'Unable to mark notification as read.');
+  }
+
+  public async markAllNotificationsRead(): Promise<{ success: boolean; markedRead: number }> {
+    const res = await fetch('/api/company/notifications/read-all', {
+      method: 'POST',
+      credentials: 'include',
+      headers: this.headers(),
+    });
+    return parseCompanyJson(res, 'Unable to mark notifications as read.');
   }
 }
 

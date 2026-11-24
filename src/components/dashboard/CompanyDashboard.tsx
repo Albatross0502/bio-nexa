@@ -4,10 +4,18 @@ import {
   companyApi,
   CompanyAuditLogEntry,
   CompanyJobRecord,
+  CompanyPortalApplicationItem,
   CompanySessionSummary,
+  CompanySubmissionHistoryEntry,
+  UserNotificationRecord,
   ApplicationDestinationType,
 } from '../../services/company/companyApiClient';
+import {
+  CompanyJobStatusBucket,
+  filterCompanyJobsByBucket,
+} from '../../services/dashboard/dashboardHelpers';
 import { CompanyAuthPage } from '../company/CompanyAuthPage';
+import { EmailPreferencesAndHistoryCard } from '../notifications/EmailPreferencesAndHistoryCard';
 import {
   Building2,
   PlusCircle,
@@ -32,6 +40,8 @@ import {
   Check,
   Laptop,
   Send,
+  Bell,
+  Info,
 } from 'lucide-react';
 
 const ORGANIZATION_TYPES = [
@@ -44,7 +54,13 @@ const ORGANIZATION_TYPES = [
   'Non-Profit / Foundation',
 ];
 
-type DashboardTab = 'my-jobs' | 'post-job' | 'organization' | 'security' | 'applicants';
+type DashboardTab =
+  | 'my-jobs'
+  | 'post-job'
+  | 'history'
+  | 'organization'
+  | 'security'
+  | 'applicants';
 
 export const CompanyDashboard: React.FC = () => {
   const {
@@ -54,15 +70,14 @@ export const CompanyDashboard: React.FC = () => {
     setCompanySessionUser,
     refreshCompanySession,
     logoutCompany,
-    applications,
-    updateApplicationStatus,
     navigate,
     addToast,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<DashboardTab>('my-jobs');
+  const [jobFilterBucket, setJobFilterBucket] = useState<CompanyJobStatusBucket>('all');
 
-  // Jobs state (real DB-backed company jobs)
+  // Real DB-backed company dashboard state
   const [companyJobs, setCompanyJobs] = useState<CompanyJobRecord[]>([]);
   const [jobSummary, setJobSummary] = useState({
     total: 0,
@@ -72,6 +87,10 @@ export const CompanyDashboard: React.FC = () => {
     expired: 0,
     closed: 0,
   });
+  const [portalApplications, setPortalApplications] = useState<CompanyPortalApplicationItem[]>([]);
+  const [submissionHistory, setSubmissionHistory] = useState<CompanySubmissionHistoryEntry[]>([]);
+  const [companyNotifications, setCompanyNotifications] = useState<UserNotificationRecord[]>([]);
+  const [unreadNotificationsCount, setUnreadNotificationsCount] = useState<number>(0);
   const [jobsLoading, setJobsLoading] = useState(false);
 
   // Email verification banner state
@@ -187,11 +206,15 @@ export const CompanyDashboard: React.FC = () => {
     if (!isCompanyAuthenticated) return;
     setJobsLoading(true);
     try {
-      const res = await companyApi.listJobs();
+      const res = await companyApi.getDashboard();
       setCompanyJobs(res.jobs || []);
       if (res.summary) setJobSummary(res.summary);
+      setPortalApplications(res.portalApplications || []);
+      setSubmissionHistory(res.submissionHistory || []);
+      setCompanyNotifications(res.notifications || []);
+      setUnreadNotificationsCount(res.unreadNotificationsCount || 0);
     } catch (err: any) {
-      addToast(err?.message || 'Unable to load organization openings.', 'error');
+      addToast(err?.message || 'Unable to load employer dashboard from database.', 'error');
     } finally {
       setJobsLoading(false);
     }
@@ -226,16 +249,44 @@ export const CompanyDashboard: React.FC = () => {
     }
   }, [isCompanyAuthenticated, activeTab]);
 
-  const scopedApplications = useMemo(() => {
-    if (!companyUser) return [];
-    const ownJobIds = new Set(companyJobs.map((j) => j.id));
-    const orgLower = companyUser.organizationName.trim().toLowerCase();
-    return applications.filter(
-      (app) =>
-        (app.jobId && ownJobIds.has(app.jobId)) ||
-        (orgLower && app.company.trim().toLowerCase() === orgLower)
-    );
-  }, [applications, companyJobs, companyUser]);
+  const filteredCompanyJobs = useMemo(
+    () => filterCompanyJobsByBucket(companyJobs, jobFilterBucket),
+    [companyJobs, jobFilterBucket]
+  );
+
+  const handleUpdatePortalApplicationStatus = async (
+    appId: string,
+    status: 'Under Review' | 'Shortlisted' | 'Interview Scheduled' | 'Rejected'
+  ) => {
+    try {
+      const res = await companyApi.updateApplicationStatus(appId, status);
+      setPortalApplications((prev) =>
+        prev.map((a) => (a.id === appId ? { ...a, status: res.application.status } : a))
+      );
+      addToast(`Application status updated to "${res.application.status}".`, 'success');
+    } catch (err: any) {
+      addToast(err?.message || 'Unable to update application status.', 'error');
+    }
+  };
+
+  const handleMarkCompanyNotificationRead = async (id: string) => {
+    try {
+      await companyApi.markNotificationRead(id);
+      await loadCompanyJobs();
+    } catch (err: any) {
+      addToast(err?.message || 'Unable to update notification.', 'error');
+    }
+  };
+
+  const handleMarkAllCompanyNotificationsRead = async () => {
+    try {
+      await companyApi.markAllNotificationsRead();
+      addToast('All employer notifications marked as read.', 'info');
+      await loadCompanyJobs();
+    } catch (err: any) {
+      addToast(err?.message || 'Unable to mark notifications as read.', 'error');
+    }
+  };
 
   if (companyAuthLoading) {
     return (
@@ -621,12 +672,12 @@ export const CompanyDashboard: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-5 border-t lg:border-t-0 lg:border-l border-slate-100 dark:border-slate-800 pt-4 lg:pt-0 lg:pl-6 text-center text-xs">
+        <div className="flex flex-wrap items-center gap-4 border-t lg:border-t-0 lg:border-l border-slate-100 dark:border-slate-800 pt-4 lg:pt-0 lg:pl-6 text-center text-xs">
           <div>
             <div className="text-xl font-bold font-mono text-[#0B2A5B] dark:text-sky-300">
               {jobSummary.total}
             </div>
-            <div className="text-slate-500 mt-0.5">Total Listings</div>
+            <div className="text-slate-500 mt-0.5">Submitted</div>
           </div>
           <div>
             <div className="text-xl font-bold font-mono text-emerald-600">
@@ -638,7 +689,19 @@ export const CompanyDashboard: React.FC = () => {
             <div className="text-xl font-bold font-mono text-amber-600">
               {jobSummary.pendingReview}
             </div>
-            <div className="text-slate-500 mt-0.5">Pending Review</div>
+            <div className="text-slate-500 mt-0.5">Pending</div>
+          </div>
+          <div>
+            <div className="text-xl font-bold font-mono text-rose-600">
+              {jobSummary.rejected}
+            </div>
+            <div className="text-slate-500 mt-0.5">Rejected</div>
+          </div>
+          <div>
+            <div className="text-xl font-bold font-mono text-slate-500">
+              {jobSummary.expired}
+            </div>
+            <div className="text-slate-500 mt-0.5">Expired</div>
           </div>
           <button
             type="button"
@@ -751,9 +814,14 @@ export const CompanyDashboard: React.FC = () => {
           [
             ['my-jobs', `Manage Posted Openings (${companyJobs.length})`, Briefcase],
             ['post-job', editingJobId ? 'Edit Job Opening' : 'Post New Job', PlusCircle],
+            [
+              'history',
+              `Submission History${unreadNotificationsCount > 0 ? ` (${unreadNotificationsCount} new)` : ` (${submissionHistory.length})`}`,
+              History,
+            ],
             ['organization', 'Organization Profile & Verification', Building2],
             ['security', 'Security, Sessions & Audit Logs', Lock],
-            ['applicants', `Received Applications (${scopedApplications.length})`, Users],
+            ['applicants', `Portal Applications (${portalApplications.length})`, Users],
           ] as const
         ).map(([tabKey, label, Icon]) => (
           <button
@@ -812,6 +880,33 @@ export const CompanyDashboard: React.FC = () => {
             </div>
           </div>
 
+          {/* Status Filter Bar: Submitted / Published / Pending / Rejected / Expired / Closed */}
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ['all', `All Submitted (${jobSummary.total})`],
+                ['published', `Published (${jobSummary.published})`],
+                ['pending_review', `Pending Review (${jobSummary.pendingReview})`],
+                ['rejected', `Rejected (${jobSummary.rejected})`],
+                ['expired', `Expired (${jobSummary.expired})`],
+                ['closed', `Closed (${jobSummary.closed})`],
+              ] as const
+            ).map(([bucket, label]) => (
+              <button
+                key={bucket}
+                type="button"
+                onClick={() => setJobFilterBucket(bucket)}
+                className={`px-3 py-1.5 rounded-lg font-bold border transition-colors cursor-pointer ${
+                  jobFilterBucket === bucket
+                    ? 'bg-[#0B2A5B] text-white border-[#0B2A5B]'
+                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
           {jobsLoading ? (
             <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-slate-500">
               Loading your submitted openings...
@@ -836,9 +931,13 @@ export const CompanyDashboard: React.FC = () => {
                 Create First Job Opening
               </button>
             </div>
+          ) : filteredCompanyJobs.length === 0 ? (
+            <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-slate-500">
+              No openings match the selected status filter.
+            </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {companyJobs.map((job) => (
+              {filteredCompanyJobs.map((job) => (
                 <div
                   key={job.id}
                   className="p-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3 shadow-xs"
@@ -1804,36 +1903,183 @@ export const CompanyDashboard: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 5: RECEIVED APPLICATIONS (SCOPED TO THIS ORGANIZATION) */}
+      {/* TAB: SUBMISSION HISTORY & EMPLOYER NOTIFICATIONS */}
+      {activeTab === 'history' && (
+        <div className="space-y-6 text-xs">
+          {/* Employer Notifications */}
+          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <Bell className="w-4 h-4 text-[#0B2A5B] dark:text-sky-400" />
+                <span>Employer Notifications ({companyNotifications.length})</span>
+              </h2>
+              {unreadNotificationsCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleMarkAllCompanyNotificationsRead}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
+                >
+                  Mark All Read
+                </button>
+              )}
+            </div>
+            {companyNotifications.length === 0 ? (
+              <p className="text-slate-500">No employer notifications recorded yet.</p>
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-100 dark:border-slate-800 rounded-xl overflow-hidden">
+                {companyNotifications.map((ntf) => (
+                  <div
+                    key={ntf.id}
+                    className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                      ntf.isRead ? '' : 'bg-sky-50/50 dark:bg-sky-950/20'
+                    }`}
+                  >
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        {!ntf.isRead && (
+                          <span className="w-2 h-2 rounded-full bg-[#0B2A5B] dark:bg-sky-400" />
+                        )}
+                        <span className="font-bold text-slate-900 dark:text-slate-100">
+                          {ntf.title}
+                        </span>
+                      </div>
+                      <p className="text-slate-600 dark:text-slate-400">{ntf.message}</p>
+                      <div className="text-[11px] text-slate-400">
+                        {new Date(ntf.createdAt).toLocaleString()}
+                      </div>
+                    </div>
+                    {!ntf.isRead && (
+                      <button
+                        type="button"
+                        onClick={() => handleMarkCompanyNotificationRead(ntf.id)}
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold shrink-0 cursor-pointer"
+                      >
+                        Mark Read
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <EmailPreferencesAndHistoryCard role="company" />
+
+          {/* Chronological Submission & Moderation History */}
+          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <History className="w-4 h-4 text-[#0B2A5B] dark:text-sky-400" />
+                  <span>Opportunity Submission &amp; Verification History ({submissionHistory.length})</span>
+                </h2>
+                <p className="text-slate-500 mt-0.5">
+                  Chronological database log of every submitted opportunity, edit, verification review, and status change for {companyUser.organizationName}.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={loadCompanyJobs}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${jobsLoading ? 'animate-spin' : ''}`} />
+                <span>Refresh</span>
+              </button>
+            </div>
+
+            {submissionHistory.length === 0 ? (
+              <p className="text-slate-500">No submissions or verification events recorded yet.</p>
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-100 dark:border-slate-800 rounded-xl overflow-hidden">
+                {submissionHistory.map((item) => (
+                  <div
+                    key={item.id}
+                    className="p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-slate-900 dark:text-slate-100">
+                          {item.title}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold uppercase text-slate-600 dark:text-slate-300">
+                          {item.status}
+                        </span>
+                      </div>
+                      <p className="text-slate-600 dark:text-slate-400">{item.details}</p>
+                      {item.actor && (
+                        <div className="text-[11px] text-slate-400">Actor: {item.actor}</div>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-slate-400 whitespace-nowrap font-mono">
+                      {new Date(item.timestamp).toLocaleString()}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 5: RECEIVED BIO-INEXA PORTAL APPLICATIONS (AUTHENTICATED & SCOPED TO THIS ORGANIZATION) */}
       {activeTab === 'applicants' && (
         <div className="space-y-4 text-xs">
-          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-            Candidate Pipeline for {companyUser.organizationName}
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              BIO-INEXA Portal Applications for {companyUser.organizationName} ({portalApplications.length})
+            </h2>
+            <button
+              type="button"
+              onClick={loadCompanyJobs}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${jobsLoading ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
+          </div>
 
-          {scopedApplications.length === 0 ? (
+          <div className="p-3.5 rounded-xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900 text-sky-900 dark:text-sky-200 flex items-start gap-2.5">
+            <Info className="w-4 h-4 text-sky-700 dark:text-sky-400 shrink-0 mt-0.5" />
+            <p>
+              Only candidate applications submitted directly through the <strong>BIO-INEXA Portal</strong> appear below. Applications for openings configured with an external company careers URL or direct recruiter email are completed outside BIO-INEXA and are never estimated or fabricated here.
+            </p>
+          </div>
+
+          {portalApplications.length === 0 ? (
             <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-slate-500">
-              No portal applications received for your organization openings yet.
+              No BIO-INEXA portal applications received for your organization openings yet.
             </div>
           ) : (
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs divide-y divide-slate-100 dark:divide-slate-800">
-              {scopedApplications.map((app) => (
+              {portalApplications.map((app) => (
                 <div key={app.id} className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
                         {app.applicantName}
                       </span>
-                      <span>·</span>
-                      <span className="font-semibold text-blue-600">{app.qualification}</span>
-                      <span>·</span>
-                      <span className="text-slate-500">{app.experienceYears}</span>
+                      <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold uppercase">
+                        BIO-INEXA Portal
+                      </span>
+                      {app.qualification && (
+                        <>
+                          <span>·</span>
+                          <span className="font-semibold text-blue-600">{app.qualification}</span>
+                        </>
+                      )}
+                      {app.experienceYears && (
+                        <>
+                          <span>·</span>
+                          <span className="text-slate-500">{app.experienceYears}</span>
+                        </>
+                      )}
                     </div>
                     <div className="text-slate-500">
                       Applied for: <strong className="text-slate-700 dark:text-slate-300">{app.jobTitle}</strong> ({app.appliedDate})
                     </div>
                     <div className="text-slate-500">
-                      Contact: {app.applicantEmail} · {app.phone}
+                      Contact: {app.applicantEmail}
+                      {app.phone ? ` · ${app.phone}` : ''}
                     </div>
                     {app.coverNote && (
                       <div className="p-2.5 bg-slate-50 dark:bg-slate-800 rounded-lg text-slate-700 dark:text-slate-300 mt-2 italic">
@@ -1848,8 +2094,11 @@ export const CompanyDashboard: React.FC = () => {
                         Application Status
                       </span>
                       <select
+                        aria-label={`Application status for ${app.applicantName}`}
                         value={app.status}
-                        onChange={(e) => updateApplicationStatus(app.id, e.target.value as any)}
+                        onChange={(e) =>
+                          handleUpdatePortalApplicationStatus(app.id, e.target.value as any)
+                        }
                         className="px-3 py-1.5 bg-slate-50 dark:bg-slate-800 font-semibold rounded-lg border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none"
                       >
                         <option value="Under Review">Under Review</option>

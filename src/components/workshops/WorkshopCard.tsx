@@ -24,6 +24,7 @@ import {
   validateWorkshopRegistrationUrl,
   type WorkshopApprovalStatus
 } from '../../services/workshops/workshopHelpers';
+import { optimizeRemoteImageUrl } from '../../services/seo/seoManager';
 
 export interface UnifiedWorkshop {
   id: string;
@@ -108,11 +109,12 @@ export const WorkshopCard: React.FC<WorkshopCardProps> = ({
       <div>
         <div className="relative h-48 w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
           <img
-            src={displayImage}
-            alt={title}
+            src={optimizeRemoteImageUrl(displayImage, 640)}
+            alt={`${title} — ${format} biotechnology workshop${workshop.organizer ? ` by ${workshop.organizer}` : ''}`}
             onError={() => setImgError(true)}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             loading="lazy"
+            decoding="async"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent" />
 

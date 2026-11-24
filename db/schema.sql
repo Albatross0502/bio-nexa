@@ -765,4 +765,114 @@ ALTER TABLE company_accounts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE company_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE company_audit_logs ENABLE ROW LEVEL SECURITY;
 
+-- =====================================================================
+-- 15. Real Student & Company Dashboards (Phase 16)
+-- Saved items, external employer redirect tracking (strictly separate
+-- from BIO-INEXA portal job_applications), and event-driven notifications.
+-- Strictly server-side access (service_role only). Zero public SELECT policies.
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS student_saved_items (
+  id TEXT PRIMARY KEY,
+  student_id TEXT NOT NULL REFERENCES student_accounts(id) ON DELETE CASCADE,
+  item_type VARCHAR(32) NOT NULL CHECK (item_type IN ('job', 'internship', 'workshop', 'course', 'opportunity')),
+  item_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  organization TEXT NOT NULL DEFAULT '',
+  location TEXT NOT NULL DEFAULT '',
+  url TEXT NOT NULL DEFAULT '',
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (student_id, item_type, item_id)
+);
 
+CREATE TABLE IF NOT EXISTS student_external_redirects (
+  id TEXT PRIMARY KEY,
+  student_id TEXT NOT NULL REFERENCES student_accounts(id) ON DELETE CASCADE,
+  opportunity_id TEXT NOT NULL,
+  opportunity_type VARCHAR(32) NOT NULL CHECK (opportunity_type IN ('job', 'internship', 'workshop', 'course', 'opportunity')),
+  title TEXT NOT NULL,
+  organization TEXT NOT NULL DEFAULT '',
+  external_url TEXT NOT NULL,
+  self_status VARCHAR(64) NOT NULL DEFAULT 'Redirect Opened'
+    CHECK (self_status IN (
+      'Redirect Opened',
+      'Applied Externally (Self-Reported)',
+      'Interviewing (Self-Reported)',
+      'Archived'
+    )),
+  notes TEXT NOT NULL DEFAULT '',
+  opened_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (student_id, opportunity_type, opportunity_id)
+);
+
+CREATE TABLE IF NOT EXISTS user_notifications (
+  id TEXT PRIMARY KEY,
+  user_role VARCHAR(16) NOT NULL CHECK (user_role IN ('student', 'company', 'admin')),
+  user_id TEXT NOT NULL,
+  category VARCHAR(32) NOT NULL DEFAULT 'system'
+    CHECK (category IN ('account', 'verification', 'application', 'opportunity', 'system')),
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  link TEXT NOT NULL DEFAULT '',
+  is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  dedupe_key TEXT DEFAULT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_student_saved_student ON student_saved_items(student_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_student_ext_redirects_student ON student_external_redirects(student_id, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_user_notifications_owner ON user_notifications(user_role, user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_user_notifications_unread ON user_notifications(user_role, user_id, is_read);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_user_notifications_dedupe
+  ON user_notifications (user_role, user_id, dedupe_key)
+  WHERE dedupe_key IS NOT NULL;
+
+ALTER TABLE student_saved_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE student_external_redirects ENABLE ROW LEVEL SECURITY;
+ALTER TABLE user_notifications ENABLE ROW LEVEL SECURITY;
+
+-- =====================================================================
+-- 16. Transactional Email Logs & Unsubscribe Preferences (Phase 18)
+-- Strictly server-side access (service_role only). Zero public SELECT policies.
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS email_notification_logs (
+  id TEXT PRIMARY KEY,
+  dedupe_key TEXT DEFAULT NULL,
+  event_type TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'transactional',
+  recipient_email TEXT NOT NULL,
+  recipient_role TEXT NOT NULL DEFAULT 'public',
+  recipient_user_id TEXT DEFAULT '',
+  subject TEXT NOT NULL,
+  provider TEXT NOT NULL DEFAULT 'none',
+  status TEXT NOT NULL DEFAULT 'not_configured',
+  provider_message_id TEXT DEFAULT '',
+  error_message TEXT DEFAULT '',
+  attempt_count INTEGER NOT NULL DEFAULT 0,
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  sent_at TIMESTAMPTZ DEFAULT NULL
+);
+
+CREATE TABLE IF NOT EXISTS email_preferences (
+  email TEXT PRIMARY KEY,
+  user_role TEXT NOT NULL DEFAULT 'public',
+  user_id TEXT DEFAULT '',
+  optional_opportunity_alerts BOOLEAN NOT NULL DEFAULT TRUE,
+  optional_workshop_updates BOOLEAN NOT NULL DEFAULT TRUE,
+  optional_course_updates BOOLEAN NOT NULL DEFAULT TRUE,
+  optional_newsletter BOOLEAN NOT NULL DEFAULT TRUE,
+  unsubscribed_all_optional BOOLEAN NOT NULL DEFAULT FALSE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_email_logs_created ON email_notification_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_email_logs_recipient ON email_notification_logs(recipient_email, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_email_logs_owner ON email_notification_logs(recipient_role, recipient_user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_email_logs_status ON email_notification_logs(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_email_logs_dedupe ON email_notification_logs(dedupe_key) WHERE dedupe_key IS NOT NULL;
+
+ALTER TABLE email_notification_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE email_preferences ENABLE ROW LEVEL SECURITY;

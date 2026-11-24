@@ -42,6 +42,17 @@ test('db/schema.sql defines all Phase 04 PostgreSQL tables, FKs, indexes, and RL
     'job_applications',
     'discussions',
     'discussion_replies',
+    'student_accounts',
+    'student_sessions',
+    'student_deletion_requests',
+    'company_accounts',
+    'company_sessions',
+    'company_audit_logs',
+    'student_saved_items',
+    'student_external_redirects',
+    'user_notifications',
+    'email_notification_logs',
+    'email_preferences',
   ];
 
   for (const table of requiredTables) {
@@ -49,8 +60,20 @@ test('db/schema.sql defines all Phase 04 PostgreSQL tables, FKs, indexes, and RL
     assert.match(schema, new RegExp(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`), `Missing RLS on ${table}`);
   }
 
+  // Admin Notification Center requires 'admin' in user_notifications.user_role CHECK constraint
+  assert.match(schema, /user_role VARCHAR\(16\) NOT NULL CHECK \(user_role IN \('student', 'company', 'admin'\)\)/);
+
   // Must use TEXT primary keys (with uuid_generate_v4()::text default) to migrate legacy IDs cleanly
   assert.doesNotMatch(schema, /\bid UUID PRIMARY KEY\b/);
+
+  // Migration 004 consolidates Phase 14-18 RLS & explicit REVOKE from anon/authenticated
+  const migration004 = fs.readFileSync(
+    path.join(WORKSPACE_ROOT, 'db', 'migrations', '004_phase21_schema_rls_consolidation.sql'),
+    'utf8'
+  );
+  assert.match(migration004, /CHECK \(user_role IN \('student', 'company', 'admin'\)\)/);
+  assert.match(migration004, /REVOKE ALL ON TABLE/);
+  assert.match(migration004, /ALTER TABLE email_notification_logs ENABLE ROW LEVEL SECURITY/);
 });
 
 test('buildSupabaseMigrationPayload extracts deduplicated FK-safe records and computes valid SHA-256 snapshot', () => {

@@ -21,9 +21,12 @@ import {
 import { useApp } from '../../context/AppContext';
 import {
   COOKIE_AND_STORAGE_INVENTORY,
+  DATA_RETENTION_SCHEDULE,
   LEGAL_COUNSEL_REVIEW_CHECKLIST,
   OPERATIONAL_FACT_SHEET,
   POLICY_SECTIONS,
+  PRIVACY_CONSENT_EVENT,
+  THIRD_PARTY_INTEGRATIONS_INVENTORY,
   clearBioNexaLocalData,
   readPrivacyConsent,
   savePrivacyConsent,
@@ -285,20 +288,30 @@ export const LegalCompliancePage: React.FC<LegalCompliancePageProps> = ({ initia
     setActiveSection(initialSection);
   }, [initialSection]);
 
+  useEffect(() => {
+    const sync = () => setConsentState(readPrivacyConsent());
+    window.addEventListener(PRIVACY_CONSENT_EVENT, sync);
+    return () => window.removeEventListener(PRIVACY_CONSENT_EVENT, sync);
+  }, []);
+
   const handleSelectSection = (item: (typeof POLICY_SECTIONS)[number]) => {
     setActiveSection(item.id);
     navigate(item.route);
   };
 
-  const handleUpdateTelemetryConsent = (allow: boolean) => {
-    const next = savePrivacyConsent(allow);
+  const handleUpdateConsent = (allowTelemetry: boolean, allowEmbeds: boolean) => {
+    const next = savePrivacyConsent(allowTelemetry, undefined, allowEmbeds);
     setConsentState(next);
-    addToast(
-      allow
-        ? 'Updated: Full functionality & optional session count enabled.'
-        : 'Updated: Essential Only mode enabled (Google Apps Script session telemetry disabled).',
-      'info'
-    );
+    if (!allowTelemetry && !allowEmbeds) {
+      addToast('Updated: Essential Only mode active (telemetry & YouTube embeds disabled).', 'info');
+    } else if (allowTelemetry && allowEmbeds) {
+      addToast('Updated: Optional session entry ping & YouTube embeds enabled.', 'info');
+    } else {
+      addToast(
+        `Updated privacy preferences (Telemetry: ${allowTelemetry ? 'On' : 'Off'}, Video Embeds: ${allowEmbeds ? 'On' : 'Off'}).`,
+        'info'
+      );
+    }
   };
 
   const handleClearBrowserData = () => {
@@ -475,10 +488,10 @@ export const LegalCompliancePage: React.FC<LegalCompliancePageProps> = ({ initia
                   1. Data Fiduciary Identity &amp; Operational Scope
                 </h3>
                 <p>
-                  BIO-INEXA is currently operated as an independent life-sciences opportunity discovery and educational information portal (<span className="font-mono text-xs">council@bio-inexa.org</span>). Unlike commercial recruitment portals, <strong>BIO-INEXA does not require public visitors to create server-side accounts or upload CVs to our servers</strong> in order to search jobs, internships, workshops, courses, or research articles.
+                  BIO-INEXA is operated as an independent life-sciences opportunity discovery and educational information portal (<span className="font-mono text-xs">council@bio-inexa.org</span>). Public browsing of jobs, internships, workshops, courses, exams, scholarships, and research articles requires <strong>no registration</strong>. Optional server-side accounts are provided for private Students/Scholars (<code className="text-xs">/student/register</code>), Verified/Unverified Employers (<code className="text-xs">/company/register</code>), and platform Administrators (<code className="text-xs">/admin</code>), with strict server-side role isolation.
                 </p>
                 <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200">
-                  <strong>[Legal Counsel Placeholder — Required Before Commercial Launch]:</strong> Exact legal Data Fiduciary entity name (Individual / Partnership / LLP / Company / Section 8 Trust) and verified registered Indian physical address must be populated here by counsel.
+                  <strong>[Legal Counsel Placeholder — Required Before Commercial Launch]:</strong> Exact legal Data Fiduciary entity name (Individual / Partnership / LLP / Company / Section 8 Trust) and verified registered Indian physical address must be populated here by qualified Indian legal counsel. Publishing this draft policy does not by itself certify statutory compliance.
                 </div>
               </section>
 
@@ -488,55 +501,115 @@ export const LegalCompliancePage: React.FC<LegalCompliancePageProps> = ({ initia
                 </h3>
                 <ul className="list-disc pl-5 space-y-2">
                   <li>
-                    <strong>Voluntary Job / Opportunity Submissions:</strong> When an employer, faculty member, or coordinator submits a vacancy for moderation (<code className="text-xs">/api/jobs/submit</code>), we store the job title, employer name, location, description, application URL, and submission metadata strictly to review authorization and publish verified listings.
+                    <strong>Optional Private Student Accounts (<code className="text-xs">/student/register</code>):</strong> Full name, email address, salted <code className="text-xs">scrypt</code> password hash, privacy consent timestamp, optional academic details (degree, institution, specialization, graduation year, skills, LinkedIn/ORCID), saved opportunities/internships, personal external-redirect logs, and event notifications. Profiles are stored privately by default and never publicly searchable.
                   </li>
                   <li>
-                    <strong>Candidate Listing Reports, DPDP Requests &amp; Takedowns:</strong> When you report a suspicious job (<code className="text-xs">/api/jobs/:id/report</code>) or submit a DPDP privacy, grievance, or content removal request (<code className="text-xs">/api/compliance/request</code>), we collect your name, email address, optional organization, target URL, and issue description solely to investigate, verify, remove inaccurate content, and respond to you.
+                    <strong>Optional Employer / Company Accounts (<code className="text-xs">/company/register</code>):</strong> Work email, contact person name/title, salted <code className="text-xs">scrypt</code> password hash, organization name/type, official website, headquarters location, optional registration ID/verification dossier, submitted job openings, and security/audit logs.
                   </li>
                   <li>
-                    <strong>Device-Local Browser Storage (Student / Company Demo State, Bookmarks &amp; Theme):</strong> Dashboard profile edits, saved bookmarks, locally simulated applications, Academy quiz progress, discussion drafts, contact notes, and newsletter input in the current architecture remain strictly inside your own browser&apos;s <code className="text-xs">localStorage</code> / <code className="text-xs">sessionStorage</code>—they are not transmitted to BIO-INEXA backend servers.
+                    <strong>BIO-INEXA Portal Applications vs External Redirects:</strong> When a listing explicitly uses the BIO-INEXA Portal (<code className="text-xs">/api/applications</code>), your application record is stored in our database and visible to the listed employer. When you click an external employer link, your application occurs exclusively on that employer&apos;s own website (BIO-INEXA only logs a personal redirect bookmark if you are signed in as a student).
                   </li>
                   <li>
-                    <strong>Optional Welcome Telemetry Ping:</strong> Clicking <strong>ENTER</strong> on the Welcome Landing Screen sends one session-level HTTP GET ping to a configured Google Apps Script endpoint for aggregate entry counting, <em>only if</em> you have not selected <strong>Essential Only</strong> or enabled browser Do-Not-Track.
+                    <strong>Public Forms, Fraud Reports &amp; Takedowns:</strong> Voluntary opportunity submissions, candidate job reports (<code className="text-xs">/api/jobs/:id/report</code>), contact messages (<code className="text-xs">/api/contact</code>), newsletter subscriptions (<code className="text-xs">/api/newsletter</code>), community discussions, and DPDP/grievance/content-removal requests (<code className="text-xs">/api/compliance/request</code>) are persisted in our database strictly to review, respond, and maintain listing integrity.
                   </li>
                   <li>
-                    <strong>Administrator Access Security:</strong> Only authorized platform administrators logging into <code className="text-xs">/admin</code> receive an essential <code className="text-xs">HttpOnly</code> session cookie (<code className="text-xs">bionexa_admin_session</code>) alongside temporary in-memory IP login rate limiting to prevent brute-force attacks.
+                    <strong>Authentication Sessions &amp; Security:</strong> Signed-in Students (<code className="text-xs">bionexa_student_session</code>, up to 7 days), Companies (<code className="text-xs">bionexa_company_session</code>, up to 7 days), and Administrators (<code className="text-xs">bionexa_admin_session</code>, up to 8 hours) receive essential <code className="text-xs">HttpOnly</code> session cookies alongside masked IP audit records and login rate limiting to prevent brute-force abuse.
+                  </li>
+                  <li>
+                    <strong>Optional Welcome Telemetry &amp; External Video Embeds (Strict Opt-In):</strong> Optional Google Apps Script visit-entry pings and YouTube instructional video embeds (<code className="text-xs">youtube-nocookie.com</code>) are <strong>blocked by default</strong> until you explicitly opt in via the Privacy Notice, <code className="text-xs">/cookies</code> controls, or the per-video click-to-load shield.
                   </li>
                 </ul>
               </section>
 
               <section className="space-y-2">
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  3. Where Information Is Stored &amp; External Service Recipients
+                  3. Where Information Is Stored &amp; Third-Party Integrations
                 </h3>
                 <p>
-                  Server-submitted records (job moderation entries, listing reports, and compliance/grievance tickets) are stored in our relational SQLite database (<code className="text-xs">db/bionexa.db</code>) with point-in-time administrative backups. Personal preferences reside locally on your device. External domains that may receive browser requests include:
+                  Server-side records are stored in SQLite (<code className="text-xs">db/bionexa.db</code>) in local/self-hosted deployments or in managed Supabase PostgreSQL (accessed exclusively via server-side Netlify Functions with Row-Level Security) in serverless production. Typography (<code className="text-xs">Plus Jakarta Sans</code> &amp; <code className="text-xs">JetBrains Mono</code>) is <strong>self-hosted locally</strong>—no automatic requests are sent to Google Fonts CDN.
                 </p>
-                <ul className="list-disc pl-5 space-y-1.5">
-                  <li><strong>Google Apps Script / Google Sheets:</strong> Optional welcome-entry ping and public sheet synchronization (opt-out available in Cookies &amp; Tracking).</li>
-                  <li><strong>Google Fonts &amp; YouTube:</strong> Web typography assets across pages and embedded YouTube protocol lessons on <code className="text-xs">/courses</code>.</li>
-                  <li><strong>External Application &amp; Course Portals:</strong> Clicking external &ldquo;Apply Now&rdquo; or &ldquo;Register&rdquo; buttons redirects you off BIO-INEXA to independent employers, government agencies (DBT, CSIR, SWAYAM, NPTEL, EMBL-EBI), or licensed job partners (e.g., Adzuna).</li>
-                </ul>
+                <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700 mt-2">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                      <tr>
+                        <th className="p-3 font-bold">Service / Integration</th>
+                        <th className="p-3 font-bold">Trigger Behavior</th>
+                        <th className="p-3 font-bold">Data Shared &amp; Control</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                      {THIRD_PARTY_INTEGRATIONS_INVENTORY.map((item) => (
+                        <tr key={item.service} className="align-top">
+                          <td className="p-3 font-semibold text-slate-900 dark:text-slate-100">{item.service}</td>
+                          <td className="p-3 whitespace-nowrap text-teal-700 dark:text-teal-300 font-medium">{item.triggerType}</td>
+                          <td className="p-3 text-slate-600 dark:text-slate-300">
+                            <div>{item.dataShared}</div>
+                            <div className="text-[11px] text-slate-500 mt-0.5"><strong>Control:</strong> {item.userControl}</div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
                 <p>
-                  <strong>Zero Sale or Brokerage of Personal Data:</strong> BIO-INEXA never sells, rents, or trades user personal data to data brokers, spam marketers, or unauthorized recruiters.
+                  <strong>Zero Sale or Brokerage of Personal Data:</strong> BIO-INEXA never sells, rents, or trades user personal data to data brokers, advertising networks, or unauthorized recruiters.
                 </p>
               </section>
 
               <section className="space-y-2">
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  4. Lawful Basis, Consent &amp; Your DPDP Rights (India)
+                  4. Data Retention &amp; Account Deletion Schedule
                 </h3>
                 <p>
-                  Under the <strong>Digital Personal Data Protection Act, 2023 (DPDP Act)</strong>, we process submitted personal data based on your explicit affirmative consent (Section 6) and legitimate statutory/compliance obligations (such as fraud takedown and security rate limiting). As a Data Principal, you have the right to:
+                  We retain personal data only for as long as needed for its stated purpose or legal defense. Signed-in students can execute <strong>immediate self-service account erasure</strong> inside <button type="button" onClick={() => navigate('/dashboard-student')} className="text-[#0B2A5B] dark:text-sky-300 font-bold underline cursor-pointer">Student Dashboard &rarr; Account Settings</button>, which revokes sessions and deletes their profile, saved items, external redirect bookmarks, and notifications.
+                </p>
+                <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700 mt-2">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                      <tr>
+                        <th className="p-3 font-bold">Data Category</th>
+                        <th className="p-3 font-bold">Retention</th>
+                        <th className="p-3 font-bold">Deletion / Erasure Mechanism</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                      {DATA_RETENTION_SCHEDULE.map((row) => (
+                        <tr key={row.category} className="align-top">
+                          <td className="p-3 font-semibold text-slate-900 dark:text-slate-100">
+                            {row.category}
+                            <span className="block font-normal text-[10px] text-slate-500 mt-0.5">
+                              {row.storageLocation}
+                            </span>
+                            {row.requiresLegalReview && (
+                              <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[9px] font-bold uppercase">
+                                Counsel Review Needed
+                              </span>
+                            )}
+                          </td>
+                          <td className="p-3 text-slate-600 dark:text-slate-300">{row.retentionPolicy}</td>
+                          <td className="p-3 text-slate-600 dark:text-slate-300">{row.deletionMechanism}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section className="space-y-2">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  5. Lawful Basis, Affirmative Consent &amp; Your DPDP Rights (India)
+                </h3>
+                <p>
+                  Under India&apos;s <strong>Digital Personal Data Protection Act, 2023 (DPDP Act)</strong>, we process personal data based on your affirmative consent (Section 6) and legitimate statutory/security obligations (such as fraud takedown, verification auditing, and brute-force protection). As a Data Principal, you have the right to:
                 </p>
                 <ul className="list-disc pl-5 space-y-1">
-                  <li><strong>Right to Access (Sec. 11):</strong> Request a summary of personal data held by BIO-INEXA servers about you.</li>
-                  <li><strong>Right to Correction &amp; Erasure (Sec. 12):</strong> Request correction of inaccurate details or deletion of grievance/report records, plus instant self-service wiping of browser-local data under <button type="button" onClick={() => handleSelectSection(POLICY_SECTIONS[4])} className="text-[#0B2A5B] dark:text-sky-300 font-bold underline cursor-pointer">Cookies &amp; Tracking</button>.</li>
-                  <li><strong>Right to Withdraw Consent (Sec. 6(4)):</strong> Switch to <strong>Essential Only</strong> at any time with effect as easy as giving consent.</li>
+                  <li><strong>Right to Access (Sec. 11):</strong> View your live account data in your Student or Company Dashboard or request a server record summary via <button type="button" onClick={() => handleSelectSection(POLICY_SECTIONS[5])} className="text-[#0B2A5B] dark:text-sky-300 font-bold underline cursor-pointer">Grievance &amp; Contact</button>.</li>
+                  <li><strong>Right to Correction &amp; Erasure (Sec. 12):</strong> Edit your profile directly, execute immediate self-service Student Account deletion in <code className="text-xs">/dashboard-student</code>, wipe browser-local data under <button type="button" onClick={() => handleSelectSection(POLICY_SECTIONS[4])} className="text-[#0B2A5B] dark:text-sky-300 font-bold underline cursor-pointer">Cookies &amp; Tracking</button>, or request server record erasure via <code className="text-xs">/grievance</code>.</li>
+                  <li><strong>Right to Withdraw Consent (Sec. 6(4)):</strong> Switch back to <strong>Essential Only</strong> (disabling optional telemetry &amp; YouTube embeds) at any time under <code className="text-xs">/cookies</code>.</li>
                   <li><strong>Right of Grievance Redressal &amp; Nomination (Sec. 13–14):</strong> Submit a formal complaint via Section F (<button type="button" onClick={() => handleSelectSection(POLICY_SECTIONS[5])} className="text-[#0B2A5B] dark:text-sky-300 font-bold underline cursor-pointer">Grievance &amp; Contact</button>), before escalating to the Data Protection Board of India once operationalized.</li>
                 </ul>
                 <p className="text-xs text-slate-500">
-                  <strong>Minors Notice (Sec. 9, DPDP Act):</strong> Individuals under 18 years of age should not submit personal details through compliance or job-submission forms without verifiable parent/guardian consent.
+                  <strong>Minors Notice (Sec. 9, DPDP Act):</strong> Individuals under 18 years of age should not create Student Accounts or submit personal details without verifiable parent/guardian consent. Age-gating wording requires qualified Indian legal counsel confirmation under notified DPDP Rules.
                 </p>
               </section>
             </div>
@@ -552,7 +625,7 @@ export const LegalCompliancePage: React.FC<LegalCompliancePageProps> = ({ initia
                   B. Terms and Conditions of Use
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
-                  Governing platform access, intermediary status under the Information Technology Act, 2000, and intellectual property compliance.
+                  Governing platform access, Student &amp; Company accounts, intermediary status under the Information Technology Act, 2000, and intellectual property compliance.
                 </p>
               </div>
 
@@ -561,25 +634,25 @@ export const LegalCompliancePage: React.FC<LegalCompliancePageProps> = ({ initia
                   1. Role of BIO-INEXA (Informational Publisher &amp; Aggregator Only)
                 </h3>
                 <p>
-                  BIO-INEXA acts strictly as an <strong>informational biotechnology aggregator, educational directory, and digital publisher</strong>. BIO-INEXA is <strong>not</strong> a licensed recruitment agency, staffing intermediary, placement consultant, employment exchange, university, or statutory accreditation authority. Publishing a job, internship, fellowship, workshop, or course listing does not establish an employment, agency, fiduciary, or institutional partnership between BIO-INEXA and the listed employer or applicant.
+                  BIO-INEXA acts strictly as an <strong>informational biotechnology aggregator, educational directory, and verified-employer listing platform</strong>. BIO-INEXA is <strong>not</strong> a licensed recruitment agency, staffing intermediary, placement consultant, employment exchange, university, or statutory accreditation authority. Publishing a job, internship, fellowship, workshop, or course listing does not establish an employment, agency, fiduciary, or institutional partnership between BIO-INEXA and any employer or applicant.
                 </p>
               </section>
 
               <section className="space-y-2">
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  2. Educational Modules &amp; No Invented Accreditations
+                  2. Student Accounts, Company Accounts &amp; Educational Modules
                 </h3>
                 <p>
-                  Interactive quizzes, protocols, and browser-generated completion IDs within BIO-INEXA Academy represent informal self-assessment progress on this website and do <strong>not</strong> constitute UGC/AICTE/DBT university degrees, government diplomas, or accredited laboratory licenses. External courses listed in our Courses Directory are governed solely by the respective provider&apos;s own enrollment and credentialing terms.
+                  Users registering a Student Account (<code className="text-xs">/student/register</code>) or Employer Account (<code className="text-xs">/company/register</code>) must provide truthful information, safeguard credentials, and respect strict role boundaries. Self-study reference guides and practice quizzes inside <code className="text-xs">/courses</code> are informal study aids and do <strong>not</strong> constitute UGC/AICTE/DBT university degrees, government diplomas, or accredited laboratory licenses. External courses listed in our Courses Directory are governed solely by the respective provider&apos;s own enrollment and credentialing terms.
                 </p>
               </section>
 
               <section className="space-y-2">
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  3. Employer Submissions &amp; Prohibited Listings
+                  3. Employer Verification, Submissions &amp; Prohibited Listings
                 </h3>
                 <p>
-                  Anyone submitting opportunities to BIO-INEXA represents and warrants that: (a) they are legally authorized by the hiring organization or organizer to publish the opening, (b) the vacancy is genuine and currently open, (c) the listing does not charge illegal application, security, or training fees from job seekers, and (d) the text and link do not infringe third-party copyrights, trademarks, or Indian law (including IT Rules, 2021 Rule 3(1)(b)).
+                  New employer accounts start as <strong>Unverified</strong> and all unverified submissions enter <strong>Pending Review</strong>. Anyone submitting opportunities represents and warrants that: (a) they are legally authorized by the hiring organization or organizer to publish the opening, (b) the vacancy is genuine and currently open, (c) the listing does not charge illegal application, security, or training fees from job seekers, and (d) the text and link do not infringe third-party copyrights, trademarks, or Indian law (including IT Rules, 2021 Rule 3(1)(b)).
                 </p>
               </section>
 
@@ -600,7 +673,7 @@ export const LegalCompliancePage: React.FC<LegalCompliancePageProps> = ({ initia
                   Information is provided &ldquo;as available&rdquo; for educational convenience. BIO-INEXA makes no guarantee of interview selection, hiring outcome, stipend disbursement, or uninterrupted availability of external websites. These Terms are governed by the laws of the Republic of India.
                 </p>
                 <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200">
-                  <strong>[Legal Counsel Placeholder]:</strong> Exclusive territorial court jurisdiction (e.g., Courts at [City, State, India]) must be specified by legal counsel to match the operator&apos;s registered place of business.
+                  <strong>[Legal Counsel Placeholder]:</strong> Exclusive territorial court jurisdiction (e.g., Courts at [City, State, India]) must be specified by qualified Indian legal counsel to match the operator&apos;s registered place of business.
                 </div>
               </section>
             </div>
@@ -616,32 +689,32 @@ export const LegalCompliancePage: React.FC<LegalCompliancePageProps> = ({ initia
                   C. Job Listing &amp; &ldquo;Verified Status&rdquo; Disclaimer
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
-                  Preventing misleading employment guarantees and clarifying what moderation checks cover.
+                  Preventing misleading employment guarantees and clarifying what moderation checks and application channels cover.
                 </p>
               </div>
 
               <div className="p-4 rounded-2xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 space-y-2 text-xs">
                 <div className="font-bold text-[#0B2A5B] dark:text-sky-300 flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 text-[#14A3A0]" />
-                  <span>What &ldquo;Verified Listing&rdquo; Means — And Does Not Mean</span>
+                  <span>What &ldquo;Verified Listing&rdquo; &amp; &ldquo;Verified Employer&rdquo; Mean — And Do Not Mean</span>
                 </div>
                 <p>
-                  When a vacancy shows a <strong>Verified</strong> badge on BIO-INEXA, it means a platform moderator checked at the recorded verification date that: (1) the destination URL resolved to a recognizable institutional, corporate, or government domain, and (2) the summary matched the cited source notification. It is <strong>NOT</strong> an official government certification, background check of employer solvency, guarantee of job availability, or endorsement of working conditions.
+                  When a vacancy shows a <strong>Verified</strong> badge or an employer shows <strong>Verified Employer</strong> status on BIO-INEXA, it means a platform moderator checked at the recorded verification date that: (1) the destination URL resolved to a recognizable institutional, corporate, or government domain, and (2) the employer email domain or cited source notification appeared consistent. It is <strong>NOT</strong> a government certification, financial/background audit of employer solvency, guarantee of job availability, or endorsement of working conditions.
                 </p>
               </div>
 
               <ul className="list-disc pl-5 space-y-2">
                 <li>
+                  <strong>BIO-INEXA Portal vs External Employer Website Applications:</strong> BIO-INEXA strictly distinguishes between (a) direct applications submitted through BIO-INEXA&apos;s authenticated portal (which are recorded in our database and made visible to the listed employer in <code className="text-xs">/dashboard-company</code>), and (b) <strong>External Employer Website Redirects</strong> (where you leave BIO-INEXA to apply directly on the employer&apos;s careers portal). External website redirects are explicitly labeled <em>&ldquo;External Website — Not a BIO-INEXA Transaction&rdquo;</em> and are never counted as completed BIO-INEXA portal applications.
+                </li>
+                <li>
                   <strong>No Employment Guarantees:</strong> BIO-INEXA cannot guarantee interviews, shortlisting, stipends, or placement outcomes. Final eligibility, deadlines, reservation/relaxation rules, and selection criteria are controlled solely by the hiring institution.
                 </li>
                 <li>
-                  <strong>Third-Party Sources:</strong> Listings originate from public scientific gazettes (DBT, CSIR, FSSAI, AIIMS, ICAR), institutional sheets, licensed developer APIs (Adzuna when enabled), and moderated employer submissions. Always confirm the full official advertisement PDF/portal before applying.
+                  <strong>Third-Party Sources:</strong> Listings originate from public scientific gazettes (DBT, CSIR, FSSAI, AIIMS, ICAR), institutional sheets, optional licensed APIs (Adzuna when enabled), and moderated employer submissions. Always confirm the full official advertisement PDF/portal before applying.
                 </li>
                 <li>
                   <strong>Zero-Fee Anti-Fraud Warning:</strong> Neither BIO-INEXA nor legitimate biotech employers charge candidates registration deposits, offer-letter fees, laptop charges, or recruitment commissions. Report any fee demand immediately using Section G.
-                </li>
-                <li>
-                  <strong>Browser-Local Application Notes:</strong> Any &ldquo;Quick Apply&rdquo; or status tracker entries in the local Student/Company demo view remain inside your device browser only—they do <strong>not</strong> transmit applications to third-party HR systems unless you complete your application on the employer&apos;s official external portal.
                 </li>
               </ul>
             </div>
@@ -702,21 +775,23 @@ export const LegalCompliancePage: React.FC<LegalCompliancePageProps> = ({ initia
               </div>
 
               {/* Live Preference Controls */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <div className="font-bold text-slate-900 dark:text-white flex items-center gap-2 text-sm">
                       <Cookie className="w-4 h-4 text-[#14A3A0]" />
-                      <span>Your Privacy &amp; Session Telemetry Control</span>
+                      <span>Your DPDP Privacy &amp; External Request Controls</span>
                     </div>
                     <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                       Current status:{' '}
                       <strong className="font-mono text-[#0B2A5B] dark:text-sky-300">
                         {consentState === null
-                          ? 'Not Yet Explicitly Chosen (Default Respects Browser DNT)'
-                          : consentState.optionalTelemetry
-                          ? 'Accept All (Optional Session Entry Ping Allowed)'
-                          : 'Essential Only (Optional Session Entry Ping Blocked)'}
+                          ? 'Not Yet Explicitly Chosen (Default: Essential Only — Optional Telemetry & Video Embeds Blocked)'
+                          : !consentState.optionalTelemetry && !consentState.externalEmbeds
+                          ? 'Essential Only (Optional Telemetry & YouTube Embeds Blocked)'
+                          : consentState.optionalTelemetry && consentState.externalEmbeds
+                          ? 'Accept All (Optional Entry Ping & YouTube Embeds Allowed)'
+                          : `Custom (Entry Ping: ${consentState.optionalTelemetry ? 'Allowed' : 'Blocked'} · Video Embeds: ${consentState.externalEmbeds ? 'Allowed' : 'Blocked'})`}
                       </strong>
                     </p>
                   </div>
@@ -724,9 +799,11 @@ export const LegalCompliancePage: React.FC<LegalCompliancePageProps> = ({ initia
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => handleUpdateTelemetryConsent(false)}
+                      onClick={() => handleUpdateConsent(false, false)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
-                        consentState?.optionalTelemetry === false
+                        consentState !== null &&
+                        !consentState.optionalTelemetry &&
+                        !consentState.externalEmbeds
                           ? 'bg-[#0B2A5B] text-white border-[#0B2A5B]'
                           : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:bg-slate-100'
                       }`}
@@ -735,21 +812,85 @@ export const LegalCompliancePage: React.FC<LegalCompliancePageProps> = ({ initia
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleUpdateTelemetryConsent(true)}
+                      onClick={() => handleUpdateConsent(true, true)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
-                        consentState?.optionalTelemetry === true
+                        consentState?.optionalTelemetry === true &&
+                        consentState?.externalEmbeds === true
                           ? 'bg-[#14A3A0] text-white border-[#14A3A0]'
                           : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:bg-slate-100'
                       }`}
                     >
-                      Allow Optional Entry Ping
+                      Accept All Optional
+                    </button>
+                  </div>
+                </div>
+
+                {/* Granular Opt-In Toggles */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200 dark:border-slate-700">
+                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
+                    <div>
+                      <div className="font-bold text-xs text-slate-900 dark:text-slate-100">
+                        Optional Session Entry Ping
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        Google Apps Script visit counter (off by default).
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={Boolean(consentState?.optionalTelemetry)}
+                      aria-label="Toggle optional Google Apps Script session entry ping"
+                      onClick={() =>
+                        handleUpdateConsent(
+                          !Boolean(consentState?.optionalTelemetry),
+                          Boolean(consentState?.externalEmbeds)
+                        )
+                      }
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer shrink-0 ${
+                        consentState?.optionalTelemetry
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600'
+                      }`}
+                    >
+                      {consentState?.optionalTelemetry ? 'Enabled' : 'Blocked'}
+                    </button>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
+                    <div>
+                      <div className="font-bold text-xs text-slate-900 dark:text-slate-100">
+                        External Video Embeds
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        YouTube lessons via youtube-nocookie.com (off by default).
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={Boolean(consentState?.externalEmbeds)}
+                      aria-label="Toggle external YouTube video embeds"
+                      onClick={() =>
+                        handleUpdateConsent(
+                          Boolean(consentState?.optionalTelemetry),
+                          !Boolean(consentState?.externalEmbeds)
+                        )
+                      }
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer shrink-0 ${
+                        consentState?.externalEmbeds
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600'
+                      }`}
+                    >
+                      {consentState?.externalEmbeds ? 'Enabled' : 'Blocked'}
                     </button>
                   </div>
                 </div>
 
                 <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <span className="text-[11px] text-slate-500">
-                    Want to erase saved bookmarks, dashboard simulation notes, and stored preferences on this browser?
+                    Want to erase saved guest bookmarks, dark-mode setting, consent choice, and stored local preferences on this browser?
                   </span>
                   <button
                     type="button"

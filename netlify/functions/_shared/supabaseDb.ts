@@ -47,6 +47,27 @@ import {
   normalizeCompanyEmail,
   normalizeVerificationStatus as normalizeCompanyVerificationStatus,
 } from '../../../src/services/company/companyAuthService';
+import {
+  type ExternalRedirectStatus,
+  type NotificationCategory,
+  type NotificationUserRole,
+  type SavedItemType,
+  type StudentExternalRedirectRecord,
+  type StudentSavedItemRecord,
+  type UserNotificationRecord,
+  normalizeExternalRedirectStatus,
+  normalizeSavedItemType,
+} from '../../../src/services/dashboard/dashboardHelpers';
+import {
+  type EmailCategory,
+  type EmailDeliveryStatus,
+  type EmailEventType,
+  type EmailNotificationLogRecord,
+  type EmailPreferencesRecord,
+  type EmailProviderName,
+  type EmailRecipientRole,
+  normalizeNotificationEmail,
+} from '../../../src/services/notifications/emailNotificationService';
 
 export type JobVerificationStatus =
   | 'Pending Verification'
@@ -2995,6 +3016,17 @@ export class SupabaseRepository {
         'createImmediateDeletionRecord'
       );
       await this.revokeAllStudentSessions(studentId);
+      await this.client.from('student_saved_items').delete().eq('student_id', studentId);
+      await this.client.from('student_external_redirects').delete().eq('student_id', studentId);
+      await this.client
+        .from('user_notifications')
+        .delete()
+        .eq('user_role', 'student')
+        .eq('user_id', studentId);
+      await this.client
+        .from('email_preferences')
+        .delete()
+        .eq('email', normalizeNotificationEmail(account.email));
       this.assertOk(
         await this.client.from('student_accounts').delete().eq('id', studentId),
         'deleteStudentAccountImmediate'
@@ -3701,6 +3733,675 @@ export class SupabaseRepository {
     const { data, error } = await query;
     if (error) throw new Error(`Supabase getCompanyAuditLogs failed: ${error.message}`);
     return (data || []).map((r: any) => this.mapCompanyAuditLog(r));
+  }
+
+  // -----------------------------------------------------------------------
+  // PHASE 16: REAL STUDENT & COMPANY DASHBOARDS
+  // -----------------------------------------------------------------------
+
+  private mapSavedItem(r: any): StudentSavedItemRecord {
+    const metadata =
+      r.metadata && typeof r.metadata === 'object' && !Array.isArray(r.metadata) ? r.metadata : {};
+    return {
+      id: r.id,
+      studentId: r.student_id,
+      itemType: normalizeSavedItemType(r.item_type),
+      itemId: r.item_id,
+      title: r.title,
+      organization: r.organization || '',
+      location: r.location || '',
+      url: r.url || '',
+      metadata,
+      createdAt: r.created_at,
+    };
+  }
+
+  public async getStudentSavedItems(studentId: string): Promise<StudentSavedItemRecord[]> {
+    const { data, error } = await this.client
+      .from('student_saved_items')
+      .select('*')
+      .eq('student_id', studentId)
+      .order('created_at', { ascending: false });
+    if (error) throw new Error(`Supabase getStudentSavedItems failed: ${error.message}`);
+    return (data || []).map((r: any) => this.mapSavedItem(r));
+  }
+
+  public async upsertStudentSavedItem(input: {
+    studentId: string;
+    itemType: SavedItemType;
+    itemId: string;
+    title: string;
+    organization?: string;
+    location?: string;
+    url?: string;
+    metadata?: Record<string, string>;
+  }): Promise<StudentSavedItemRecord> {
+    const itemType = normalizeSavedItemType(input.itemType);
+    const { data: existing, error } = await this.client
+      .from('student_saved_items')
+      .select('*')
+      .eq('student_id', input.studentId)
+      .eq('item_type', itemType)
+      .eq('item_id', input.itemId)
+      .maybeSingle();
+    if (error) throw new Error(`Supabase lookup saved item failed: ${error.message}`);
+
+    if (existing) {
+      const updated = this.assertOk<any>(
+        await this.client
+          .from('student_saved_items')
+          .update({
+            title: input.title,
+            organization: input.organization || existing.organization || '',
+            location: input.location || existing.location || '',
+            url: input.url || existing.url || '',
+            metadata: input.metadata || existing.metadata || {},
+          })
+          .eq('id', existing.id)
+          .select('*')
+          .single(),
+        'updateStudentSavedItem'
+      );
+      return this.mapSavedItem(updated);
+    }
+
+    const row = this.assertOk<any>(
+      await this.client
+        .from('student_saved_items')
+        .insert({
+          id: `sav-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`,
+          student_id: input.studentId,
+          item_type: itemType,
+          item_id: input.itemId,
+          title: input.title,
+          organization: input.organization || '',
+          location: input.location || '',
+          url: input.url || '',
+          metadata: input.metadata || {},
+          created_at: new Date().toISOString(),
+        })
+        .select('*')
+        .single(),
+      'insertStudentSavedItem'
+    );
+    return this.mapSavedItem(row);
+  }
+
+  public async deleteStudentSavedItem(
+    studentId: string,
+    itemId: string,
+    itemType?: SavedItemType
+  ): Promise<boolean> {
+    let query = this.client.from('student_saved_items').delete().eq('student_id', studentId);
+    if (itemType) {
+      query = query.eq('item_id', itemId).eq('item_type', normalizeSavedItemType(itemType));
+    } else {
+      query = query.or(`item_id.eq.${itemId},id.eq.${itemId}`);
+    }
+    const { data, error } = await query.select('id');
+    if (error) throw new Error(`Supabase deleteStudentSavedItem failed: ${error.message}`);
+    return Array.isArray(data) && data.length > 0;
+  }
+
+  private mapExternalRedirect(r: any): StudentExternalRedirectRecord {
+    return {
+      id: r.id,
+      studentId: r.student_id,
+      opportunityId: r.opportunity_id,
+      opportunityType: normalizeSavedItemType(r.opportunity_type),
+      title: r.title,
+      organization: r.organization || '',
+      externalUrl: r.external_url,
+      selfStatus: normalizeExternalRedirectStatus(r.self_status),
+      notes: r.notes || '',
+      openedAt: r.opened_at,
+      updatedAt: r.updated_at,
+    };
+  }
+
+  public async getStudentExternalRedirects(
+    studentId: string
+  ): Promise<StudentExternalRedirectRecord[]> {
+    const { data, error } = await this.client
+      .from('student_external_redirects')
+      .select('*')
+      .eq('student_id', studentId)
+      .order('updated_at', { ascending: false });
+    if (error) throw new Error(`Supabase getStudentExternalRedirects failed: ${error.message}`);
+    return (data || []).map((r: any) => this.mapExternalRedirect(r));
+  }
+
+  public async recordStudentExternalRedirect(input: {
+    studentId: string;
+    opportunityId: string;
+    opportunityType: SavedItemType;
+    title: string;
+    organization?: string;
+    externalUrl: string;
+    selfStatus?: ExternalRedirectStatus;
+    notes?: string;
+  }): Promise<StudentExternalRedirectRecord> {
+    const oppType = normalizeSavedItemType(input.opportunityType);
+    const now = new Date().toISOString();
+    const { data: existing, error } = await this.client
+      .from('student_external_redirects')
+      .select('*')
+      .eq('student_id', input.studentId)
+      .eq('opportunity_type', oppType)
+      .eq('opportunity_id', input.opportunityId)
+      .maybeSingle();
+    if (error) throw new Error(`Supabase lookup external redirect failed: ${error.message}`);
+
+    if (existing) {
+      const updated = this.assertOk<any>(
+        await this.client
+          .from('student_external_redirects')
+          .update({
+            title: input.title || existing.title,
+            organization: input.organization || existing.organization || '',
+            external_url: input.externalUrl || existing.external_url,
+            self_status: input.selfStatus
+              ? normalizeExternalRedirectStatus(input.selfStatus)
+              : normalizeExternalRedirectStatus(existing.self_status),
+            notes: input.notes !== undefined ? input.notes : existing.notes || '',
+            updated_at: now,
+          })
+          .eq('id', existing.id)
+          .select('*')
+          .single(),
+        'updateStudentExternalRedirectExisting'
+      );
+      return this.mapExternalRedirect(updated);
+    }
+
+    const row = this.assertOk<any>(
+      await this.client
+        .from('student_external_redirects')
+        .insert({
+          id: `ext-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`,
+          student_id: input.studentId,
+          opportunity_id: input.opportunityId,
+          opportunity_type: oppType,
+          title: input.title,
+          organization: input.organization || 'External Organization',
+          external_url: input.externalUrl,
+          self_status: normalizeExternalRedirectStatus(input.selfStatus || 'Redirect Opened'),
+          notes: input.notes || '',
+          opened_at: now,
+          updated_at: now,
+        })
+        .select('*')
+        .single(),
+      'insertStudentExternalRedirect'
+    );
+    return this.mapExternalRedirect(row);
+  }
+
+  public async updateStudentExternalRedirect(
+    studentId: string,
+    id: string,
+    updates: { selfStatus?: ExternalRedirectStatus; notes?: string }
+  ): Promise<StudentExternalRedirectRecord | null> {
+    const { data: existing, error } = await this.client
+      .from('student_external_redirects')
+      .select('*')
+      .eq('id', id)
+      .eq('student_id', studentId)
+      .maybeSingle();
+    if (error) throw new Error(`Supabase fetch external redirect failed: ${error.message}`);
+    if (!existing) return null;
+
+    const updated = this.assertOk<any>(
+      await this.client
+        .from('student_external_redirects')
+        .update({
+          self_status:
+            updates.selfStatus !== undefined
+              ? normalizeExternalRedirectStatus(updates.selfStatus)
+              : normalizeExternalRedirectStatus(existing.self_status),
+          notes: updates.notes !== undefined ? updates.notes : existing.notes || '',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', id)
+        .eq('student_id', studentId)
+        .select('*')
+        .single(),
+      'updateStudentExternalRedirect'
+    );
+    return this.mapExternalRedirect(updated);
+  }
+
+  public async deleteStudentExternalRedirect(studentId: string, id: string): Promise<boolean> {
+    const { data, error } = await this.client
+      .from('student_external_redirects')
+      .delete()
+      .eq('id', id)
+      .eq('student_id', studentId)
+      .select('id');
+    if (error) throw new Error(`Supabase deleteStudentExternalRedirect failed: ${error.message}`);
+    return Array.isArray(data) && data.length > 0;
+  }
+
+  public async getStudentPortalApplications(studentEmail: string) {
+    const cleanEmail = normalizeStudentEmail(studentEmail);
+    if (!cleanEmail) return [];
+    const { data, error } = await this.client
+      .from('job_applications')
+      .select('*')
+      .ilike('applicant_email', cleanEmail)
+      .order('created_at', { ascending: false });
+    if (error) throw new Error(`Supabase getStudentPortalApplications failed: ${error.message}`);
+    return (data || []).map((r: any) => ({
+      id: r.id,
+      jobId: r.job_id || '',
+      jobTitle: r.job_title,
+      company: r.company,
+      applicantName: r.applicant_name,
+      applicantEmail: r.applicant_email,
+      phone: r.phone || '',
+      qualification: r.qualification || '',
+      experienceYears: r.experience_years || '',
+      coverNote: r.cover_note || '',
+      appliedDate: r.applied_date,
+      status: r.status,
+      createdAt: r.created_at,
+    }));
+  }
+
+  public async getCompanyPortalApplications(companyAccountId: string, organizationName: string) {
+    const companyJobs = await this.getJobsByCompanyAccountId(companyAccountId);
+    const ownJobIds = new Set(companyJobs.map((j: any) => j.id));
+    const orgLower = (organizationName || '').trim().toLowerCase();
+    const allApps = await this.getJobApplications();
+    return allApps.filter(
+      (app: any) =>
+        (app.jobId && ownJobIds.has(app.jobId)) ||
+        (orgLower && (app.company || '').trim().toLowerCase() === orgLower)
+    );
+  }
+
+  public async getJobApplicationById(id: string) {
+    const { data, error } = await this.client
+      .from('job_applications')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    if (error) throw new Error(`Supabase getJobApplicationById failed: ${error.message}`);
+    if (!data) return null;
+    return {
+      id: data.id,
+      jobId: data.job_id || '',
+      jobTitle: data.job_title,
+      company: data.company,
+      applicantName: data.applicant_name,
+      applicantEmail: data.applicant_email,
+      phone: data.phone || '',
+      qualification: data.qualification || '',
+      experienceYears: data.experience_years || '',
+      coverNote: data.cover_note || '',
+      appliedDate: data.applied_date,
+      status: data.status,
+      createdAt: data.created_at,
+    };
+  }
+
+  private mapNotification(r: any): UserNotificationRecord {
+    const role: NotificationUserRole =
+      r.user_role === 'admin' ? 'admin' : r.user_role === 'company' ? 'company' : 'student';
+    return {
+      id: r.id,
+      userRole: role,
+      userId: r.user_id,
+      category: (r.category || 'system') as NotificationCategory,
+      title: r.title,
+      message: r.message,
+      link: r.link || '',
+      isRead: Boolean(r.is_read),
+      dedupeKey: r.dedupe_key || null,
+      createdAt: r.created_at,
+    };
+  }
+
+  public async createUserNotification(input: {
+    userRole: NotificationUserRole;
+    userId: string;
+    category: NotificationCategory;
+    title: string;
+    message: string;
+    link?: string;
+    dedupeKey?: string | null;
+  }): Promise<UserNotificationRecord> {
+    const cleanDedupe = input.dedupeKey ? String(input.dedupeKey).trim().slice(0, 180) : null;
+    if (cleanDedupe) {
+      const { data: existing } = await this.client
+        .from('user_notifications')
+        .select('*')
+        .eq('user_role', input.userRole)
+        .eq('user_id', input.userId)
+        .eq('dedupe_key', cleanDedupe)
+        .limit(1)
+        .maybeSingle();
+      if (existing) {
+        return this.mapNotification(existing);
+      }
+    }
+
+    const row = this.assertOk<any>(
+      await this.client
+        .from('user_notifications')
+        .insert({
+          id: `ntf-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`,
+          user_role: input.userRole,
+          user_id: input.userId,
+          category: input.category || 'system',
+          title: input.title.slice(0, 180),
+          message: input.message.slice(0, 600),
+          link: (input.link || '').slice(0, 300),
+          is_read: false,
+          dedupe_key: cleanDedupe,
+          created_at: new Date().toISOString(),
+        })
+        .select('*')
+        .single(),
+      'createUserNotification'
+    );
+    return this.mapNotification(row);
+  }
+
+  public async getUserNotifications(
+    userRole: NotificationUserRole,
+    userId: string,
+    limit: number = 50
+  ): Promise<UserNotificationRecord[]> {
+    const clamped = Math.max(1, Math.min(limit, 100));
+    const { data, error } = await this.client
+      .from('user_notifications')
+      .select('*')
+      .eq('user_role', userRole)
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(clamped);
+    if (error) throw new Error(`Supabase getUserNotifications failed: ${error.message}`);
+    return (data || []).map((r: any) => this.mapNotification(r));
+  }
+
+  public async markUserNotificationRead(
+    userRole: NotificationUserRole,
+    userId: string,
+    notificationId: string
+  ): Promise<boolean> {
+    const { data, error } = await this.client
+      .from('user_notifications')
+      .update({ is_read: true })
+      .eq('id', notificationId)
+      .eq('user_role', userRole)
+      .eq('user_id', userId)
+      .select('id');
+    if (error) throw new Error(`Supabase markUserNotificationRead failed: ${error.message}`);
+    return Array.isArray(data) && data.length > 0;
+  }
+
+  public async markAllUserNotificationsRead(
+    userRole: NotificationUserRole,
+    userId: string
+  ): Promise<number> {
+    const { data, error } = await this.client
+      .from('user_notifications')
+      .update({ is_read: true })
+      .eq('user_role', userRole)
+      .eq('user_id', userId)
+      .eq('is_read', false)
+      .select('id');
+    if (error) throw new Error(`Supabase markAllUserNotificationsRead failed: ${error.message}`);
+    return Array.isArray(data) ? data.length : 0;
+  }
+
+  private mapEmailLog(r: any): EmailNotificationLogRecord {
+    return {
+      id: r.id,
+      dedupeKey: r.dedupe_key || null,
+      eventType: r.event_type as EmailEventType,
+      category: (r.category === 'optional' ? 'optional' : 'transactional') as EmailCategory,
+      recipientEmail: r.recipient_email,
+      recipientRole: (r.recipient_role || 'public') as EmailRecipientRole,
+      recipientUserId: r.recipient_user_id || '',
+      subject: r.subject,
+      provider: (r.provider || 'none') as EmailProviderName,
+      status: (r.status || 'not_configured') as EmailDeliveryStatus,
+      providerMessageId: r.provider_message_id || '',
+      errorMessage: r.error_message || '',
+      attemptCount: Number(r.attempt_count || 0),
+      metadata: typeof r.metadata === 'object' && r.metadata !== null ? r.metadata : {},
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+      sentAt: r.sent_at || null,
+    };
+  }
+
+  public async findEmailLogByDedupeKey(dedupeKey: string): Promise<EmailNotificationLogRecord | null> {
+    const clean = String(dedupeKey || '').trim();
+    if (!clean) return null;
+    const { data, error } = await this.client
+      .from('email_notification_logs')
+      .select('*')
+      .eq('dedupe_key', clean)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) return null;
+    return data ? this.mapEmailLog(data) : null;
+  }
+
+  public async createEmailNotificationLog(input: {
+    dedupeKey?: string | null;
+    eventType: EmailEventType;
+    category: EmailCategory;
+    recipientEmail: string;
+    recipientRole: EmailRecipientRole;
+    recipientUserId?: string;
+    subject: string;
+    provider: EmailProviderName;
+    status: EmailDeliveryStatus;
+    providerMessageId?: string;
+    errorMessage?: string;
+    attemptCount?: number;
+    metadata?: Record<string, unknown>;
+    sentAt?: string | null;
+  }): Promise<EmailNotificationLogRecord> {
+    const now = new Date().toISOString();
+    const row = this.assertOk<any>(
+      await this.client
+        .from('email_notification_logs')
+        .insert({
+          id: `eml-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`,
+          dedupe_key: input.dedupeKey ? String(input.dedupeKey).trim().slice(0, 180) : null,
+          event_type: input.eventType,
+          category: input.category,
+          recipient_email: normalizeNotificationEmail(input.recipientEmail),
+          recipient_role: input.recipientRole,
+          recipient_user_id: input.recipientUserId || '',
+          subject: String(input.subject || '').slice(0, 240),
+          provider: input.provider,
+          status: input.status,
+          provider_message_id: input.providerMessageId || '',
+          error_message: String(input.errorMessage || '').slice(0, 800),
+          attempt_count: Number(input.attemptCount || 0),
+          metadata: input.metadata || {},
+          created_at: now,
+          updated_at: now,
+          sent_at: input.sentAt || null,
+        })
+        .select('*')
+        .single(),
+      'createEmailNotificationLog'
+    );
+    return this.mapEmailLog(row);
+  }
+
+  public async updateEmailNotificationLog(
+    id: string,
+    patch: {
+      provider?: EmailProviderName;
+      status?: EmailDeliveryStatus;
+      providerMessageId?: string;
+      errorMessage?: string;
+      attemptCount?: number;
+      sentAt?: string | null;
+    }
+  ): Promise<EmailNotificationLogRecord | null> {
+    const updateObj: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (patch.provider !== undefined) updateObj.provider = patch.provider;
+    if (patch.status !== undefined) updateObj.status = patch.status;
+    if (patch.providerMessageId !== undefined) updateObj.provider_message_id = patch.providerMessageId;
+    if (patch.errorMessage !== undefined) updateObj.error_message = String(patch.errorMessage).slice(0, 800);
+    if (patch.attemptCount !== undefined) updateObj.attempt_count = patch.attemptCount;
+    if (patch.sentAt !== undefined) updateObj.sent_at = patch.sentAt;
+    const { data, error } = await this.client
+      .from('email_notification_logs')
+      .update(updateObj)
+      .eq('id', id)
+      .select('*')
+      .maybeSingle();
+    if (error || !data) return null;
+    return this.mapEmailLog(data);
+  }
+
+  public async getEmailNotificationLogById(id: string): Promise<EmailNotificationLogRecord | null> {
+    const { data, error } = await this.client
+      .from('email_notification_logs')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    if (error || !data) return null;
+    return this.mapEmailLog(data);
+  }
+
+  public async getEmailNotificationLogs(filters?: {
+    recipientEmail?: string;
+    recipientRole?: EmailRecipientRole;
+    recipientUserId?: string;
+    status?: EmailDeliveryStatus;
+    eventType?: EmailEventType;
+    limit?: number;
+  }): Promise<EmailNotificationLogRecord[]> {
+    let query = this.client
+      .from('email_notification_logs')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(Math.max(1, Math.min(filters?.limit ?? 100, 250)));
+
+    if (filters?.recipientEmail) {
+      query = query.eq('recipient_email', normalizeNotificationEmail(filters.recipientEmail));
+    }
+    if (filters?.recipientRole) query = query.eq('recipient_role', filters.recipientRole);
+    if (filters?.recipientUserId) query = query.eq('recipient_user_id', filters.recipientUserId);
+    if (filters?.status) query = query.eq('status', filters.status);
+    if (filters?.eventType) query = query.eq('event_type', filters.eventType);
+
+    const { data, error } = await query;
+    if (error) return [];
+    return (data || []).map((r: any) => this.mapEmailLog(r));
+  }
+
+  private mapEmailPreferences(r: any): EmailPreferencesRecord {
+    return {
+      email: r.email,
+      userRole: (r.user_role || 'public') as EmailRecipientRole,
+      userId: r.user_id || '',
+      optionalOpportunityAlerts: Boolean(r.optional_opportunity_alerts),
+      optionalWorkshopUpdates: Boolean(r.optional_workshop_updates),
+      optionalCourseUpdates: Boolean(r.optional_course_updates),
+      optionalNewsletter: Boolean(r.optional_newsletter),
+      unsubscribedAllOptional: Boolean(r.unsubscribed_all_optional),
+      updatedAt: r.updated_at,
+    };
+  }
+
+  public async getEmailPreferences(email: string): Promise<EmailPreferencesRecord | null> {
+    const clean = normalizeNotificationEmail(email);
+    if (!clean) return null;
+    const { data, error } = await this.client
+      .from('email_preferences')
+      .select('*')
+      .eq('email', clean)
+      .maybeSingle();
+    if (error || !data) return null;
+    return this.mapEmailPreferences(data);
+  }
+
+  public async upsertEmailPreferences(
+    email: string,
+    patch: {
+      userRole?: EmailRecipientRole;
+      userId?: string;
+      optionalOpportunityAlerts?: boolean;
+      optionalWorkshopUpdates?: boolean;
+      optionalCourseUpdates?: boolean;
+      optionalNewsletter?: boolean;
+      unsubscribedAllOptional?: boolean;
+    }
+  ): Promise<EmailPreferencesRecord> {
+    const clean = normalizeNotificationEmail(email);
+    const existing = await this.getEmailPreferences(clean);
+    const unsubAll = patch.unsubscribedAllOptional ?? existing?.unsubscribedAllOptional ?? false;
+    const payload = {
+      email: clean,
+      user_role: patch.userRole ?? existing?.userRole ?? 'public',
+      user_id: patch.userId ?? existing?.userId ?? '',
+      optional_opportunity_alerts: unsubAll
+        ? false
+        : patch.optionalOpportunityAlerts ?? existing?.optionalOpportunityAlerts ?? true,
+      optional_workshop_updates: unsubAll
+        ? false
+        : patch.optionalWorkshopUpdates ?? existing?.optionalWorkshopUpdates ?? true,
+      optional_course_updates: unsubAll
+        ? false
+        : patch.optionalCourseUpdates ?? existing?.optionalCourseUpdates ?? true,
+      optional_newsletter: unsubAll
+        ? false
+        : patch.optionalNewsletter ?? existing?.optionalNewsletter ?? true,
+      unsubscribed_all_optional: unsubAll,
+      updated_at: new Date().toISOString(),
+    };
+
+    const row = this.assertOk<any>(
+      await this.client
+        .from('email_preferences')
+        .upsert(payload, { onConflict: 'email' })
+        .select('*')
+        .single(),
+      'upsertEmailPreferences'
+    );
+
+    if (!payload.optional_newsletter || unsubAll) {
+      await this.client.from('newsletter_subscribers').delete().eq('email', clean);
+    }
+
+    return this.mapEmailPreferences(row);
+  }
+
+  public async getStudentsWhoSavedItem(
+    itemType: SavedItemType,
+    itemId: string
+  ): Promise<Array<{ studentId: string; email: string; fullName: string }>> {
+    const { data: savedRows, error } = await this.client
+      .from('student_saved_items')
+      .select('student_id')
+      .eq('item_type', normalizeSavedItemType(itemType))
+      .eq('item_id', itemId);
+    if (error || !savedRows || savedRows.length === 0) return [];
+    const ids = Array.from(new Set(savedRows.map((r: any) => r.student_id).filter(Boolean)));
+    if (ids.length === 0) return [];
+    const { data: students } = await this.client
+      .from('student_accounts')
+      .select('id, email, full_name, account_status')
+      .in('id', ids)
+      .eq('account_status', 'active');
+    return (students || []).map((s: any) => ({
+      studentId: s.id,
+      email: s.email,
+      fullName: s.full_name || 'Student',
+    }));
   }
 }
 

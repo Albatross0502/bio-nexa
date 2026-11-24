@@ -1,7 +1,7 @@
 /**
- * BIO-NEXA Full-Stack Enterprise Express Server
+ * BIO-INEXA Full-Stack Enterprise Express Server
  * Handles secure database APIs, admin authentication, session management,
- * input validation, and Vite development middleware.
+ * input validation, SEO sitemap/robots delivery, and Vite development middleware.
  */
 
 import express, { Request, Response, NextFunction } from 'express';
@@ -59,6 +59,10 @@ import {
   normalizeComplianceRequestType,
   validateComplianceRequest
 } from './src/services/legal/legalCompliance.js';
+import {
+  buildSitemapXml,
+  isJobEligibleForStructuredData
+} from './src/services/seo/seoManager.js';
 import {
   parsePaginationParams,
   paginateArray,
@@ -129,18 +133,68 @@ import {
   verifyCompanyPassword,
   type CompanyPermission,
 } from './src/services/company/companyAuthService.js';
+import {
+  buildCompanySubmissionHistory,
+  buildStudentApplicationSummary,
+  computeCompanyOpportunityCounts,
+  partitionSavedItems,
+  validateExternalRedirectInput,
+  validateExternalRedirectUpdate,
+  validateSavedItemInput,
+} from './src/services/dashboard/dashboardHelpers.js';
+import { buildContentSecurityPolicy } from './src/config/productionEnvAudit.js';
+import { storeUploadedImage } from './src/services/storage/mediaStorage.js';
+import {
+  type EmailDeliveryStatus,
+  type EmailEventType,
+  getDefaultEmailPreferences,
+  getPublicEmailProviderStatus,
+  isValidNotificationEmail,
+  retryEmailNotificationLog,
+  verifyUnsubscribeToken,
+} from './src/services/notifications/emailNotificationService.js';
 
 import crypto from 'node:crypto';
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT || 3000);
 const app = express();
 const runtimeEnv = getRuntimeEnvironmentConfig();
 
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '10mb' }));
 app.use(cookieParser());
 
-// Environment-aware CORS, preflight handling, and safe request logging for /api/* routes
+// Global HTTP security headers for Express (production & development)
+const isDevMode = !runtimeEnv.isProduction;
+const prodCspHeader = buildContentSecurityPolicy({
+  isDevelopment: false,
+  supabaseUrl: process.env.SUPABASE_URL,
+});
+const previewCspHeader = buildContentSecurityPolicy({
+  isDevelopment: true,
+  supabaseUrl: process.env.SUPABASE_URL,
+});
+
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const host = String(req.headers.host || '').toLowerCase();
+  const isHostedPreviewIframe = isDevMode || host.endsWith('.run.app');
+
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  // In standalone production, enforce SAMEORIGIN clickjacking guard; in AI Studio preview/dev iframe, rely on CSP frame-ancestors allowlist
+  if (!isHostedPreviewIframe) {
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  }
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Content-Security-Policy', isHostedPreviewIframe ? previewCspHeader : prodCspHeader);
+  if (runtimeEnv.isProduction || req.secure || req.headers['x-forwarded-proto'] === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  next();
+});
+
+// Environment-aware CORS, preflight handling, no-store caching, and safe request logging for /api/* routes
 app.use('/api', (req: Request, res: Response, next: NextFunction) => {
   const origin = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
   const allowedOrigin = resolveCorsOrigin(origin, runtimeEnv);
@@ -150,6 +204,8 @@ app.use('/api', (req: Request, res: Response, next: NextFunction) => {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
   res.setHeader('Vary', 'Origin');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
 
   const startedAt = Date.now();
   res.on('finish', () => {
@@ -1585,6 +1641,34 @@ app.post('/api/applications', (req: Request, res: Response) => {
       coverNote: sanitizeString(body.coverNote)
     });
 
+    // Emit genuine notifications for matching registered student & company accounts
+    try {
+      const matchedStudent = bionexaDb.getStudentByEmail(applicantEmail);
+      if (matchedStudent) {
+        bionexaDb.createUserNotification({
+          userRole: 'student',
+          userId: matchedStudent.id,
+          category: 'application',
+          title: `Application Submitted via BIO-INEXA: ${created.jobTitle}`,
+          message: `Your BIO-INEXA portal application to ${created.company} is recorded with status "${created.status}".`,
+          link: '/dashboard-student?tab=applications',
+        });
+      }
+      const matchedJob = bionexaDb.getJobById(jobId);
+      if (matchedJob?.companyAccountId) {
+        bionexaDb.createUserNotification({
+          userRole: 'company',
+          userId: matchedJob.companyAccountId,
+          category: 'application',
+          title: `New Portal Application: ${created.jobTitle}`,
+          message: `${created.applicantName} submitted an application through the BIO-INEXA portal.`,
+          link: '/dashboard-company',
+        });
+      }
+    } catch {
+      // Non-blocking notification persistence
+    }
+
     res.status(201).json({
       success: true,
       application: created,
@@ -2912,46 +2996,29 @@ app.delete('/api/admin/internships/:id', requireAdminPermission('jobs:delete'), 
 // B. Workshops Management Endpoints
 // -------------------------------------------------------------
 
-// POST /api/admin/workshops/upload-image (Upload Workshop Banner Image)
-app.post('/api/admin/workshops/upload-image', requireAdminPermission('workshops:write'), (req: Request, res: Response) => {
+// POST /api/admin/workshops/upload-image (Upload Workshop Banner Image — Supabase Storage or Local Fallback)
+app.post('/api/admin/workshops/upload-image', requireAdminPermission('workshops:write'), async (req: Request, res: Response) => {
   try {
     const { dataUrl, filename } = req.body || {};
-    if (typeof dataUrl !== 'string') {
-      res.status(400).json({ error: 'Validation Error', message: 'Image data is required.' });
-      return;
-    }
-
-    const match = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp|gif);base64,([A-Za-z0-9+/=]+)$/i);
-    if (!match) {
-      res.status(400).json({
-        error: 'Validation Error',
-        message: 'Unsupported image format. Please upload PNG, JPG, WEBP, or GIF.'
-      });
-      return;
-    }
-
-    const ext = match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase();
-    const buffer = Buffer.from(match[2], 'base64');
-    if (buffer.length > 5 * 1024 * 1024) {
-      res.status(400).json({ error: 'Validation Error', message: 'Image must be 5 MB or smaller.' });
-      return;
-    }
-
-    const safeBase = sanitizeString(filename || 'workshop')
-      .replace(/\.[^.]+$/, '')
-      .replace(/[^a-zA-Z0-9_-]/g, '-')
-      .slice(0, 40) || 'workshop';
-    const storedName = `${safeBase}-${Date.now()}-${crypto.randomBytes(3).toString('hex')}.${ext}`;
-    const targetFile = path.resolve(workshopUploadsDir, storedName);
-
-    fs.writeFileSync(targetFile, buffer);
+    const stored = await storeUploadedImage({
+      dataUrl,
+      filename,
+      folder: 'workshops',
+      localUploadsRoot: path.resolve(process.cwd(), 'public', 'uploads'),
+    });
 
     res.status(201).json({
       success: true,
-      imageUrl: `/uploads/workshops/${storedName}`
+      imageUrl: stored.imageUrl,
+      storage: stored.storage,
     });
   } catch (err: any) {
-    res.status(500).json({ error: 'Upload Error', message: err.message });
+    const msg = String(err?.message || 'Unable to upload workshop image.');
+    const isValidation = /required|unsupported|smaller|empty|signature/i.test(msg);
+    res.status(isValidation ? 400 : 500).json({
+      error: isValidation ? 'Validation Error' : 'Upload Error',
+      message: msg,
+    });
   }
 });
 
@@ -3204,46 +3271,29 @@ app.delete('/api/admin/workshops/:id', requireAdminPermission('workshops:delete'
 // C. Courses Management Endpoints
 // -------------------------------------------------------------
 
-// POST /api/admin/courses/upload-image (Upload Course Banner Image)
-app.post('/api/admin/courses/upload-image', requireAdminPermission('courses:write'), (req: Request, res: Response) => {
+// POST /api/admin/courses/upload-image (Upload Course Banner Image — Supabase Storage or Local Fallback)
+app.post('/api/admin/courses/upload-image', requireAdminPermission('courses:write'), async (req: Request, res: Response) => {
   try {
     const { dataUrl, filename } = req.body || {};
-    if (typeof dataUrl !== 'string') {
-      res.status(400).json({ error: 'Validation Error', message: 'Image data is required.' });
-      return;
-    }
-
-    const match = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp|gif);base64,([A-Za-z0-9+/=]+)$/i);
-    if (!match) {
-      res.status(400).json({
-        error: 'Validation Error',
-        message: 'Unsupported image format. Please upload PNG, JPG, WEBP, or GIF.'
-      });
-      return;
-    }
-
-    const ext = match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase();
-    const buffer = Buffer.from(match[2], 'base64');
-    if (buffer.length > 5 * 1024 * 1024) {
-      res.status(400).json({ error: 'Validation Error', message: 'Image must be 5 MB or smaller.' });
-      return;
-    }
-
-    const safeBase = sanitizeString(filename || 'course')
-      .replace(/\.[^.]+$/, '')
-      .replace(/[^a-zA-Z0-9_-]/g, '-')
-      .slice(0, 40) || 'course';
-    const storedName = `${safeBase}-${Date.now()}-${crypto.randomBytes(3).toString('hex')}.${ext}`;
-    const targetFile = path.resolve(courseUploadsDir, storedName);
-
-    fs.writeFileSync(targetFile, buffer);
+    const stored = await storeUploadedImage({
+      dataUrl,
+      filename,
+      folder: 'courses',
+      localUploadsRoot: path.resolve(process.cwd(), 'public', 'uploads'),
+    });
 
     res.status(201).json({
       success: true,
-      imageUrl: `/uploads/courses/${storedName}`
+      imageUrl: stored.imageUrl,
+      storage: stored.storage,
     });
   } catch (err: any) {
-    res.status(500).json({ error: 'Upload Error', message: err.message });
+    const msg = String(err?.message || 'Unable to upload course image.');
+    const isValidation = /required|unsupported|smaller|empty|signature/i.test(msg);
+    res.status(isValidation ? 400 : 500).json({
+      error: isValidation ? 'Validation Error' : 'Upload Error',
+      message: msg,
+    });
   }
 });
 
@@ -4452,6 +4502,19 @@ app.post('/api/student/register', (req: Request, res: Response) => {
     bionexaDb.updateStudentLastLogin(account.id);
     setStudentSessionCookie(res, sessionToken.rawToken);
 
+    try {
+      bionexaDb.createUserNotification({
+        userRole: 'student',
+        userId: account.id,
+        category: 'account',
+        title: 'Welcome to BIO-INEXA — Verify Your Email',
+        message: 'Your private student account is active. Verify your email address to secure password recovery and track saved opportunities.',
+        link: '/dashboard-student?tab=profile',
+      });
+    } catch {
+      // non-blocking
+    }
+
     const isProd = process.env.NODE_ENV === 'production';
     const updatedAccount = bionexaDb.getStudentById(account.id) || account;
 
@@ -4957,6 +5020,248 @@ app.delete('/api/student/deletion-request', requireStudentPermission('student:ac
 });
 
 // =========================================================================
+// PHASE 16: REAL STUDENT DASHBOARD ENDPOINTS (DB-BACKED)
+// =========================================================================
+
+// GET /api/student/dashboard — Complete database-backed student dashboard payload
+app.get('/api/student/dashboard', requireStudentPermission('student:profile:read'), (req: Request, res: Response) => {
+  try {
+    const account = (req as any).studentAccount;
+    const savedItems = bionexaDb.getStudentSavedItems(account.id);
+    const partitioned = partitionSavedItems(savedItems);
+    const portalApplications = bionexaDb.getStudentPortalApplications(account.email).map((app) => ({
+      ...app,
+      channel: 'bionexa_portal' as const,
+    }));
+    const externalRedirects = bionexaDb.getStudentExternalRedirects(account.id);
+    const applicationSummary = buildStudentApplicationSummary(portalApplications, externalRedirects);
+    const notifications = bionexaDb.getUserNotifications('student', account.id, 50);
+    const unreadNotificationsCount = notifications.filter((n) => !n.isRead).length;
+
+    // Live DB courses & upcoming workshops (approved only, zero fabricated completions)
+    const dbCourses = bionexaDb
+      .getCourses({ onlyApproved: true })
+      .filter((c) => !isCourseExpired(c))
+      .slice(0, 12);
+    const dbWorkshops = bionexaDb
+      .getWorkshops({ onlyApproved: true })
+      .filter((w) => !isWorkshopExpired(w))
+      .slice(0, 12);
+
+    res.json({
+      success: true,
+      profile: toSafeStudentProfile(account),
+      savedItems,
+      savedOpportunities: partitioned.savedOpportunities,
+      savedInternships: partitioned.savedInternships,
+      savedCourses: partitioned.savedCourses,
+      savedWorkshops: partitioned.savedWorkshops,
+      portalApplications,
+      externalRedirects,
+      applicationSummary,
+      courses: dbCourses,
+      workshops: dbWorkshops,
+      notifications,
+      unreadNotificationsCount,
+    });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Dashboard Error', 'STUDENT_DASHBOARD_FAILED', err.message || 'Unable to load student dashboard data.');
+  }
+});
+
+// GET /api/student/saved-items
+app.get('/api/student/saved-items', requireStudentPermission('student:profile:read'), (req: Request, res: Response) => {
+  try {
+    const account = (req as any).studentAccount;
+    const savedItems = bionexaDb.getStudentSavedItems(account.id);
+    res.json({ success: true, savedItems, ...partitionSavedItems(savedItems) });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Saved Items Error', 'SAVED_ITEMS_FETCH_FAILED', err.message || 'Unable to load saved items.');
+  }
+});
+
+// POST /api/student/saved-items
+app.post('/api/student/saved-items', requireStudentPermission('student:profile:write'), (req: Request, res: Response) => {
+  try {
+    const account = (req as any).studentAccount;
+    const validated = validateSavedItemInput(req.body || {});
+    if (!validated.valid || !validated.value) {
+      sendApiError(res, 400, 'Validation Error', 'INVALID_SAVED_ITEM', validated.error || 'Invalid saved item.');
+      return;
+    }
+    const saved = bionexaDb.upsertStudentSavedItem({
+      studentId: account.id,
+      ...validated.value,
+    });
+    res.status(201).json({ success: true, savedItem: saved, message: 'Saved to your dashboard.' });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Saved Items Error', 'SAVED_ITEM_CREATE_FAILED', err.message || 'Unable to save item.');
+  }
+});
+
+// DELETE /api/student/saved-items/:itemId
+app.delete('/api/student/saved-items/:itemId', requireStudentPermission('student:profile:write'), (req: Request, res: Response) => {
+  try {
+    const account = (req as any).studentAccount;
+    const itemId = decodeURIComponent(req.params.itemId || '').trim();
+    const itemType = typeof req.query.itemType === 'string' && req.query.itemType.trim()
+      ? (req.query.itemType.trim() as any)
+      : undefined;
+    if (!itemId) {
+      sendApiError(res, 400, 'Validation Error', 'INVALID_ITEM_ID', 'Item identifier is required.');
+      return;
+    }
+    const deleted = bionexaDb.deleteStudentSavedItem(account.id, itemId, itemType);
+    res.json({ success: true, deleted, message: deleted ? 'Removed from saved items.' : 'Saved item was already removed.' });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Saved Items Error', 'SAVED_ITEM_DELETE_FAILED', err.message || 'Unable to remove saved item.');
+  }
+});
+
+// GET /api/student/external-applications
+app.get('/api/student/external-applications', requireStudentPermission('student:profile:read'), (req: Request, res: Response) => {
+  try {
+    const account = (req as any).studentAccount;
+    const externalRedirects = bionexaDb.getStudentExternalRedirects(account.id);
+    res.json({ success: true, externalRedirects });
+  } catch (err: any) {
+    sendApiError(res, 500, 'External Tracking Error', 'EXTERNAL_APPS_FETCH_FAILED', err.message || 'Unable to load external redirects.');
+  }
+});
+
+// POST /api/student/external-applications
+app.post('/api/student/external-applications', requireStudentPermission('student:profile:write'), (req: Request, res: Response) => {
+  try {
+    const account = (req as any).studentAccount;
+    const validated = validateExternalRedirectInput(req.body || {});
+    if (!validated.valid || !validated.value) {
+      sendApiError(res, 400, 'Validation Error', 'INVALID_EXTERNAL_REDIRECT', validated.error || 'Invalid external redirect payload.');
+      return;
+    }
+    const record = bionexaDb.recordStudentExternalRedirect({
+      studentId: account.id,
+      ...validated.value,
+    });
+    res.status(201).json({
+      success: true,
+      externalRedirect: record,
+      message: 'External employer website redirect logged for your personal reference (not a BIO-INEXA transaction).',
+    });
+  } catch (err: any) {
+    sendApiError(res, 500, 'External Tracking Error', 'EXTERNAL_APPS_CREATE_FAILED', err.message || 'Unable to log external redirect.');
+  }
+});
+
+// PATCH /api/student/external-applications/:id
+app.patch('/api/student/external-applications/:id', requireStudentPermission('student:profile:write'), (req: Request, res: Response) => {
+  try {
+    const account = (req as any).studentAccount;
+    const validated = validateExternalRedirectUpdate(req.body || {});
+    if (!validated.valid || !validated.value) {
+      sendApiError(res, 400, 'Validation Error', 'INVALID_EXTERNAL_UPDATE', validated.error || 'Invalid update payload.');
+      return;
+    }
+    const updated = bionexaDb.updateStudentExternalRedirect(account.id, req.params.id, validated.value);
+    if (!updated) {
+      sendApiError(res, 404, 'Not Found', 'EXTERNAL_REDIRECT_NOT_FOUND', 'External redirect record not found.');
+      return;
+    }
+    res.json({ success: true, externalRedirect: updated, message: 'Personal external application status updated.' });
+  } catch (err: any) {
+    sendApiError(res, 500, 'External Tracking Error', 'EXTERNAL_APPS_UPDATE_FAILED', err.message || 'Unable to update external redirect.');
+  }
+});
+
+// DELETE /api/student/external-applications/:id
+app.delete('/api/student/external-applications/:id', requireStudentPermission('student:profile:write'), (req: Request, res: Response) => {
+  try {
+    const account = (req as any).studentAccount;
+    const deleted = bionexaDb.deleteStudentExternalRedirect(account.id, req.params.id);
+    if (!deleted) {
+      sendApiError(res, 404, 'Not Found', 'EXTERNAL_REDIRECT_NOT_FOUND', 'External redirect record not found.');
+      return;
+    }
+    res.json({ success: true, message: 'External redirect entry removed.' });
+  } catch (err: any) {
+    sendApiError(res, 500, 'External Tracking Error', 'EXTERNAL_APPS_DELETE_FAILED', err.message || 'Unable to remove external redirect.');
+  }
+});
+
+// GET /api/student/notifications
+app.get('/api/student/notifications', requireStudentPermission('student:profile:read'), (req: Request, res: Response) => {
+  try {
+    const account = (req as any).studentAccount;
+    const notifications = bionexaDb.getUserNotifications('student', account.id, 50);
+    const unreadCount = notifications.filter((n) => !n.isRead).length;
+    res.json({ success: true, notifications, unreadCount });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Notifications Error', 'STUDENT_NOTIFICATIONS_FAILED', err.message || 'Unable to load notifications.');
+  }
+});
+
+// PATCH /api/student/notifications/:id/read
+app.patch('/api/student/notifications/:id/read', requireStudentPermission('student:profile:write'), (req: Request, res: Response) => {
+  try {
+    const account = (req as any).studentAccount;
+    const updated = bionexaDb.markUserNotificationRead('student', account.id, req.params.id);
+    res.json({ success: true, updated });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Notifications Error', 'STUDENT_NOTIFICATION_READ_FAILED', err.message || 'Unable to mark notification as read.');
+  }
+});
+
+// POST /api/student/notifications/read-all
+app.post('/api/student/notifications/read-all', requireStudentPermission('student:profile:write'), (req: Request, res: Response) => {
+  try {
+    const account = (req as any).studentAccount;
+    const count = bionexaDb.markAllUserNotificationsRead('student', account.id);
+    res.json({ success: true, markedRead: count });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Notifications Error', 'STUDENT_NOTIFICATIONS_READ_ALL_FAILED', err.message || 'Unable to mark notifications as read.');
+  }
+});
+
+// GET /api/student/notification-preferences (Phase 18 Express Parity)
+app.get('/api/student/notification-preferences', requireStudentPermission('student:profile:read'), (req: Request, res: Response) => {
+  try {
+    const account = (req as any).studentAccount;
+    const preferences =
+      bionexaDb.getEmailPreferences(account.email) ||
+      getDefaultEmailPreferences(account.email, 'student', account.id);
+    const emailHistory = bionexaDb
+      .getEmailNotificationLogs({ recipientEmail: account.email, limit: 30 })
+      .map(({ metadata: _meta, ...safe }) => safe);
+    const providerStatus = getPublicEmailProviderStatus();
+    res.json({
+      success: true,
+      preferences,
+      emailHistory,
+      providerConfigured: providerStatus.configured,
+    });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Notification Preferences Error', 'STUDENT_NOTIFICATION_PREFS_FAILED', err.message || 'Unable to load notification preferences.');
+  }
+});
+
+// PATCH /api/student/notification-preferences (Phase 18 Express Parity)
+app.patch('/api/student/notification-preferences', requireStudentPermission('student:profile:write'), (req: Request, res: Response) => {
+  try {
+    const account = (req as any).studentAccount;
+    const body = req.body || {};
+    const patch: Record<string, boolean | string> = { userRole: 'student', userId: account.id };
+    if (typeof body.optionalOpportunityAlerts === 'boolean') patch.optionalOpportunityAlerts = body.optionalOpportunityAlerts;
+    if (typeof body.optionalWorkshopUpdates === 'boolean') patch.optionalWorkshopUpdates = body.optionalWorkshopUpdates;
+    if (typeof body.optionalCourseUpdates === 'boolean') patch.optionalCourseUpdates = body.optionalCourseUpdates;
+    if (typeof body.optionalNewsletter === 'boolean') patch.optionalNewsletter = body.optionalNewsletter;
+    if (typeof body.unsubscribedAllOptional === 'boolean') patch.unsubscribedAllOptional = body.unsubscribedAllOptional;
+    const preferences = bionexaDb.upsertEmailPreferences(account.email, patch as any);
+    res.json({ success: true, preferences });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Notification Preferences Error', 'STUDENT_NOTIFICATION_PREFS_UPDATE_FAILED', err.message || 'Unable to update notification preferences.');
+  }
+});
+
+// =========================================================================
 // PHASE 15: COMPANY & EMPLOYER AUTHENTICATION, VERIFICATION & JOB WORKFLOW
 // =========================================================================
 
@@ -5178,6 +5483,19 @@ app.post('/api/company/register', (req: Request, res: Response) => {
       ipMasked: maskedIp,
       details: `Registered organization '${company.organizationName}' (unverified pending email & employer review).`,
     });
+
+    try {
+      bionexaDb.createUserNotification({
+        userRole: 'company',
+        userId: company.id,
+        category: 'verification',
+        title: 'Employer Account Created — Complete Verification',
+        message: 'Verify your organization work email and submit employer identity credentials to unlock direct verified job publishing.',
+        link: '/dashboard-company',
+      });
+    } catch {
+      // non-blocking
+    }
 
     const payload: Record<string, any> = {
       success: true,
@@ -5740,6 +6058,23 @@ app.post('/api/company/jobs', requireCompanyPermission('company:jobs:submit'), (
       details: `Submitted '${created.title}' (${input.applicationDestinationType}) — ${policy.status}.`,
     });
 
+    try {
+      bionexaDb.createUserNotification({
+        userRole: 'company',
+        userId: company.id,
+        category: 'opportunity',
+        title: policy.publishedAsVerified
+          ? `Opening Published: ${created.title}`
+          : `Opening Queued for Review: ${created.title}`,
+        message: policy.publishedAsVerified
+          ? 'Your opening is live as a Verified Employer listing.'
+          : 'Your opening was recorded in Submission History and is awaiting administrator review.',
+        link: '/dashboard-company',
+      });
+    } catch {
+      // non-blocking
+    }
+
     res.status(201).json({
       success: true,
       job: formatCompanyJob(created),
@@ -5970,6 +6305,207 @@ app.get('/api/company/audit-logs', requireCompanyPermission('company:audit:read'
 });
 
 // =========================================================================
+// PHASE 16: REAL COMPANY DASHBOARD ENDPOINTS (DB-BACKED)
+// =========================================================================
+
+// GET /api/company/dashboard — Complete database-backed company dashboard payload
+app.get('/api/company/dashboard', requireCompanyPermission('company:jobs:read'), (req: Request, res: Response) => {
+  try {
+    const company = (req as any).companyAccount;
+    const jobs = bionexaDb.getJobsByCompanyAccountId(company.id).map(formatCompanyJob);
+    const counts = computeCompanyOpportunityCounts(jobs);
+    const summary = {
+      total: counts.totalSubmitted,
+      published: counts.published,
+      pendingReview: counts.pendingReview,
+      rejected: counts.rejected,
+      expired: counts.expired,
+      closed: counts.closed,
+    };
+    const portalApplications = bionexaDb
+      .getCompanyPortalApplications(company.id, company.organizationName)
+      .map((app) => ({ ...app, channel: 'bionexa_portal' as const }));
+    const auditLogs = bionexaDb.getCompanyAuditLogs(company.id, 100);
+    const submissionHistory = buildCompanySubmissionHistory(jobs, auditLogs);
+    const notifications = bionexaDb.getUserNotifications('company', company.id, 50);
+    const unreadNotificationsCount = notifications.filter((n) => !n.isRead).length;
+
+    res.json({
+      success: true,
+      company: toSafeCompanyProfile(company),
+      jobs,
+      summary,
+      portalApplications,
+      submissionHistory,
+      notifications,
+      unreadNotificationsCount,
+    });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Dashboard Error', 'COMPANY_DASHBOARD_FAILED', err.message || 'Unable to load company dashboard data.');
+  }
+});
+
+// GET /api/company/applications — Real BIO-INEXA portal applications scoped to this employer
+app.get('/api/company/applications', requireCompanyPermission('company:jobs:read'), (req: Request, res: Response) => {
+  try {
+    const company = (req as any).companyAccount;
+    const portalApplications = bionexaDb
+      .getCompanyPortalApplications(company.id, company.organizationName)
+      .map((app) => ({ ...app, channel: 'bionexa_portal' as const }));
+    res.json({
+      success: true,
+      applications: portalApplications,
+      count: portalApplications.length,
+      note: 'Only applications submitted directly through the BIO-INEXA portal are listed here. Applications submitted on external company career websites are completed outside BIO-INEXA.',
+    });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Applications Error', 'COMPANY_APPLICATIONS_FAILED', err.message || 'Unable to load employer applications.');
+  }
+});
+
+// PATCH /api/company/applications/:id/status — Update status for an owned BIO-INEXA portal application
+app.patch('/api/company/applications/:id/status', requireCompanyPermission('company:jobs:edit'), (req: Request, res: Response) => {
+  try {
+    const company = (req as any).companyAccount;
+    const status = sanitizeString(req.body?.status) as any;
+    const allowed = ['Under Review', 'Shortlisted', 'Interview Scheduled', 'Rejected'];
+    if (!allowed.includes(status)) {
+      sendApiError(res, 400, 'Validation Error', 'INVALID_STATUS', 'Invalid application status value.');
+      return;
+    }
+
+    const existing = bionexaDb.getJobApplicationById(req.params.id);
+    if (!existing) {
+      sendApiError(res, 404, 'Not Found', 'APPLICATION_NOT_FOUND', 'Application not found.');
+      return;
+    }
+
+    const ownJobIds = new Set(bionexaDb.getJobsByCompanyAccountId(company.id).map((j) => j.id));
+    const ownsApp =
+      (existing.jobId && ownJobIds.has(existing.jobId)) ||
+      existing.company.trim().toLowerCase() === company.organizationName.trim().toLowerCase();
+
+    if (!ownsApp) {
+      sendApiError(res, 403, 'Forbidden', 'APPLICATION_NOT_OWNED', 'This application does not belong to your organization.');
+      return;
+    }
+
+    const updated = bionexaDb.updateJobApplicationStatus(existing.id, status);
+    if (!updated) {
+      sendApiError(res, 404, 'Not Found', 'APPLICATION_NOT_FOUND', 'Application not found.');
+      return;
+    }
+
+    bionexaDb.createCompanyAuditLog({
+      companyId: company.id,
+      actorType: 'company',
+      actorId: company.id,
+      actorEmail: company.email,
+      action: 'APPLICATION_STATUS_UPDATED',
+      targetType: 'application',
+      targetId: updated.id,
+      status: 'success',
+      ipMasked: maskIpAddress(req.ip || req.socket.remoteAddress || 'unknown'),
+      details: `Updated application for '${updated.jobTitle}' (${updated.applicantName}) to '${updated.status}'.`,
+    });
+
+    try {
+      const matchedStudent = bionexaDb.getStudentByEmail(updated.applicantEmail);
+      if (matchedStudent) {
+        bionexaDb.createUserNotification({
+          userRole: 'student',
+          userId: matchedStudent.id,
+          category: 'application',
+          title: `Application Status Updated: ${updated.jobTitle}`,
+          message: `${company.organizationName} updated your BIO-INEXA portal application status to "${updated.status}".`,
+          link: '/dashboard-student?tab=applications',
+        });
+      }
+    } catch {
+      // non-blocking
+    }
+
+    res.json({ success: true, application: { ...updated, channel: 'bionexa_portal' } });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Application Error', 'COMPANY_APPLICATION_UPDATE_FAILED', err.message || 'Unable to update application status.');
+  }
+});
+
+// GET /api/company/notifications
+app.get('/api/company/notifications', requireCompanyPermission('company:profile:read'), (req: Request, res: Response) => {
+  try {
+    const company = (req as any).companyAccount;
+    const notifications = bionexaDb.getUserNotifications('company', company.id, 50);
+    const unreadCount = notifications.filter((n) => !n.isRead).length;
+    res.json({ success: true, notifications, unreadCount });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Notifications Error', 'COMPANY_NOTIFICATIONS_FAILED', err.message || 'Unable to load notifications.');
+  }
+});
+
+// PATCH /api/company/notifications/:id/read
+app.patch('/api/company/notifications/:id/read', requireCompanyPermission('company:profile:write'), (req: Request, res: Response) => {
+  try {
+    const company = (req as any).companyAccount;
+    const updated = bionexaDb.markUserNotificationRead('company', company.id, req.params.id);
+    res.json({ success: true, updated });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Notifications Error', 'COMPANY_NOTIFICATION_READ_FAILED', err.message || 'Unable to mark notification as read.');
+  }
+});
+
+// POST /api/company/notifications/read-all
+app.post('/api/company/notifications/read-all', requireCompanyPermission('company:profile:write'), (req: Request, res: Response) => {
+  try {
+    const company = (req as any).companyAccount;
+    const count = bionexaDb.markAllUserNotificationsRead('company', company.id);
+    res.json({ success: true, markedRead: count });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Notifications Error', 'COMPANY_NOTIFICATIONS_READ_ALL_FAILED', err.message || 'Unable to mark notifications as read.');
+  }
+});
+
+// GET /api/company/notification-preferences (Phase 18 Express Parity)
+app.get('/api/company/notification-preferences', requireCompanyPermission('company:profile:read'), (req: Request, res: Response) => {
+  try {
+    const company = (req as any).companyAccount;
+    const preferences =
+      bionexaDb.getEmailPreferences(company.email) ||
+      getDefaultEmailPreferences(company.email, 'company', company.id);
+    const emailHistory = bionexaDb
+      .getEmailNotificationLogs({ recipientEmail: company.email, limit: 30 })
+      .map(({ metadata: _meta, ...safe }) => safe);
+    const providerStatus = getPublicEmailProviderStatus();
+    res.json({
+      success: true,
+      preferences,
+      emailHistory,
+      providerConfigured: providerStatus.configured,
+    });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Notification Preferences Error', 'COMPANY_NOTIFICATION_PREFS_FAILED', err.message || 'Unable to load notification preferences.');
+  }
+});
+
+// PATCH /api/company/notification-preferences (Phase 18 Express Parity)
+app.patch('/api/company/notification-preferences', requireCompanyPermission('company:profile:write'), (req: Request, res: Response) => {
+  try {
+    const company = (req as any).companyAccount;
+    const body = req.body || {};
+    const patch: Record<string, boolean | string> = { userRole: 'company', userId: company.id };
+    if (typeof body.optionalOpportunityAlerts === 'boolean') patch.optionalOpportunityAlerts = body.optionalOpportunityAlerts;
+    if (typeof body.optionalWorkshopUpdates === 'boolean') patch.optionalWorkshopUpdates = body.optionalWorkshopUpdates;
+    if (typeof body.optionalCourseUpdates === 'boolean') patch.optionalCourseUpdates = body.optionalCourseUpdates;
+    if (typeof body.optionalNewsletter === 'boolean') patch.optionalNewsletter = body.optionalNewsletter;
+    if (typeof body.unsubscribedAllOptional === 'boolean') patch.unsubscribedAllOptional = body.unsubscribedAllOptional;
+    const preferences = bionexaDb.upsertEmailPreferences(company.email, patch as any);
+    res.json({ success: true, preferences });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Notification Preferences Error', 'COMPANY_NOTIFICATION_PREFS_UPDATE_FAILED', err.message || 'Unable to update notification preferences.');
+  }
+});
+
+// =========================================================================
 // PHASE 15: ADMIN EMPLOYER APPROVAL, SUSPENSION & AUDIT ENDPOINTS
 // =========================================================================
 
@@ -6056,6 +6592,27 @@ app.post('/api/admin/companies/:id/verify', requireAdminPermission('jobs:verify'
       decision: decisionRaw,
       notes: notesOrReason || undefined,
     });
+
+    try {
+      bionexaDb.createUserNotification({
+        userRole: 'company',
+        userId: updated.id,
+        category: 'verification',
+        title:
+          decisionRaw === 'verified'
+            ? 'Employer Verification Approved'
+            : decisionRaw === 'rejected'
+            ? 'Employer Verification Requires Update'
+            : 'Employer Verification Status Reset',
+        message:
+          decisionRaw === 'verified'
+            ? `${updated.organizationName} is now a Verified Employer. Future job openings can publish directly as Verified listings.`
+            : notesOrReason || `Administrator updated your employer verification status to "${decisionRaw}".`,
+        link: '/dashboard-company',
+      });
+    } catch {
+      // non-blocking
+    }
 
     res.json({
       success: true,
@@ -6170,6 +6727,161 @@ app.post('/api/admin/companies/:id/reinstate', requireAdminPermission('jobs:veri
   }
 });
 
+// =========================================================================
+// PHASE 18 EXPRESS PARITY: PUBLIC UNSUBSCRIBE & ADMIN NOTIFICATION CENTER
+// Matches netlify/functions/notifications.ts 1:1
+// =========================================================================
+
+// GET /api/notifications/preferences?token=...
+app.get('/api/notifications/preferences', (req: Request, res: Response) => {
+  try {
+    const token = String(req.query.token || '').trim();
+    if (!token) {
+      sendApiError(res, 400, 'Validation Error', 'MISSING_TOKEN', 'A signed unsubscribe token is required.');
+      return;
+    }
+    const verified = verifyUnsubscribeToken(token);
+    if (!verified.valid || !verified.email) {
+      sendApiError(res, 400, 'Invalid Token', 'INVALID_UNSUBSCRIBE_TOKEN', verified.error || 'Invalid unsubscribe link.');
+      return;
+    }
+    const preferences =
+      bionexaDb.getEmailPreferences(verified.email) ||
+      getDefaultEmailPreferences(verified.email);
+    res.json({
+      success: true,
+      email: verified.email,
+      scope: verified.scope || 'all_optional',
+      preferences,
+    });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Notifications Error', 'PUBLIC_PREFERENCES_FAILED', err.message || 'Unable to load preferences.');
+  }
+});
+
+// POST /api/notifications/unsubscribe
+app.post('/api/notifications/unsubscribe', (req: Request, res: Response) => {
+  try {
+    const body = req.body || {};
+    const token = typeof body.token === 'string' ? body.token.trim() : '';
+    let targetEmail = '';
+    let scope = typeof body.scope === 'string' ? body.scope.trim() : 'all_optional';
+
+    if (token) {
+      const verified = verifyUnsubscribeToken(token);
+      if (!verified.valid || !verified.email) {
+        sendApiError(res, 400, 'Invalid Token', 'INVALID_UNSUBSCRIBE_TOKEN', verified.error || 'Invalid unsubscribe token.');
+        return;
+      }
+      targetEmail = verified.email;
+      if (!body.scope && verified.scope) scope = verified.scope;
+    } else if (typeof body.email === 'string' && isValidNotificationEmail(body.email)) {
+      targetEmail = body.email.trim().toLowerCase();
+    } else {
+      sendApiError(res, 400, 'Validation Error', 'INVALID_EMAIL_OR_TOKEN', 'Provide a valid email address or signed unsubscribe token.');
+      return;
+    }
+
+    const explicitPrefs =
+      body.preferences && typeof body.preferences === 'object'
+        ? (body.preferences as Record<string, unknown>)
+        : null;
+    const patch: Record<string, boolean> = {};
+    if (explicitPrefs) {
+      if (typeof explicitPrefs.optionalOpportunityAlerts === 'boolean') patch.optionalOpportunityAlerts = explicitPrefs.optionalOpportunityAlerts;
+      if (typeof explicitPrefs.optionalWorkshopUpdates === 'boolean') patch.optionalWorkshopUpdates = explicitPrefs.optionalWorkshopUpdates;
+      if (typeof explicitPrefs.optionalCourseUpdates === 'boolean') patch.optionalCourseUpdates = explicitPrefs.optionalCourseUpdates;
+      if (typeof explicitPrefs.optionalNewsletter === 'boolean') patch.optionalNewsletter = explicitPrefs.optionalNewsletter;
+      if (typeof explicitPrefs.unsubscribedAllOptional === 'boolean') patch.unsubscribedAllOptional = explicitPrefs.unsubscribedAllOptional;
+    } else {
+      if (scope === 'workshops') patch.optionalWorkshopUpdates = false;
+      else if (scope === 'courses') patch.optionalCourseUpdates = false;
+      else if (scope === 'newsletter') patch.optionalNewsletter = false;
+      else if (scope === 'opportunities') patch.optionalOpportunityAlerts = false;
+      else patch.unsubscribedAllOptional = true;
+    }
+
+    const updated = bionexaDb.upsertEmailPreferences(targetEmail, patch);
+    res.json({
+      success: true,
+      preferences: updated,
+      message: updated.unsubscribedAllOptional
+        ? 'You have been unsubscribed from all optional BIO-INEXA communications.'
+        : 'Your optional email preferences have been updated.',
+    });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Notifications Error', 'PUBLIC_UNSUBSCRIBE_FAILED', err.message || 'Unable to process unsubscribe request.');
+  }
+});
+
+// GET /api/admin/notifications
+app.get('/api/admin/notifications', requireAdminPermission('dashboard:read'), (req: Request, res: Response) => {
+  try {
+    const statusParam = typeof req.query.status === 'string' ? req.query.status.trim() : '';
+    const eventParam = typeof req.query.eventType === 'string' ? req.query.eventType.trim() : '';
+    const statusFilter = statusParam && statusParam !== 'all' ? (statusParam as EmailDeliveryStatus) : undefined;
+    const eventFilter = eventParam && eventParam !== 'all' ? (eventParam as EmailEventType) : undefined;
+
+    const adminNotifications = bionexaDb.getUserNotifications('admin', 'admin', 60);
+    const allLogs = bionexaDb.getEmailNotificationLogs({ limit: 250 });
+    const filteredLogs = bionexaDb
+      .getEmailNotificationLogs({ status: statusFilter, eventType: eventFilter, limit: 100 })
+      .map(({ metadata: _meta, ...safe }) => safe);
+
+    res.json({
+      success: true,
+      providerStatus: getPublicEmailProviderStatus(),
+      adminNotifications,
+      unreadAdminCount: adminNotifications.filter((n) => !n.isRead).length,
+      emailLogs: filteredLogs,
+      summary: {
+        totalLogs: allLogs.length,
+        sent: allLogs.filter((l) => l.status === 'sent').length,
+        failed: allLogs.filter((l) => l.status === 'failed').length,
+        notConfigured: allLogs.filter((l) => l.status === 'not_configured').length,
+        suppressed: allLogs.filter((l) => l.status === 'suppressed_unsubscribed').length,
+      },
+    });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Admin Notifications Error', 'ADMIN_NOTIFICATIONS_FAILED', err.message || 'Unable to load admin notifications.');
+  }
+});
+
+// POST /api/admin/notifications/read-all
+app.post('/api/admin/notifications/read-all', requireAdminPermission('dashboard:read'), (_req: Request, res: Response) => {
+  try {
+    const markedRead = bionexaDb.markAllUserNotificationsRead('admin', 'admin');
+    res.json({ success: true, markedRead });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Admin Notifications Error', 'ADMIN_NOTIFICATIONS_READ_ALL_FAILED', err.message || 'Unable to mark admin notifications as read.');
+  }
+});
+
+// PATCH /api/admin/notifications/:id/read
+app.patch('/api/admin/notifications/:id/read', requireAdminPermission('dashboard:read'), (req: Request, res: Response) => {
+  try {
+    const updated = bionexaDb.markUserNotificationRead('admin', 'admin', req.params.id);
+    res.json({ success: true, updated });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Admin Notifications Error', 'ADMIN_NOTIFICATION_READ_FAILED', err.message || 'Unable to mark notification as read.');
+  }
+});
+
+// POST /api/admin/notifications/email-logs/:id/retry
+app.post('/api/admin/notifications/email-logs/:id/retry', requireAdminPermission('dashboard:read'), async (req: Request, res: Response) => {
+  try {
+    const log = bionexaDb.getEmailNotificationLogById(req.params.id);
+    if (!log) {
+      sendApiError(res, 404, 'Not Found', 'EMAIL_LOG_NOT_FOUND', 'Email log record not found.');
+      return;
+    }
+    const delivery = await retryEmailNotificationLog(bionexaDb, log);
+    res.json({ success: delivery.delivered, delivery });
+  } catch (err: any) {
+    sendApiError(res, 500, 'Admin Email Retry Error', 'ADMIN_EMAIL_RETRY_FAILED', err.message || 'Unable to retry email delivery.');
+  }
+});
+
 // JSON 404 catch-all for unrecognized /api/* endpoints (must precede SPA fallback)
 app.all('/api/*', (req: Request, res: Response) => {
   res.status(404).json({
@@ -6182,13 +6894,68 @@ app.all('/api/*', (req: Request, res: Response) => {
 });
 
 // -------------------------------------------------------------
+// SEO Crawler Endpoints (/robots.txt and Dynamic /sitemap.xml)
+// -------------------------------------------------------------
+
+app.get('/robots.txt', (_req: Request, res: Response) => {
+  const robotsPath = path.resolve(process.cwd(), 'public', 'robots.txt');
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  if (fs.existsSync(robotsPath)) {
+    res.sendFile(robotsPath);
+    return;
+  }
+  res.send(
+    'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nDisallow: /dashboard-student\nDisallow: /dashboard-company\nDisallow: /student/\nDisallow: /company/\n\nSitemap: https://bio-inexa-0.netlify.app/sitemap.xml\n'
+  );
+});
+
+app.get('/sitemap.xml', (_req: Request, res: Response) => {
+  try {
+    const dbJobs = bionexaDb.getJobs({
+      verificationStatus: 'Verified',
+      onlyApproved: true,
+      onlyActive: true,
+    });
+    const eligibleJobs = dbJobs
+      .filter((job) =>
+        isJobEligibleForStructuredData({
+          id: job.id,
+          title: job.title,
+          employer: job.employer,
+          location: job.location,
+          description: job.description,
+          verificationStatus: job.verificationStatus,
+          expiryDate: job.expiryDate,
+          applicationUrl: job.applicationUrl,
+          originalJobUrl: job.originalJobUrl,
+        })
+      )
+      .map((job) => ({
+        id: job.id,
+        updatedAt: job.updatedAt,
+        publicationDate: job.publicationDate,
+      }));
+
+    const xml = buildSitemapXml(eligibleJobs);
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=900');
+    res.send(xml);
+  } catch (err) {
+    console.warn('[BIO-INEXA] Dynamic sitemap fallback:', err);
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.send(buildSitemapXml([]));
+  }
+});
+
+// -------------------------------------------------------------
 // Vite Middleware / Static Serving
 // -------------------------------------------------------------
 
 async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
 
-  if (!isProd) {
+  if (!isProd && process.env.DISABLE_VITE_MIDDLEWARE !== 'true') {
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa'
@@ -6196,8 +6963,25 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distPath));
+    app.use(
+      '/assets',
+      express.static(path.resolve(distPath, 'assets'), {
+        maxAge: '1y',
+        immutable: true,
+      })
+    );
+    app.use(
+      express.static(distPath, {
+        maxAge: '1h',
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('index.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        },
+      })
+    );
     app.get('*', (_req: Request, res: Response) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.resolve(distPath, 'index.html'));
     });
   }

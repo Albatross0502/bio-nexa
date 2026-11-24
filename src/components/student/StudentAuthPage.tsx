@@ -233,7 +233,13 @@ export const StudentAuthPage: React.FC<StudentAuthPageProps> = ({
       }
 
       setStudentSessionUser(res.student);
-      addToast('Student account created! Please verify your email address in your dashboard.', 'success');
+      addToast(
+        res.message ||
+          (res.emailDelivery?.delivered
+            ? 'Student account created! A verification email has been sent to your inbox.'
+            : 'Student account created! Outbound email is not configured on this server; verify using your dashboard token.'),
+        res.emailDelivery?.delivered ? 'success' : 'info'
+      );
       navigate('/dashboard-student');
     } catch (err: any) {
       setErrorMsg(err?.message || 'Unable to complete registration. Please check your entries.');

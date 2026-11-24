@@ -223,13 +223,19 @@ export const WelcomeLandingPage: React.FC<WelcomeLandingPageProps> = ({ onEnter 
         <h1 className="sr-only">BIO-INEXA | Connecting Science. Creating Careers.</h1>
         <div className="flex flex-col items-center max-w-2xl mx-auto">
           {/* BIO-INEXA Brand Logo */}
-          <img
-            src="/assets/aistudio/LOGO_2306a641.jpeg"
-            alt="BIO-INEXA - Connecting Science. Creating Careers."
-            className="h-24 sm:h-28 md:h-32 w-auto object-contain select-none brightness-[1.04] contrast-[1.05]"
-            loading="eager"
-            fetchPriority="high"
-          />
+          <picture>
+            <source srcSet="/assets/img/logo-brand.webp" type="image/webp" />
+            <img
+              src="/assets/aistudio/LOGO_2306a641.jpeg"
+              alt="BIO-INEXA — Connecting Science. Creating Careers."
+              width={192}
+              height={128}
+              className="h-24 sm:h-28 md:h-32 w-auto object-contain select-none brightness-[1.04] contrast-[1.05]"
+              loading="eager"
+              decoding="async"
+              fetchPriority="high"
+            />
+          </picture>
         </div>
       </header>
 
@@ -254,12 +260,18 @@ export const WelcomeLandingPage: React.FC<WelcomeLandingPageProps> = ({ onEnter 
 
             {/* 3D Robot Image with Gentle Floating Animation */}
             <div className="relative w-56 h-56 sm:w-68 sm:h-68 md:w-76 md:h-76 lg:w-84 lg:h-84 flex items-center justify-center animate-[float_4s_ease-in-out_infinite]">
-              <img
-                src="/assets/img/bionexa-robot-bust.png"
-                alt="BIO-INEXA 3D Biotech Guide Robot"
-                className="w-full h-full object-contain rounded-3xl filter drop-shadow-[0_16px_36px_rgba(31,111,178,0.22)] select-none"
-                loading="eager"
-              />
+              <picture className="w-full h-full">
+                <source srcSet="/assets/img/bionexa-robot-bust.webp" type="image/webp" />
+                <img
+                  src="/assets/img/bionexa-robot-bust.png"
+                  alt="BIO-INEXA 3D Biotechnology Science Guide Robot welcoming students and researchers"
+                  width={336}
+                  height={293}
+                  className="w-full h-full object-contain rounded-3xl filter drop-shadow-[0_16px_36px_rgba(31,111,178,0.22)] select-none"
+                  loading="eager"
+                  decoding="async"
+                />
+              </picture>
             </div>
           </div>
 

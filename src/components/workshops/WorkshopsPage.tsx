@@ -492,7 +492,19 @@ export const WorkshopsPage: React.FC = () => {
                 workshop={ws}
                 onSelectDetails={(selected) => setSelectedWorkshop(selected)}
                 isBookmarked={isItemSaved(ws.id)}
-                onToggleBookmark={(id, title) => toggleSaveItem(id, title)}
+                onToggleBookmark={(id, title) =>
+                  toggleSaveItem(id, title, {
+                    itemType: 'workshop',
+                    organization: ws.organizer || ws.instructor || '',
+                    location: ws.venue || ws.format || '',
+                    url: '/workshops',
+                    metadata: {
+                      date: ws.date || '',
+                      format: ws.format || '',
+                      registrationLink: ws.registrationLink || '',
+                    },
+                  })
+                }
               />
             ))}
           </div>

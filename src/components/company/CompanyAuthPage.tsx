@@ -252,8 +252,11 @@ export const CompanyAuthPage: React.FC<CompanyAuthPageProps> = ({
 
       setCompanySessionUser(res.company);
       addToast(
-        'Organization registered as Unverified Employer. Please verify your work email and submit verification credentials.',
-        'success'
+        res.message ||
+          (res.emailDelivery?.delivered
+            ? 'Organization registered! A verification email has been sent to your work email address.'
+            : 'Organization registered as Unverified Employer. Outbound email is not configured; complete verification in your dashboard.'),
+        res.emailDelivery?.delivered ? 'success' : 'info'
       );
       navigate('/dashboard-company');
     } catch (err: any) {

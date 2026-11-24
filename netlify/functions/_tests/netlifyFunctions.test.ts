@@ -1322,5 +1322,59 @@ test('Phase 15: company-auth and admin-companies serverless routes enforce valid
   assert.equal(JSON.parse(companyToAdminCompanies.body).code, 'ROLE_FORBIDDEN');
 });
 
+test('Phase 16: student and company dashboard serverless endpoints require strict authentication (401 when unauthenticated)', async () => {
+  const studentProtectedRoutes: Array<{ method: string; path: string; body?: string }> = [
+    { method: 'GET', path: '/api/student/dashboard' },
+    { method: 'GET', path: '/api/student/saved-items' },
+    {
+      method: 'POST',
+      path: '/api/student/saved-items',
+      body: JSON.stringify({ itemId: 'job-1', itemType: 'job', title: 'Test Role' }),
+    },
+    { method: 'DELETE', path: '/api/student/saved-items/job-1' },
+    { method: 'GET', path: '/api/student/external-applications' },
+    {
+      method: 'POST',
+      path: '/api/student/external-applications',
+      body: JSON.stringify({
+        opportunityId: 'job-1',
+        title: 'Test Role',
+        externalUrl: 'https://www.biocon.com/careers',
+      }),
+    },
+    { method: 'GET', path: '/api/student/notifications' },
+    { method: 'POST', path: '/api/student/notifications/read-all' },
+  ];
+
+  for (const route of studentProtectedRoutes) {
+    const res = await studentAuthHandler(
+      makeEvent({ httpMethod: route.method, path: route.path, body: route.body ?? null })
+    );
+    assert.equal(res.statusCode, 401, `Expected 401 for ${route.method} ${route.path}`);
+    assert.equal(JSON.parse(res.body).code, 'STUDENT_AUTH_REQUIRED');
+  }
+
+  const companyProtectedRoutes: Array<{ method: string; path: string; body?: string }> = [
+    { method: 'GET', path: '/api/company/dashboard' },
+    { method: 'GET', path: '/api/company/applications' },
+    {
+      method: 'PATCH',
+      path: '/api/company/applications/app-1/status',
+      body: JSON.stringify({ status: 'Shortlisted' }),
+    },
+    { method: 'GET', path: '/api/company/notifications' },
+    { method: 'POST', path: '/api/company/notifications/read-all' },
+  ];
+
+  for (const route of companyProtectedRoutes) {
+    const res = await companyAuthHandler(
+      makeEvent({ httpMethod: route.method, path: route.path, body: route.body ?? null })
+    );
+    assert.equal(res.statusCode, 401, `Expected 401 for ${route.method} ${route.path}`);
+    assert.equal(JSON.parse(res.body).code, 'COMPANY_AUTH_REQUIRED');
+  }
+});
+
+
 
 

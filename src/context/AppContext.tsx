@@ -65,8 +65,25 @@ interface AppContextType {
   currentPath: string;
   navigate: (path: string) => void;
   savedItemIds: string[];
-  toggleSaveItem: (id: string, title?: string) => void;
+  toggleSaveItem: (
+    id: string,
+    title?: string,
+    meta?: {
+      itemType?: 'job' | 'internship' | 'workshop' | 'course' | 'opportunity';
+      organization?: string;
+      location?: string;
+      url?: string;
+      metadata?: Record<string, string>;
+    }
+  ) => void;
   isItemSaved: (id: string) => boolean;
+  recordExternalApplicationRedirect: (payload: {
+    opportunityId: string;
+    opportunityType: 'job' | 'internship' | 'workshop' | 'course' | 'opportunity';
+    title: string;
+    organization?: string;
+    externalUrl: string;
+  }) => void;
   jobs: Job[];
   addJob: (job: Omit<Job, 'id' | 'slug' | 'postedDate'>) => Promise<void>;
   deleteJob: (id: string) => void;
@@ -378,133 +395,156 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     localStorage.setItem('bionexa_newsletter', JSON.stringify(newsletterEmails));
   }, [newsletterEmails]);
 
-  // Hydrate jobs, applications, and discussions from SQLite backend on mount
+  // Hydrate primary catalog (jobs + internships) in parallel on mount without blocking waterfall
   useEffect(() => {
     let isMounted = true;
-    const hydrateFromBackend = async () => {
-      try {
-        const dbJobs = await bionexaApi.getJobs({ limit: 100 });
-        if (isMounted && Array.isArray(dbJobs) && dbJobs.length > 0) {
-          const mappedJobs: Job[] = dbJobs.map((j: any) => ({
-            id: j.id,
-            slug: j.id,
-            title: j.title,
-            company: j.employer || j.company,
-            employer: j.employer || j.company,
-            location: j.location,
-            type: j.employmentType || j.type || 'Full-time',
-            sector: j.sector || 'Private Biopharma',
-            experienceLevel: 'Mid-level (2-5 yrs)',
-            qualification: j.qualification || 'M.Sc / M.Tech',
-            salary: j.salary,
-            postedDate: j.publicationDate || '2026-11-01',
-            deadline: j.expiryDate || '2026-12-31',
-            publicationDate: j.publicationDate || '2026-11-01',
-            expiryDate: j.expiryDate || '2026-12-31',
-            lastVerificationDate: j.lastVerificationDate || '',
-            verificationStatus: j.verificationStatus || 'Pending Verification',
-            verificationNotes: j.verificationNotes,
-            isVerified: j.verificationStatus === 'Verified',
-            description: j.description,
-            responsibilities: j.responsibilities || [],
-            requirements: j.requirements || [],
-            skills: j.skills || [],
-            source: {
-              name: j.source || 'BIO-INEXA Portal',
-              url: j.originalJobUrl || j.applicationUrl,
-              isExternal: true
-            },
-            originalJobUrl: j.originalJobUrl || j.applicationUrl,
-            applicationUrl: j.applicationUrl,
-            featured: Boolean(j.featured)
-          }));
-          setJobs(mappedJobs);
-        }
-      } catch (err) {
-        console.warn('API /api/jobs sync note: using cached state.', err);
+    const hydratePrimaryCatalog = async () => {
+      const [jobsResult, internshipsResult] = await Promise.allSettled([
+        bionexaApi.getJobs({ limit: 100 }),
+        bionexaApi.getInternships({ limit: 100 })
+      ]);
+
+      if (!isMounted) return;
+
+      if (jobsResult.status === 'fulfilled' && Array.isArray(jobsResult.value) && jobsResult.value.length > 0) {
+        const mappedJobs: Job[] = jobsResult.value.map((j: any) => ({
+          id: j.id,
+          slug: j.id,
+          title: j.title,
+          company: j.employer || j.company,
+          employer: j.employer || j.company,
+          location: j.location,
+          type: j.employmentType || j.type || 'Full-time',
+          sector: j.sector || 'Private Biopharma',
+          experienceLevel: 'Mid-level (2-5 yrs)',
+          qualification: j.qualification || 'M.Sc / M.Tech',
+          salary: j.salary,
+          postedDate: j.publicationDate || '2026-11-01',
+          deadline: j.expiryDate || '2026-12-31',
+          publicationDate: j.publicationDate || '2026-11-01',
+          expiryDate: j.expiryDate || '2026-12-31',
+          lastVerificationDate: j.lastVerificationDate || '',
+          verificationStatus: j.verificationStatus || 'Pending Verification',
+          verificationNotes: j.verificationNotes,
+          isVerified: j.verificationStatus === 'Verified',
+          description: j.description,
+          responsibilities: j.responsibilities || [],
+          requirements: j.requirements || [],
+          skills: j.skills || [],
+          source: {
+            name: j.source || 'BIO-INEXA Portal',
+            url: j.originalJobUrl || j.applicationUrl,
+            isExternal: true
+          },
+          originalJobUrl: j.originalJobUrl || j.applicationUrl,
+          applicationUrl: j.applicationUrl,
+          featured: Boolean(j.featured)
+        }));
+        setJobs(mappedJobs);
       }
 
-      try {
-        const dbInternships = await bionexaApi.getInternships({ limit: 100 });
-        if (isMounted && Array.isArray(dbInternships)) {
-          const mappedInternships: Internship[] = dbInternships.map((i: any) => {
-            const rawMode = String(i.mode || i.workMode || 'On-site Lab');
-            const mode: Internship['mode'] = rawMode.toLowerCase().includes('remote') || rawMode.toLowerCase().includes('dry')
+      if (internshipsResult.status === 'fulfilled' && Array.isArray(internshipsResult.value)) {
+        const mappedInternships: Internship[] = internshipsResult.value.map((i: any) => {
+          const rawMode = String(i.mode || i.workMode || 'On-site Lab');
+          const mode: Internship['mode'] =
+            rawMode.toLowerCase().includes('remote') || rawMode.toLowerCase().includes('dry')
               ? 'Remote / Dry Lab'
               : rawMode.toLowerCase().includes('hybrid')
               ? 'Hybrid'
               : 'On-site Lab';
-            const validCategories: Internship['category'][] = [
-              'Summer Fellowship',
-              'Industrial R&D',
-              'Academic Dissertation',
-              'Clinical Research'
-            ];
-            const category = validCategories.includes(i.category)
-              ? (i.category as Internship['category'])
-              : 'Industrial R&D';
-            return {
-              id: i.id,
-              slug: i.slug || i.id,
-              title: i.title,
-              organization: i.organization,
-              location: i.location,
-              mode,
-              stipend: i.stipend,
-              duration: i.duration,
-              deadline: i.deadline || '',
-              category,
-              eligibility: i.eligibility,
-              description: i.description,
-              learningOutcomes: Array.isArray(i.learningOutcomes) ? i.learningOutcomes : [],
-              skillsRequired: Array.isArray(i.skillsRequired) ? i.skillsRequired : [],
-              source: i.source || {
-                name: i.sourceName || 'Verified Partner Program',
-                url: i.sourceUrl || i.applicationUrl,
-                isExternal: true
-              },
-              applicationUrl: i.applicationUrl,
-              featured: Boolean(i.featured),
-              verificationStatus: i.verificationStatus,
-              verificationNotes: i.verificationNotes,
-              lastVerificationDate: i.lastVerificationDate,
-              isVerified: Boolean(i.isVerified),
-              isApproved: i.isApproved !== false,
-              isActive: i.isActive !== false,
-              isExpired: Boolean(i.isExpired),
-              compensationType: i.compensationType
-            };
-          });
-          setInternships(mappedInternships);
-        }
-      } catch (err) {
-        console.warn('API /api/internships sync note: using cached state.', err);
-      }
-
-      try {
-        const dbApps = await bionexaApi.getApplications();
-        if (isMounted && Array.isArray(dbApps) && dbApps.length > 0) {
-          setApplications(dbApps);
-        }
-      } catch (err) {
-        console.warn('API /api/applications sync note:', err);
-      }
-
-      try {
-        const dbDiscussions = await bionexaApi.getDiscussions();
-        if (isMounted && Array.isArray(dbDiscussions) && dbDiscussions.length > 0) {
-          setDiscussions(dbDiscussions);
-        }
-      } catch (err) {
-        console.warn('API /api/discussions sync note:', err);
+          const validCategories: Internship['category'][] = [
+            'Summer Fellowship',
+            'Industrial R&D',
+            'Academic Dissertation',
+            'Clinical Research'
+          ];
+          const category = validCategories.includes(i.category)
+            ? (i.category as Internship['category'])
+            : 'Industrial R&D';
+          return {
+            id: i.id,
+            slug: i.slug || i.id,
+            title: i.title,
+            organization: i.organization,
+            location: i.location,
+            mode,
+            stipend: i.stipend,
+            duration: i.duration,
+            deadline: i.deadline || '',
+            category,
+            eligibility: i.eligibility,
+            description: i.description,
+            learningOutcomes: Array.isArray(i.learningOutcomes) ? i.learningOutcomes : [],
+            skillsRequired: Array.isArray(i.skillsRequired) ? i.skillsRequired : [],
+            source: i.source || {
+              name: i.sourceName || 'Verified Partner Program',
+              url: i.sourceUrl || i.applicationUrl,
+              isExternal: true
+            },
+            applicationUrl: i.applicationUrl,
+            featured: Boolean(i.featured),
+            verificationStatus: i.verificationStatus,
+            verificationNotes: i.verificationNotes,
+            lastVerificationDate: i.lastVerificationDate,
+            isVerified: Boolean(i.isVerified),
+            isApproved: i.isApproved !== false,
+            isActive: i.isActive !== false,
+            isExpired: Boolean(i.isExpired),
+            compensationType: i.compensationType
+          };
+        });
+        setInternships(mappedInternships);
       }
     };
 
-    hydrateFromBackend();
+    hydratePrimaryCatalog();
     return () => {
       isMounted = false;
     };
   }, []);
+
+  // Route-scoped hydration: fetch discussions only when visiting /community and applications only when needed
+  const [discussionsHydrated, setDiscussionsHydrated] = useState(false);
+  const [applicationsHydrated, setApplicationsHydrated] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const cleanPath = currentPath.split('?')[0];
+
+    if (!discussionsHydrated && cleanPath.startsWith('/community')) {
+      setDiscussionsHydrated(true);
+      bionexaApi
+        .getDiscussions()
+        .then((dbDiscussions) => {
+          if (active && Array.isArray(dbDiscussions) && dbDiscussions.length > 0) {
+            setDiscussions(dbDiscussions);
+          }
+        })
+        .catch(() => {});
+    }
+
+    const needsApplications =
+      isStudentAuthenticated ||
+      isCompanyAuthenticated ||
+      cleanPath.startsWith('/dashboard-student') ||
+      cleanPath.startsWith('/dashboard-company');
+
+    if (!applicationsHydrated && needsApplications) {
+      setApplicationsHydrated(true);
+      bionexaApi
+        .getApplications()
+        .then((dbApps) => {
+          if (active && Array.isArray(dbApps) && dbApps.length > 0) {
+            setApplications(dbApps);
+          }
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [currentPath, isStudentAuthenticated, isCompanyAuthenticated, discussionsHydrated, applicationsHydrated]);
 
   // Listen to browser Back and Forward events
   useEffect(() => {
@@ -616,20 +656,172 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
   };
 
-  const toggleSaveItem = (id: string, title?: string) => {
+  // Hydrate database-backed saved items whenever a student authenticates
+  useEffect(() => {
+    if (!studentUser) return;
+    let active = true;
+    studentApi
+      .listSavedItems()
+      .then((res) => {
+        if (!active || !res.success || !Array.isArray(res.savedItems)) return;
+        const dbIds = res.savedItems.map((item) => item.itemId);
+        setSavedItemIds(dbIds);
+      })
+      .catch(() => {
+        // Keep current state if offline
+      });
+    return () => {
+      active = false;
+    };
+  }, [studentUser?.id]);
+
+  const inferSavedItemDetails = (
+    id: string,
+    title?: string,
+    meta?: {
+      itemType?: 'job' | 'internship' | 'workshop' | 'course' | 'opportunity';
+      organization?: string;
+      location?: string;
+      url?: string;
+      metadata?: Record<string, string>;
+    }
+  ) => {
+    const matchedIntern = internships.find((i) => i.id === id);
+    if (meta?.itemType === 'internship' || (!meta?.itemType && (matchedIntern || id.startsWith('int')))) {
+      return {
+        itemType: 'internship' as const,
+        title: title || matchedIntern?.title || 'Saved Internship',
+        organization: meta?.organization || matchedIntern?.organization || '',
+        location: meta?.location || matchedIntern?.location || '',
+        url: meta?.url || `/internships?id=${id}`,
+        metadata: {
+          ...(matchedIntern?.duration ? { duration: matchedIntern.duration } : {}),
+          ...(matchedIntern?.stipend ? { stipend: matchedIntern.stipend } : {}),
+          ...(meta?.metadata || {}),
+        },
+      };
+    }
+
+    const matchedJob = jobs.find((j) => j.id === id);
+    if (meta?.itemType === 'job' || (!meta?.itemType && matchedJob)) {
+      return {
+        itemType: 'job' as const,
+        title: title || matchedJob?.title || 'Saved Opportunity',
+        organization: meta?.organization || matchedJob?.company || '',
+        location: meta?.location || matchedJob?.location || '',
+        url: meta?.url || `/jobs/${id}`,
+        metadata: {
+          ...(matchedJob?.salary ? { salary: matchedJob.salary } : {}),
+          ...(matchedJob?.type ? { employmentType: matchedJob.type } : {}),
+          ...(meta?.metadata || {}),
+        },
+      };
+    }
+
+    const matchedCourse = courses.find((c) => c.id === id);
+    if (meta?.itemType === 'course' || (!meta?.itemType && matchedCourse)) {
+      return {
+        itemType: 'course' as const,
+        title: title || matchedCourse?.title || 'Saved Course',
+        organization: meta?.organization || matchedCourse?.instructor || '',
+        location: meta?.location || 'Online',
+        url: meta?.url || `/courses?id=${id}`,
+        metadata: meta?.metadata || {},
+      };
+    }
+
+    const inferredType =
+      meta?.itemType ||
+      (id.startsWith('ws-') || id.startsWith('work')
+        ? ('workshop' as const)
+        : id.startsWith('crs-') || id.startsWith('course')
+        ? ('course' as const)
+        : ('opportunity' as const));
+
+    return {
+      itemType: inferredType,
+      title: title || 'Saved Opportunity',
+      organization: meta?.organization || '',
+      location: meta?.location || '',
+      url:
+        meta?.url ||
+        (inferredType === 'workshop'
+          ? `/workshops`
+          : inferredType === 'course'
+          ? `/courses`
+          : `/jobs/${id}`),
+      metadata: meta?.metadata || {},
+    };
+  };
+
+  const toggleSaveItem = (
+    id: string,
+    title?: string,
+    meta?: {
+      itemType?: 'job' | 'internship' | 'workshop' | 'course' | 'opportunity';
+      organization?: string;
+      location?: string;
+      url?: string;
+      metadata?: Record<string, string>;
+    }
+  ) => {
+    const exists = savedItemIds.includes(id);
+    const details = inferSavedItemDetails(id, title, meta);
+
     setSavedItemIds((prev) => {
-      const exists = prev.includes(id);
       if (exists) {
-        addToast(title ? `Removed "${title}" from saved items` : 'Item removed from saved list', 'info');
         return prev.filter((item) => item !== id);
-      } else {
-        addToast(title ? `Saved "${title}" to your dashboard` : 'Item saved successfully', 'success');
-        return [...prev, id];
       }
+      return prev.includes(id) ? prev : [...prev, id];
     });
+
+    if (exists) {
+      addToast(title ? `Removed "${title}" from saved items` : 'Item removed from saved list', 'info');
+      if (studentUser) {
+        studentApi.removeSavedItem(id, details.itemType).catch(() => {});
+      }
+    } else {
+      addToast(title ? `Saved "${title}" to your dashboard` : 'Item saved successfully', 'success');
+      if (studentUser) {
+        studentApi
+          .saveItem({
+            itemType: details.itemType,
+            itemId: id,
+            title: details.title,
+            organization: details.organization,
+            location: details.location,
+            url: details.url,
+            metadata: details.metadata,
+          })
+          .catch(() => {});
+      }
+    }
   };
 
   const isItemSaved = (id: string) => savedItemIds.includes(id);
+
+  const recordExternalApplicationRedirect = (payload: {
+    opportunityId: string;
+    opportunityType: 'job' | 'internship' | 'workshop' | 'course' | 'opportunity';
+    title: string;
+    organization?: string;
+    externalUrl: string;
+  }) => {
+    if (!studentUser) return;
+    if (!/^https?:\/\//i.test(payload.externalUrl || '')) return;
+    studentApi
+      .recordExternalRedirect({
+        opportunityId: payload.opportunityId,
+        opportunityType: payload.opportunityType,
+        title: payload.title,
+        organization: payload.organization || 'External Organization',
+        externalUrl: payload.externalUrl,
+        selfStatus: 'Redirect Opened',
+      })
+      .catch(() => {
+        // Non-blocking personal redirect tracking
+      });
+  };
 
   const addJob = async (newJobData: Omit<Job, 'id' | 'slug' | 'postedDate'>) => {
     const candidateUrl =
@@ -908,6 +1100,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         savedItemIds,
         toggleSaveItem,
         isItemSaved,
+        recordExternalApplicationRedirect,
         jobs,
         addJob,
         deleteJob,

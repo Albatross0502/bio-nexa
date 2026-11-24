@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { StudentAuthPage } from '../student/StudentAuthPage';
+import { EmailPreferencesAndHistoryCard } from '../notifications/EmailPreferencesAndHistoryCard';
 import {
   studentApi,
+  ExternalRedirectStatus,
+  StudentDashboardPayload,
   StudentSessionSummary,
 } from '../../services/student/studentApiClient';
 import {
@@ -24,13 +27,20 @@ import {
   KeyRound,
   Lock,
   RefreshCw,
+  Bell,
+  ExternalLink,
+  Calendar,
+  MapPin,
+  Info,
+  GraduationCap,
 } from 'lucide-react';
 
 type DashboardTab =
   | 'applications'
-  | 'courses'
-  | 'certificates'
   | 'saved'
+  | 'courses'
+  | 'notifications'
+  | 'certificates'
   | 'profile'
   | 'security';
 
@@ -42,14 +52,8 @@ export const StudentDashboard: React.FC = () => {
     setStudentSessionUser,
     logoutStudent,
     updateStudentProfile,
-    applications,
-    enrolledCourseIds,
-    completedLessonIds,
-    courses,
     certificates,
-    savedItemIds,
-    jobs,
-    internships,
+    toggleSaveItem,
     currentPath,
     navigate,
     addToast,
@@ -64,6 +68,7 @@ export const StudentDashboard: React.FC = () => {
         if (
           tab === 'applications' ||
           tab === 'courses' ||
+          tab === 'notifications' ||
           tab === 'certificates' ||
           tab === 'saved' ||
           tab === 'profile' ||
@@ -79,6 +84,9 @@ export const StudentDashboard: React.FC = () => {
   };
 
   const [activeTab, setActiveTab] = useState<DashboardTab>(resolveInitialTab);
+  const [dashboardData, setDashboardData] = useState<StudentDashboardPayload | null>(null);
+  const [dashboardLoading, setDashboardLoading] = useState<boolean>(false);
+  const [dashboardError, setDashboardError] = useState<string | null>(null);
 
   useEffect(() => {
     setActiveTab(resolveInitialTab());
@@ -170,6 +178,26 @@ export const StudentDashboard: React.FC = () => {
     }
   };
 
+  const loadDashboard = async () => {
+    if (!isStudentAuthenticated) return;
+    setDashboardLoading(true);
+    setDashboardError(null);
+    try {
+      const res = await studentApi.getDashboard();
+      setDashboardData(res);
+    } catch (err: any) {
+      setDashboardError(err?.message || 'Unable to load student dashboard records from database.');
+    } finally {
+      setDashboardLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isStudentAuthenticated && studentUser?.id) {
+      loadDashboard();
+    }
+  }, [isStudentAuthenticated, studentUser?.id]);
+
   useEffect(() => {
     if (isStudentAuthenticated && activeTab === 'security') {
       loadSessions();
@@ -194,12 +222,70 @@ export const StudentDashboard: React.FC = () => {
     return <StudentAuthPage initialMode="login" embeddedInDashboard />;
   }
 
-  const studentApplications = applications.filter(
-    (app) => app.applicantEmail.trim().toLowerCase() === studentUser.email.trim().toLowerCase()
-  );
-  const enrolledCoursesList = courses.filter((c) => enrolledCourseIds.includes(c.id));
-  const savedJobs = jobs.filter((j) => savedItemIds.includes(j.id));
-  const savedInternships = internships.filter((i) => savedItemIds.includes(i.id));
+  const portalApplications = dashboardData?.portalApplications || [];
+  const externalRedirects = dashboardData?.externalRedirects || [];
+  const savedOpportunities = dashboardData?.savedOpportunities || [];
+  const savedInternships = dashboardData?.savedInternships || [];
+  const savedCourses = dashboardData?.savedCourses || [];
+  const savedWorkshops = dashboardData?.savedWorkshops || [];
+  const liveCourses = dashboardData?.courses || [];
+  const liveWorkshops = dashboardData?.workshops || [];
+  const notifications = dashboardData?.notifications || [];
+  const unreadNotificationsCount = dashboardData?.unreadNotificationsCount || 0;
+  const totalSavedCount =
+    savedOpportunities.length +
+    savedInternships.length +
+    savedCourses.length +
+    savedWorkshops.length;
+
+  const handleRemoveSaved = async (itemId: string, itemType: any, title: string) => {
+    try {
+      await studentApi.removeSavedItem(itemId, itemType);
+      toggleSaveItem(itemId, title, { itemType });
+      await loadDashboard();
+    } catch (err: any) {
+      addToast(err?.message || 'Unable to remove saved item.', 'error');
+    }
+  };
+
+  const handleUpdateExternalStatus = async (id: string, selfStatus: ExternalRedirectStatus) => {
+    try {
+      await studentApi.updateExternalRedirect(id, { selfStatus });
+      addToast('Personal external application note updated.', 'info');
+      await loadDashboard();
+    } catch (err: any) {
+      addToast(err?.message || 'Unable to update external redirect status.', 'error');
+    }
+  };
+
+  const handleDeleteExternalRedirect = async (id: string) => {
+    try {
+      await studentApi.deleteExternalRedirect(id);
+      addToast('External redirect entry removed.', 'info');
+      await loadDashboard();
+    } catch (err: any) {
+      addToast(err?.message || 'Unable to remove external redirect entry.', 'error');
+    }
+  };
+
+  const handleMarkNotificationRead = async (id: string) => {
+    try {
+      await studentApi.markNotificationRead(id);
+      await loadDashboard();
+    } catch (err: any) {
+      addToast(err?.message || 'Unable to update notification.', 'error');
+    }
+  };
+
+  const handleMarkAllNotificationsRead = async () => {
+    try {
+      await studentApi.markAllNotificationsRead();
+      addToast('All notifications marked as read.', 'info');
+      await loadDashboard();
+    } catch (err: any) {
+      addToast(err?.message || 'Unable to mark notifications as read.', 'error');
+    }
+  };
 
   const initials = studentUser.fullName
     .split(' ')
@@ -530,25 +616,31 @@ export const StudentDashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Quick KPI stats + Sign Out */}
+        {/* Quick KPI stats (Real DB Counts Only — BIO-INEXA Portal strictly separate from External Redirects) */}
         <div className="flex flex-wrap items-center gap-5 border-t md:border-t-0 md:border-l border-slate-100 dark:border-slate-800 pt-4 md:pt-0 md:pl-6 text-center text-xs">
           <div>
             <div className="text-xl font-bold font-mono text-[#0B2A5B] dark:text-sky-300">
-              {studentApplications.length}
+              {portalApplications.length}
             </div>
-            <div className="text-slate-500 mt-0.5">Applications</div>
+            <div className="text-slate-500 mt-0.5">BIO-INEXA Apps</div>
+          </div>
+          <div>
+            <div className="text-xl font-bold font-mono text-slate-600 dark:text-slate-300">
+              {externalRedirects.length}
+            </div>
+            <div className="text-slate-500 mt-0.5">External Links</div>
           </div>
           <div>
             <div className="text-xl font-bold font-mono text-teal-600">
-              {enrolledCoursesList.length}
+              {totalSavedCount}
             </div>
-            <div className="text-slate-500 mt-0.5">Courses</div>
+            <div className="text-slate-500 mt-0.5">Saved Items</div>
           </div>
           <div>
             <div className="text-xl font-bold font-mono text-amber-600">
-              {certificates.length}
+              {unreadNotificationsCount}
             </div>
-            <div className="text-slate-500 mt-0.5">Certificates</div>
+            <div className="text-slate-500 mt-0.5">Unread Alerts</div>
           </div>
           <button
             type="button"
@@ -561,16 +653,33 @@ export const StudentDashboard: React.FC = () => {
         </div>
       </div>
 
+      {dashboardError && (
+        <div
+          role="alert"
+          className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between gap-3"
+        >
+          <span>{dashboardError}</span>
+          <button
+            type="button"
+            onClick={loadDashboard}
+            className="px-3 py-1 rounded-lg bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800 font-bold cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-2 text-xs">
         {(
           [
-            ['applications', `My Applications (${studentApplications.length})`, Briefcase],
-            ['courses', `Enrolled Courses (${enrolledCoursesList.length})`, BookOpen],
-            ['certificates', `Verifiable Certificates (${certificates.length})`, Award],
-            ['saved', `Saved Items (${savedJobs.length + savedInternships.length})`, Bookmark],
+            ['applications', `Applications (${portalApplications.length})`, Briefcase],
+            ['saved', `Saved Opportunities & Internships (${savedOpportunities.length + savedInternships.length})`, Bookmark],
+            ['courses', `Courses & Workshops (${liveCourses.length + liveWorkshops.length})`, BookOpen],
+            ['notifications', `Notifications${unreadNotificationsCount > 0 ? ` (${unreadNotificationsCount})` : ''}`, Bell],
+            ['certificates', `Certificates (${certificates.length})`, Award],
             ['profile', 'Edit Profile & Skills', User],
-            ['security', 'Security, Sessions & Privacy', Shield],
+            ['security', 'Account Settings & Security', Shield],
           ] as const
         ).map(([tabKey, label, Icon]) => (
           <button
@@ -589,130 +698,636 @@ export const StudentDashboard: React.FC = () => {
         ))}
       </div>
 
-      {/* TAB 1: APPLICATIONS */}
+      {/* TAB 1: APPLICATIONS (STRICT DISTINCTION: BIO-INEXA PORTAL vs EXTERNAL EMPLOYER WEBSITES) */}
       {activeTab === 'applications' && (
-        <div className="space-y-4">
-          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-            Active Application Tracking
-          </h2>
+        <div className="space-y-6 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                Application Tracking
+              </h2>
+              <p className="text-slate-500 mt-0.5">
+                BIO-INEXA strictly separates direct portal applications from external employer website redirects.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={loadDashboard}
+              disabled={dashboardLoading}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-50 cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${dashboardLoading ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
+          </div>
 
-          {studentApplications.length === 0 ? (
-            <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 text-xs space-y-3">
-              <p>You haven&apos;t submitted any job or internship applications yet.</p>
+          <div className="p-3.5 rounded-xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900 text-sky-900 dark:text-sky-200 flex items-start gap-2.5">
+            <Info className="w-4 h-4 text-sky-700 dark:text-sky-400 shrink-0 mt-0.5" />
+            <p>
+              <strong>Transparency Notice:</strong> Applications submitted through the BIO-INEXA Portal have verified database records and employer review statuses. External employer website redirects are logged solely for your personal reference and are <strong>never</strong> counted or represented as completed BIO-INEXA transactions.
+            </p>
+          </div>
+
+          {/* Section A: Submitted Through BIO-INEXA Portal */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <span>Submitted Through BIO-INEXA Portal ({portalApplications.length})</span>
+              </h3>
+            </div>
+
+            {portalApplications.length === 0 ? (
+              <div className="p-6 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 space-y-3">
+                <p>No applications submitted directly through the BIO-INEXA portal yet.</p>
+                <button
+                  type="button"
+                  onClick={() => navigate('/jobs')}
+                  className="px-4 py-2 bg-[#0B2A5B] hover:bg-blue-900 text-white font-bold rounded-lg transition-colors cursor-pointer"
+                >
+                  Explore Verified Biotech Jobs &rarr;
+                </button>
+              </div>
+            ) : (
+              <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs divide-y divide-slate-100 dark:divide-slate-800">
+                {portalApplications.map((app) => (
+                  <div key={app.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                          {app.jobTitle}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold uppercase">
+                          BIO-INEXA Portal Submission
+                        </span>
+                      </div>
+                      <div className="text-slate-500 mt-1">
+                        Organization: <strong className="text-slate-700 dark:text-slate-300">{app.company}</strong> · Submitted: {app.appliedDate}
+                      </div>
+                      {app.coverNote && (
+                        <p className="text-slate-600 dark:text-slate-400 mt-1 line-clamp-1 italic">
+                          Cover note: &ldquo;{app.coverNote}&rdquo;
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span
+                        className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                          app.status === 'Shortlisted'
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                            : app.status === 'Interview Scheduled'
+                            ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
+                            : app.status === 'Rejected'
+                            ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                            : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                        }`}
+                      >
+                        {app.status}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Section B: External Employer Website Redirects (Strictly Separate, Never Counted as BIO-INEXA Transactions) */}
+          <div className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <ExternalLink className="w-4 h-4 text-amber-600" />
+                <span>External Employer Website Redirects ({externalRedirects.length})</span>
+              </h3>
+              <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 px-2.5 py-0.5 rounded-md">
+                Completed Outside BIO-INEXA — Not a BIO-INEXA Transaction
+              </span>
+            </div>
+
+            {externalRedirects.length === 0 ? (
+              <div className="p-6 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500">
+                When you follow an official external employer link on BIO-INEXA while signed in, it appears here so you can personally track your progress on the employer&apos;s own portal.
+              </div>
+            ) : (
+              <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs divide-y divide-slate-100 dark:divide-slate-800">
+                {externalRedirects.map((ext) => (
+                  <div
+                    key={ext.id}
+                    className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                          {ext.title}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-[10px] font-bold uppercase">
+                          External Website — Not a BIO-INEXA Transaction
+                        </span>
+                      </div>
+                      <div className="text-slate-500">
+                        Organization: <strong className="text-slate-700 dark:text-slate-300">{ext.organization}</strong> · Link opened:{' '}
+                        {new Date(ext.openedAt).toLocaleDateString()}
+                      </div>
+                      <a
+                        href={ext.externalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-teal-700 dark:text-teal-400 font-semibold hover:underline break-all"
+                      >
+                        <span>Visit Official Employer Portal</span>
+                        <ExternalLink className="w-3 h-3 shrink-0" />
+                      </a>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <label htmlFor={`ext-status-${ext.id}`} className="sr-only">
+                        Personal status for {ext.title}
+                      </label>
+                      <select
+                        id={`ext-status-${ext.id}`}
+                        aria-label={`Personal status for ${ext.title}`}
+                        value={ext.selfStatus}
+                        onChange={(e) =>
+                          handleUpdateExternalStatus(ext.id, e.target.value as ExternalRedirectStatus)
+                        }
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold"
+                      >
+                        <option value="Redirect Opened">Redirect Opened</option>
+                        <option value="Applied Externally (Self-Reported)">
+                          Applied Externally (Self-Reported)
+                        </option>
+                        <option value="Interviewing (Self-Reported)">
+                          Interviewing (Self-Reported)
+                        </option>
+                        <option value="Archived">Archived</option>
+                      </select>
+                      <button
+                        type="button"
+                        aria-label={`Remove external redirect ${ext.title}`}
+                        onClick={() => handleDeleteExternalRedirect(ext.id)}
+                        className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                        title="Remove entry"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: SAVED OPPORTUNITIES & SAVED INTERNSHIPS (DATABASE-BACKED) */}
+      {activeTab === 'saved' && (
+        <div className="space-y-6 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                Saved Opportunities &amp; Internships
+              </h2>
+              <p className="text-slate-500 mt-0.5">
+                Persisted in your BIO-INEXA student account across sessions and devices.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={loadDashboard}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${dashboardLoading ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
+          </div>
+
+          {/* Saved Opportunities (Jobs & General Opportunities) */}
+          <div className="space-y-3">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Briefcase className="w-4 h-4 text-[#0B2A5B] dark:text-sky-400" />
+              <span>Saved Opportunities ({savedOpportunities.length})</span>
+            </h3>
+            {savedOpportunities.length === 0 ? (
+              <div className="p-6 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 space-y-2.5">
+                <p>No saved jobs or opportunities yet.</p>
+                <button
+                  type="button"
+                  onClick={() => navigate('/jobs')}
+                  className="px-4 py-2 bg-[#0B2A5B] hover:bg-blue-900 text-white font-bold rounded-lg transition-colors cursor-pointer"
+                >
+                  Browse Jobs &amp; Opportunities &rarr;
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {savedOpportunities.map((item) => (
+                  <div
+                    key={item.id}
+                    className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-3"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-blue-700 dark:text-sky-400">
+                          {item.organization || 'Biotechnology Employer'}
+                        </span>
+                        <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                          {item.itemType}
+                        </span>
+                      </div>
+                      <div className="font-bold text-slate-900 dark:text-slate-100 text-sm">
+                        {item.title}
+                      </div>
+                      <div className="text-slate-500">
+                        {item.location || 'Location listed on detail page'}
+                        {item.metadata?.salary ? ` · ${item.metadata.salary}` : ''}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => navigate(item.url || `/jobs/${item.itemId}`)}
+                        className="font-bold text-[#0B2A5B] dark:text-sky-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <span>View Opening</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Remove saved opportunity ${item.title}`}
+                        onClick={() => handleRemoveSaved(item.itemId, item.itemType, item.title)}
+                        className="inline-flex items-center gap-1 text-slate-500 hover:text-rose-600 font-semibold cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Remove</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Saved Internships */}
+          <div className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <GraduationCap className="w-4 h-4 text-teal-600" />
+              <span>Saved Internships ({savedInternships.length})</span>
+            </h3>
+            {savedInternships.length === 0 ? (
+              <div className="p-6 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 space-y-2.5">
+                <p>No saved internships or fellowships yet.</p>
+                <button
+                  type="button"
+                  onClick={() => navigate('/internships')}
+                  className="px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-lg transition-colors cursor-pointer"
+                >
+                  Explore Internships &amp; Fellowships &rarr;
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {savedInternships.map((item) => (
+                  <div
+                    key={item.id}
+                    className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-3"
+                  >
+                    <div className="space-y-1">
+                      <span className="font-semibold text-teal-700 dark:text-teal-400">
+                        {item.organization || 'Research Institute'}
+                      </span>
+                      <div className="font-bold text-slate-900 dark:text-slate-100 text-sm">
+                        {item.title}
+                      </div>
+                      <div className="text-slate-500">
+                        {item.location || 'India'}
+                        {item.metadata?.duration ? ` · ${item.metadata.duration}` : ''}
+                        {item.metadata?.stipend ? ` · ${item.metadata.stipend}` : ''}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => navigate(item.url || `/internships?id=${item.itemId}`)}
+                        className="font-bold text-teal-700 dark:text-teal-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <span>View Internship</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Remove saved internship ${item.title}`}
+                        onClick={() => handleRemoveSaved(item.itemId, 'internship', item.title)}
+                        className="inline-flex items-center gap-1 text-slate-500 hover:text-rose-600 font-semibold cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Remove</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: LIVE DATABASE COURSE & WORKSHOP INFORMATION */}
+      {activeTab === 'courses' && (
+        <div className="space-y-6 text-xs">
+          {/* Course Information Section */}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                  Biotechnology Course Information ({liveCourses.length})
+                </h2>
+                <p className="text-slate-500 mt-0.5">
+                  Verified database courses. Official registration and certification occur on each listed course provider&apos;s platform.
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => navigate('/jobs')}
-                className="px-4 py-2 bg-[#0B2A5B] hover:bg-blue-900 text-white font-bold rounded-lg transition-colors cursor-pointer"
+                onClick={() => navigate('/courses')}
+                className="px-3.5 py-2 rounded-xl bg-[#0B2A5B] hover:bg-blue-900 text-white font-bold cursor-pointer"
               >
-                Explore Biotech Jobs &rarr;
+                Full Courses Directory &rarr;
               </button>
             </div>
-          ) : (
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-              {studentApplications.map((app) => (
-                <div key={app.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div>
-                    <div className="font-bold text-sm text-slate-900 dark:text-slate-100">
-                      {app.jobTitle}
-                    </div>
-                    <div className="text-slate-500 mt-1">
-                      Organization: <strong className="text-slate-700 dark:text-slate-300">{app.company}</strong> · Submitted: {app.appliedDate}
-                    </div>
-                    <p className="text-slate-600 dark:text-slate-400 mt-1 line-clamp-1 italic">
-                      Cover note: &ldquo;{app.coverNote}&rdquo;
-                    </p>
-                  </div>
 
-                  <div className="flex items-center gap-3">
+            {savedCourses.length > 0 && (
+              <div className="p-4 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 space-y-2">
+                <div className="font-bold text-teal-900 dark:text-teal-200">
+                  Your Saved Courses ({savedCourses.length})
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {savedCourses.map((c) => (
                     <span
-                      className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                        app.status === 'Shortlisted'
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                          : app.status === 'Interview Scheduled'
-                          ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
-                          : app.status === 'Rejected'
-                          ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
-                          : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                      }`}
+                      key={c.id}
+                      className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-white dark:bg-slate-900 border border-teal-200 dark:border-teal-800 text-slate-800 dark:text-slate-200 font-semibold"
                     >
-                      {app.status}
+                      <span>{c.title}</span>
+                      <button
+                        type="button"
+                        aria-label={`Remove saved course ${c.title}`}
+                        onClick={() => handleRemoveSaved(c.itemId, 'course', c.title)}
+                        className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
                     </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {liveCourses.length === 0 ? (
+              <div className="p-6 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500">
+                No active courses are currently listed in the database.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {liveCourses.slice(0, 6).map((course) => (
+                  <div
+                    key={course.id}
+                    className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3 shadow-xs"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-teal-700 dark:text-teal-400 uppercase tracking-wider">
+                          {course.category || 'Biotechnology'}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[10px]">
+                          {course.fees || 'See Provider'}
+                        </span>
+                      </div>
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 mt-1">
+                        {course.name}
+                      </h3>
+                      <p className="text-slate-500 mt-0.5">
+                        Provider: <strong>{course.provider || 'Official Partner'}</strong> · Duration: {course.duration}
+                      </p>
+                    </div>
+                    <p className="text-slate-600 dark:text-slate-400 line-clamp-2">
+                      {course.description}
+                    </p>
+                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                      <span className="text-slate-500">
+                        {course.deliveryMode || 'Online'}
+                      </span>
+                      {course.registrationLink ? (
+                        <a
+                          href={course.registrationLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#0B2A5B] hover:bg-blue-900 text-white font-bold rounded-lg transition-colors"
+                        >
+                          <span>Course Website</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => navigate('/courses')}
+                          className="font-bold text-[#0B2A5B] dark:text-sky-400 hover:underline cursor-pointer"
+                        >
+                          View Details &rarr;
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Workshop Information Section */}
+          <div className="space-y-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                  Upcoming Verified Workshops ({liveWorkshops.length})
+                </h2>
+                <p className="text-slate-500 mt-0.5">
+                  Live database workshop schedule, training venues, deadlines, and official organizer registration links.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/workshops')}
+                className="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold cursor-pointer"
+              >
+                All Workshops &rarr;
+              </button>
+            </div>
+
+            {savedWorkshops.length > 0 && (
+              <div className="p-4 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 space-y-2">
+                <div className="font-bold text-sky-900 dark:text-sky-200">
+                  Your Bookmarked Workshops ({savedWorkshops.length})
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {savedWorkshops.map((w) => (
+                    <span
+                      key={w.id}
+                      className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800 text-slate-800 dark:text-slate-200 font-semibold"
+                    >
+                      <span>{w.title}</span>
+                      <button
+                        type="button"
+                        aria-label={`Remove saved workshop ${w.title}`}
+                        onClick={() => handleRemoveSaved(w.itemId, 'workshop', w.title)}
+                        className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {liveWorkshops.length === 0 ? (
+              <div className="p-6 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500">
+                No upcoming workshops are currently scheduled in the database.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {liveWorkshops.slice(0, 6).map((ws) => (
+                  <div
+                    key={ws.id}
+                    className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2.5 shadow-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 text-[10px] font-bold uppercase">
+                        {ws.format || 'Online'}
+                      </span>
+                      <span className="text-slate-500 font-mono text-[11px] inline-flex items-center gap-1">
+                        <Calendar className="w-3 h-3" />
+                        {ws.date}
+                      </span>
+                    </div>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                      {ws.name}
+                    </h3>
+                    <div className="text-slate-500 flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="w-3 h-3" />
+                        {ws.venue}
+                      </span>
+                      {ws.organizer ? (
+                        <>
+                          <span>·</span>
+                          <span>{ws.organizer}</span>
+                        </>
+                      ) : null}
+                    </div>
+                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                      <span className="text-slate-500">
+                        {ws.fees ? `Fee: ${ws.fees}` : 'Check official page'}
+                      </span>
+                      {ws.registrationLink ? (
+                        <a
+                          href={ws.registrationLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-lg transition-colors"
+                        >
+                          <span>Register Officially</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      ) : null}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: DATABASE-BACKED NOTIFICATIONS */}
+      {activeTab === 'notifications' && (
+        <div className="space-y-4 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                Account &amp; Application Notifications
+              </h2>
+              <p className="text-slate-500 mt-0.5">
+                Triggered exclusively by real account, verification, and BIO-INEXA portal application events.
+              </p>
+            </div>
+            {unreadNotificationsCount > 0 && (
+              <button
+                type="button"
+                onClick={handleMarkAllNotificationsRead}
+                className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 text-slate-700 dark:text-slate-200 font-bold cursor-pointer"
+              >
+                Mark All Read
+              </button>
+            )}
+          </div>
+
+          {notifications.length === 0 ? (
+            <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500">
+              No notifications recorded yet.
+            </div>
+          ) : (
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
+              {notifications.map((ntf) => (
+                <div
+                  key={ntf.id}
+                  className={`p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                    ntf.isRead ? '' : 'bg-sky-50/50 dark:bg-sky-950/20'
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {!ntf.isRead && (
+                        <span className="w-2 h-2 rounded-full bg-[#0B2A5B] dark:bg-sky-400" />
+                      )}
+                      <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                        {ntf.title}
+                      </span>
+                      <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                        {ntf.category}
+                      </span>
+                    </div>
+                    <p className="text-slate-600 dark:text-slate-400">{ntf.message}</p>
+                    <div className="text-[11px] text-slate-400">
+                      {new Date(ntf.createdAt).toLocaleString()}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {!ntf.isRead && (
+                      <button
+                        type="button"
+                        onClick={() => handleMarkNotificationRead(ntf.id)}
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 text-slate-700 dark:text-slate-200 font-semibold cursor-pointer"
+                      >
+                        Mark Read
+                      </button>
+                    )}
+                    {ntf.link && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(ntf.link)}
+                        className="px-3 py-1.5 rounded-lg bg-[#0B2A5B] hover:bg-blue-900 text-white font-bold cursor-pointer"
+                      >
+                        Open
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
             </div>
           )}
+
+          <EmailPreferencesAndHistoryCard role="student" />
         </div>
       )}
 
-      {/* TAB 2: ENROLLED COURSES */}
-      {activeTab === 'courses' && (
-        <div className="space-y-4">
-          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-            Academy Courses &amp; Progress
-          </h2>
-
-          {enrolledCoursesList.length === 0 ? (
-            <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 text-xs space-y-3">
-              <p>You have not enrolled in any courses yet.</p>
-              <button
-                type="button"
-                onClick={() => navigate('/courses')}
-                className="px-4 py-2 bg-[#0B2A5B] hover:bg-blue-900 text-white font-bold rounded-lg transition-colors cursor-pointer"
-              >
-                Browse Biotechnology Courses &rarr;
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {enrolledCoursesList.map((course) => {
-                const completedInThisCourse = course.lessons.filter((l) => completedLessonIds.includes(l.id)).length;
-                const percent = course.lessons.length > 0 ? Math.round((completedInThisCourse / course.lessons.length) * 100) : 0;
-
-                return (
-                  <div
-                    key={course.id}
-                    className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-4 shadow-xs"
-                  >
-                    <div>
-                      <span className="text-[11px] font-semibold text-teal-600 uppercase tracking-wider block">
-                        {course.category}
-                      </span>
-                      <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 mt-0.5">
-                        {course.title}
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-1">Instructor: {course.instructor}</p>
-                    </div>
-
-                    <div>
-                      <div className="flex justify-between text-xs text-slate-600 dark:text-slate-400 mb-1">
-                        <span>Curriculum Progress</span>
-                        <span className="font-mono font-bold text-[#0B2A5B] dark:text-sky-300">{percent}%</span>
-                      </div>
-                      <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                        <div className="h-full bg-teal-500 rounded-full transition-all" style={{ width: `${percent}%` }} />
-                      </div>
-                    </div>
-
-                    <div className="pt-2 flex items-center justify-between text-xs">
-                      <span className="text-slate-400">{completedInThisCourse} of {course.lessons.length} lessons finished</span>
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/courses?id=${course.id}`)}
-                        className="px-3.5 py-1.5 bg-[#0B2A5B] hover:bg-blue-900 text-white font-bold rounded-lg transition-colors cursor-pointer"
-                      >
-                        Resume Learning &rarr;
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* TAB 3: CERTIFICATES */}
+      {/* TAB 5: CERTIFICATES */}
       {activeTab === 'certificates' && (
         <div className="space-y-4">
           <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
@@ -781,56 +1396,6 @@ export const StudentDashboard: React.FC = () => {
                     </button>
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* TAB 4: SAVED ITEMS */}
-      {activeTab === 'saved' && (
-        <div className="space-y-4">
-          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-            Bookmarked Opportunities
-          </h2>
-
-          {savedJobs.length === 0 && savedInternships.length === 0 ? (
-            <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 text-xs space-y-3">
-              <p>You haven&apos;t bookmarked any jobs or internships yet.</p>
-              <button
-                type="button"
-                onClick={() => navigate('/opportunities')}
-                className="px-4 py-2 bg-[#0B2A5B] hover:bg-blue-900 text-white font-bold rounded-lg transition-colors cursor-pointer"
-              >
-                Discover Opportunities &rarr;
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {savedJobs.map((job) => (
-                <button
-                  key={job.id}
-                  type="button"
-                  onClick={() => navigate(`/jobs/${job.id}`)}
-                  className="text-left p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-blue-400 cursor-pointer text-xs space-y-1 transition-colors"
-                >
-                  <span className="font-semibold text-blue-600">{job.company}</span>
-                  <div className="font-bold text-slate-900 dark:text-slate-100 text-sm">{job.title}</div>
-                  <div className="text-slate-500">{job.location} · {job.salary}</div>
-                </button>
-              ))}
-
-              {savedInternships.map((intern) => (
-                <button
-                  key={intern.id}
-                  type="button"
-                  onClick={() => navigate(`/internships?id=${intern.id}`)}
-                  className="text-left p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-teal-400 cursor-pointer text-xs space-y-1 transition-colors"
-                >
-                  <span className="font-semibold text-teal-600">{intern.organization}</span>
-                  <div className="font-bold text-slate-900 dark:text-slate-100 text-sm">{intern.title}</div>
-                  <div className="text-slate-500">{intern.duration} · {intern.stipend}</div>
-                </button>
               ))}
             </div>
           )}

@@ -24,6 +24,12 @@ export const Footer: React.FC = () => {
     }
   };
 
+  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    navigate(path);
+  };
+
   return (
     <footer className="bg-slate-900 text-slate-300 pt-16 pb-12 border-t border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -31,11 +37,18 @@ export const Footer: React.FC = () => {
           {/* Col 1 & 2: Brand Lockup & Newsletter */}
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-3">
-              <img
-                src="/assets/aistudio/LOGO_2306a641.jpeg"
-                alt="BIO-INEXA Logo"
-                className="h-10 w-auto object-contain rounded bg-white p-0.5"
-              />
+              <picture>
+                <source srcSet="/assets/img/logo-brand.webp" type="image/webp" />
+                <img
+                  src="/assets/aistudio/LOGO_2306a641.jpeg"
+                  alt="BIO-INEXA — Biotechnology & Life Sciences Portal Logo"
+                  width={60}
+                  height={40}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-10 w-auto object-contain rounded bg-white p-0.5"
+                />
+              </picture>
               <div>
                 <span className="text-xl font-bold tracking-tight text-white">BIO-INEXA</span>
                 <p className="text-xs font-medium text-teal-400">
@@ -60,8 +73,12 @@ export const Footer: React.FC = () => {
               ) : (
                 <form onSubmit={handleSubmit} className="flex gap-2 max-w-md">
                   <div className="relative flex-1">
-                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                    <label htmlFor="footer-newsletter-email" className="sr-only">
+                      Email address for weekly BIO-INEXA biotech alerts
+                    </label>
+                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" aria-hidden="true" />
                     <input
+                      id="footer-newsletter-email"
                       type="email"
                       required
                       value={emailInput}
@@ -76,7 +93,7 @@ export const Footer: React.FC = () => {
                     className="px-3.5 py-2 text-xs font-semibold text-white bg-[#14A3A0] hover:bg-teal-600 disabled:opacity-50 rounded-lg transition-colors flex items-center gap-1 shrink-0 cursor-pointer"
                   >
                     <span>{isSubscribing ? 'Joining...' : 'Join'}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 </form>
               )}
@@ -84,226 +101,242 @@ export const Footer: React.FC = () => {
           </div>
 
           {/* Col 3: Opportunities */}
-          <div>
+          <nav aria-label="Careers and fellowships">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200 mb-3">
               Careers & Fellowships
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
-                <button
-                  onClick={() => navigate('/opportunities')}
+                <a
+                  href="/opportunities"
+                  onClick={(e) => handleLinkClick(e, '/opportunities')}
                   className="hover:text-teal-400 transition-colors font-semibold text-teal-300"
                 >
                   Opportunities Portal (13 Branches)
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => navigate('/workshops')}
+                <a
+                  href="/workshops"
+                  onClick={(e) => handleLinkClick(e, '/workshops')}
                   className="hover:text-teal-400 transition-colors"
                 >
                   Biotech Workshops & Training
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => navigate('/jobs')}
+                <a
+                  href="/jobs"
+                  onClick={(e) => handleLinkClick(e, '/jobs')}
                   className="hover:text-teal-400 transition-colors"
                 >
                   Biotech Jobs (R&D / QC)
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => navigate('/internships')}
+                <a
+                  href="/internships"
+                  onClick={(e) => handleLinkClick(e, '/internships')}
                   className="hover:text-teal-400 transition-colors"
                 >
                   Summer Research Fellowships
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => navigate('/scholarships')}
+                <a
+                  href="/scholarships"
+                  onClick={(e) => handleLinkClick(e, '/scholarships')}
                   className="hover:text-teal-400 transition-colors"
                 >
                   DBT-JRF & PMRF Grants
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => navigate('/dashboard-company')}
+                <a
+                  href="/dashboard-company"
+                  onClick={(e) => handleLinkClick(e, '/dashboard-company')}
                   className="hover:text-teal-400 transition-colors"
                 >
                   Post a Job / Internship
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => navigate('/career-guidance')}
+                <a
+                  href="/career-guidance"
+                  onClick={(e) => handleLinkClick(e, '/career-guidance')}
                   className="hover:text-teal-400 transition-colors"
                 >
                   Biotech CV Builder & SOP
-                </button>
+                </a>
               </li>
             </ul>
-          </div>
+          </nav>
 
           {/* Col 4: Education & Exams */}
-          <div>
+          <nav aria-label="Education and exam preparation">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200 mb-3">
               Education & Prep
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
-                <button
-                  onClick={() => navigate('/courses')}
+                <a
+                  href="/courses"
+                  onClick={(e) => handleLinkClick(e, '/courses')}
                   className="hover:text-teal-400 transition-colors"
                 >
                   Hands-on Biotech Courses
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => navigate('/exams?slug=csir-net-life-sciences')}
+                <a
+                  href="/exams?slug=csir-net-life-sciences"
+                  onClick={(e) => handleLinkClick(e, '/exams?slug=csir-net-life-sciences')}
                   className="hover:text-teal-400 transition-colors"
                 >
                   CSIR NET Life Sciences
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => navigate('/exams?slug=gate-biotechnology-bt')}
+                <a
+                  href="/exams?slug=gate-biotechnology-bt"
+                  onClick={(e) => handleLinkClick(e, '/exams?slug=gate-biotechnology-bt')}
                   className="hover:text-teal-400 transition-colors"
                 >
                   GATE Biotechnology (BT)
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => navigate('/verify-certificate')}
-                  className="flex items-center gap-1.5 text-teal-400 hover:text-teal-300 font-semibold"
+                <a
+                  href="/verify-certificate"
+                  onClick={(e) => handleLinkClick(e, '/verify-certificate')}
+                  className="inline-flex items-center gap-1.5 text-teal-400 hover:text-teal-300 font-semibold"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Verify Certificate</span>
-                </button>
+                </a>
               </li>
             </ul>
-          </div>
+          </nav>
 
           {/* Col 5: Research & Foundation */}
-          <div>
+          <nav aria-label="Science, community and support">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200 mb-3">
               Science & Community
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
-                <button
-                  onClick={() => navigate('/research')}
+                <a
+                  href="/research"
+                  onClick={(e) => handleLinkClick(e, '/research')}
                   className="hover:text-teal-400 transition-colors"
                 >
                   PubMed & Crossref Hub
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => navigate('/news')}
+                <a
+                  href="/news"
+                  onClick={(e) => handleLinkClick(e, '/news')}
                   className="hover:text-teal-400 transition-colors"
                 >
                   Biotech Science News
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => navigate('/community')}
+                <a
+                  href="/community"
+                  onClick={(e) => handleLinkClick(e, '/community')}
                   className="hover:text-teal-400 transition-colors"
                 >
                   Protocol Discussion Forums
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => navigate('/about')}
+                <a
+                  href="/about"
+                  onClick={(e) => handleLinkClick(e, '/about')}
                   className="hover:text-teal-400 transition-colors"
                 >
                   About BIO-INEXA Mission
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => navigate('/contact')}
+                <a
+                  href="/contact"
+                  onClick={(e) => handleLinkClick(e, '/contact')}
                   className="hover:text-teal-400 transition-colors"
                 >
                   Contact & Support
-                </button>
+                </a>
               </li>
             </ul>
-          </div>
+          </nav>
         </div>
 
         {/* Legal, Compliance & Policy Navigation Strip (Policies A–H) */}
         <div className="pt-8 pb-5 border-b border-slate-800/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs">
           <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-300 shrink-0">
-            <ShieldCheck className="w-4 h-4 text-teal-400" />
+            <ShieldCheck className="w-4 h-4 text-teal-400" aria-hidden="true" />
             <span>Legal, Privacy &amp; Compliance (India):</span>
           </div>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] text-slate-400">
-            <button
-              type="button"
-              onClick={() => navigate('/privacy')}
-              className="hover:text-teal-300 transition-colors cursor-pointer"
+          <nav aria-label="Legal and compliance policies" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] text-slate-400">
+            <a
+              href="/privacy"
+              onClick={(e) => handleLinkClick(e, '/privacy')}
+              className="hover:text-teal-300 transition-colors"
             >
               Privacy Policy
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/terms')}
-              className="hover:text-teal-300 transition-colors cursor-pointer"
+            </a>
+            <a
+              href="/terms"
+              onClick={(e) => handleLinkClick(e, '/terms')}
+              className="hover:text-teal-300 transition-colors"
             >
               Terms &amp; Conditions
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/job-disclaimer')}
-              className="hover:text-teal-300 transition-colors cursor-pointer"
+            </a>
+            <a
+              href="/job-disclaimer"
+              onClick={(e) => handleLinkClick(e, '/job-disclaimer')}
+              className="hover:text-teal-300 transition-colors"
             >
               Job Listing Disclaimer
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/external-links')}
-              className="hover:text-teal-300 transition-colors cursor-pointer"
+            </a>
+            <a
+              href="/external-links"
+              onClick={(e) => handleLinkClick(e, '/external-links')}
+              className="hover:text-teal-300 transition-colors"
             >
               External Links Disclaimer
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/cookies')}
-              className="hover:text-teal-300 transition-colors cursor-pointer"
+            </a>
+            <a
+              href="/cookies"
+              onClick={(e) => handleLinkClick(e, '/cookies')}
+              className="hover:text-teal-300 transition-colors"
             >
               Cookies &amp; Tracking
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/grievance')}
-              className="hover:text-teal-300 transition-colors cursor-pointer"
+            </a>
+            <a
+              href="/grievance"
+              onClick={(e) => handleLinkClick(e, '/grievance')}
+              className="hover:text-teal-300 transition-colors"
             >
               Grievance &amp; Contact
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/report-job')}
-              className="hover:text-rose-300 transition-colors cursor-pointer"
+            </a>
+            <a
+              href="/report-job"
+              onClick={(e) => handleLinkClick(e, '/report-job')}
+              className="hover:text-rose-300 transition-colors"
             >
               Report a Listing
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/content-removal')}
-              className="hover:text-teal-300 transition-colors cursor-pointer"
+            </a>
+            <a
+              href="/content-removal"
+              onClick={(e) => handleLinkClick(e, '/content-removal')}
+              className="hover:text-teal-300 transition-colors"
             >
               Content Removal &amp; Correction
-            </button>
-          </div>
+            </a>
+          </nav>
         </div>
 
         {/* Bottom Bar */}
@@ -316,20 +349,20 @@ export const Footer: React.FC = () => {
             <span>&copy; {new Date().getFullYear()} BIO-INEXA. Informational Discovery Platform.</span>
           </div>
           <div className="flex items-center gap-6">
-            <button
-              type="button"
-              onClick={() => navigate('/privacy')}
-              className="hover:text-slate-300 transition-colors cursor-pointer"
+            <a
+              href="/privacy"
+              onClick={(e) => handleLinkClick(e, '/privacy')}
+              className="hover:text-slate-300 transition-colors"
             >
               Privacy Policy
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/terms')}
-              className="hover:text-slate-300 transition-colors cursor-pointer"
+            </a>
+            <a
+              href="/terms"
+              onClick={(e) => handleLinkClick(e, '/terms')}
+              className="hover:text-slate-300 transition-colors"
             >
               Terms of Service
-            </button>
+            </a>
             <button
               type="button"
               onClick={() => {
@@ -341,13 +374,13 @@ export const Footer: React.FC = () => {
             >
               <span>Welcome Screen</span>
             </button>
-            <button
-              type="button"
-              onClick={() => navigate('/admin')}
-              className="hover:text-slate-300 transition-colors text-slate-600 cursor-pointer"
+            <a
+              href="/admin"
+              onClick={(e) => handleLinkClick(e, '/admin')}
+              className="hover:text-slate-300 transition-colors text-slate-600"
             >
               Staff Portal
-            </button>
+            </a>
           </div>
         </div>
       </div>

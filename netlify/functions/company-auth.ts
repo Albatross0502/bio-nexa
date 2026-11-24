@@ -28,6 +28,7 @@
 
 import crypto from 'node:crypto';
 import { getRuntimeEnvironmentConfig, resolveCorsOrigin } from '../../src/config/environment';
+import { getEmailProviderConfig } from '../../src/services/notifications/emailNotificationService';
 import {
   COMPANY_RESET_TOKEN_TTL_MS,
   COMPANY_SESSION_COOKIE,
@@ -50,6 +51,10 @@ import {
   validateEmployerVerificationSubmission,
   verifyCompanyPassword,
 } from '../../src/services/company/companyAuthService';
+import {
+  buildCompanySubmissionHistory,
+  computeCompanyOpportunityCounts,
+} from '../../src/services/dashboard/dashboardHelpers';
 import {
   errorResponse,
   extractSubPath,
@@ -1307,6 +1312,272 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
     if (denied) return denied;
     const logs = await repo.getCompanyAuditLogs(company.id, 100);
     return jsonResponse(event, 200, { success: true, logs }, ['GET']);
+  }
+
+  // =========================================================================
+  // PHASE 16: REAL COMPANY DASHBOARD ENDPOINTS
+  // =========================================================================
+
+  // GET /api/company/dashboard
+  if (subPath === 'dashboard') {
+    if (method !== 'GET') return methodNotAllowedResponse(event, ['GET']);
+    const denied = checkPerm('company:jobs:read');
+    if (denied) return denied;
+    const [jobRows, portalAppsRaw, auditLogs, notifications] = await Promise.all([
+      repo.getJobsByCompanyAccountId(company.id),
+      repo.getCompanyPortalApplications(company.id, company.organizationName),
+      repo.getCompanyAuditLogs(company.id, 100),
+      repo.getUserNotifications('company', company.id, 50),
+    ]);
+    const jobs = jobRows.map(formatCompanyJob);
+    const counts = computeCompanyOpportunityCounts(jobs);
+    const summary = {
+      total: counts.totalSubmitted,
+      published: counts.published,
+      pendingReview: counts.pendingReview,
+      rejected: counts.rejected,
+      expired: counts.expired,
+      closed: counts.closed,
+    };
+    const portalApplications = portalAppsRaw.map((app: any) => ({
+      ...app,
+      channel: 'bionexa_portal' as const,
+    }));
+    const submissionHistory = buildCompanySubmissionHistory(jobs, auditLogs);
+    const unreadNotificationsCount = notifications.filter((n) => !n.isRead).length;
+
+    return jsonResponse(
+      event,
+      200,
+      {
+        success: true,
+        company: toSafeCompanyProfile(company),
+        jobs,
+        summary,
+        portalApplications,
+        submissionHistory,
+        notifications,
+        unreadNotificationsCount,
+      },
+      ['GET']
+    );
+  }
+
+  // GET /api/company/applications
+  if (subPath === 'applications') {
+    if (method !== 'GET') return methodNotAllowedResponse(event, ['GET']);
+    const denied = checkPerm('company:jobs:read');
+    if (denied) return denied;
+    const portalApplications = (
+      await repo.getCompanyPortalApplications(company.id, company.organizationName)
+    ).map((app: any) => ({ ...app, channel: 'bionexa_portal' as const }));
+    return jsonResponse(
+      event,
+      200,
+      {
+        success: true,
+        applications: portalApplications,
+        count: portalApplications.length,
+        note: 'Only applications submitted directly through the BIO-INEXA portal are listed here. Applications submitted on external company career websites are completed outside BIO-INEXA.',
+      },
+      ['GET']
+    );
+  }
+
+  // PATCH /api/company/applications/:id/status
+  if (subPath.startsWith('applications/') && subPath.endsWith('/status')) {
+    if (method !== 'PATCH') return methodNotAllowedResponse(event, ['PATCH']);
+    const denied = checkPerm('company:jobs:edit');
+    if (denied) return denied;
+    const appId = decodeURIComponent(subPath.slice('applications/'.length, -'/status'.length)).trim();
+    const parsed = parseJsonBody(event);
+    if (!parsed.ok) {
+      return errorResponse(event, 400, 'Bad Request', parsed.message, {
+        code: 'INVALID_JSON',
+        allowedMethods: ['PATCH'],
+      });
+    }
+    const status = sanitizeString(parsed.data?.status);
+    const allowed = ['Under Review', 'Shortlisted', 'Interview Scheduled', 'Rejected'];
+    if (!allowed.includes(status)) {
+      return errorResponse(event, 400, 'Validation Error', 'Invalid application status value.', {
+        code: 'INVALID_STATUS',
+        allowedMethods: ['PATCH'],
+      });
+    }
+    const existing = await repo.getJobApplicationById(appId);
+    if (!existing) {
+      return errorResponse(event, 404, 'Not Found', 'Application not found.', {
+        code: 'APPLICATION_NOT_FOUND',
+        allowedMethods: ['PATCH'],
+      });
+    }
+    const ownJobs = await repo.getJobsByCompanyAccountId(company.id);
+    const ownJobIds = new Set(ownJobs.map((j: any) => j.id));
+    const ownsApp =
+      (existing.jobId && ownJobIds.has(existing.jobId)) ||
+      existing.company.trim().toLowerCase() === company.organizationName.trim().toLowerCase();
+    if (!ownsApp) {
+      return errorResponse(event, 403, 'Forbidden', 'This application does not belong to your organization.', {
+        code: 'APPLICATION_NOT_OWNED',
+        allowedMethods: ['PATCH'],
+      });
+    }
+    const updated = await repo.updateJobApplicationStatus(existing.id, status);
+    if (!updated) {
+      return errorResponse(event, 404, 'Not Found', 'Application not found.', {
+        code: 'APPLICATION_NOT_FOUND',
+        allowedMethods: ['PATCH'],
+      });
+    }
+    await repo
+      .createCompanyAuditLog({
+        companyId: company.id,
+        actorType: 'company',
+        actorId: company.id,
+        actorEmail: company.email,
+        action: 'APPLICATION_STATUS_UPDATED',
+        targetType: 'application',
+        targetId: updated.id,
+        status: 'success',
+        ipMasked: maskedIp,
+        details: `Updated application for '${updated.jobTitle}' (${updated.applicantName}) to '${updated.status}'.`,
+      })
+      .catch(() => {});
+
+    const matchedStudent = await repo.getStudentByEmail(updated.applicantEmail).catch(() => null);
+    if (matchedStudent) {
+      await repo
+        .createUserNotification({
+          userRole: 'student',
+          userId: matchedStudent.id,
+          category: 'application',
+          title: `Application Status Updated: ${updated.jobTitle}`,
+          message: `${company.organizationName} updated your BIO-INEXA portal application status to "${updated.status}".`,
+          link: '/dashboard-student?tab=applications',
+        })
+        .catch(() => {});
+    }
+    return jsonResponse(
+      event,
+      200,
+      { success: true, application: { ...updated, channel: 'bionexa_portal' } },
+      ['PATCH']
+    );
+  }
+
+  // GET /api/company/notifications
+  if (subPath === 'notifications') {
+    if (method !== 'GET') return methodNotAllowedResponse(event, ['GET']);
+    const denied = checkPerm('company:profile:read');
+    if (denied) return denied;
+    const notifications = await repo.getUserNotifications('company', company.id, 50);
+    return jsonResponse(
+      event,
+      200,
+      { success: true, notifications, unreadCount: notifications.filter((n) => !n.isRead).length },
+      ['GET']
+    );
+  }
+
+  // POST /api/company/notifications/read-all
+  if (subPath === 'notifications/read-all') {
+    if (method !== 'POST') return methodNotAllowedResponse(event, ['POST']);
+    const denied = checkPerm('company:profile:write');
+    if (denied) return denied;
+    const markedRead = await repo.markAllUserNotificationsRead('company', company.id);
+    return jsonResponse(event, 200, { success: true, markedRead }, ['POST']);
+  }
+
+  // PATCH /api/company/notifications/:id/read
+  if (subPath.startsWith('notifications/') && subPath.endsWith('/read')) {
+    if (method !== 'PATCH') return methodNotAllowedResponse(event, ['PATCH']);
+    const denied = checkPerm('company:profile:write');
+    if (denied) return denied;
+    const ntfId = decodeURIComponent(subPath.slice('notifications/'.length, -'/read'.length)).trim();
+    const updated = await repo.markUserNotificationRead('company', company.id, ntfId);
+    return jsonResponse(event, 200, { success: true, updated }, ['PATCH']);
+  }
+
+  // GET / PATCH /api/company/notification-preferences
+  if (subPath === 'notification-preferences') {
+    if (method === 'GET') {
+      const denied = checkPerm('company:profile:read');
+      if (denied) return denied;
+      const prefs = await repo.getEmailPreferences(company.email);
+      const emailHistory = await repo.getEmailNotificationLogs({
+        recipientEmail: company.email,
+        limit: 40,
+      });
+      return jsonResponse(
+        event,
+        200,
+        {
+          success: true,
+          preferences: prefs || {
+            email: company.email.toLowerCase(),
+            userRole: 'company',
+            userId: company.id,
+            optionalOpportunityAlerts: true,
+            optionalWorkshopUpdates: true,
+            optionalCourseUpdates: true,
+            optionalNewsletter: true,
+            unsubscribedAllOptional: false,
+            updatedAt: new Date().toISOString(),
+          },
+          emailHistory,
+          providerConfigured: getEmailProviderConfig().configured,
+        },
+        ['GET', 'PATCH']
+      );
+    }
+    if (method === 'PATCH') {
+      const denied = checkPerm('company:profile:write');
+      if (denied) return denied;
+      const parsedBody = parseJsonBody(event);
+      if (!parsedBody.ok) {
+        return errorResponse(event, 400, 'Invalid JSON', parsedBody.message, {
+          code: 'INVALID_JSON',
+          allowedMethods: ['GET', 'PATCH'],
+        });
+      }
+      const body = parsedBody.data;
+      const unsubAll =
+        typeof body.unsubscribedAllOptional === 'boolean'
+          ? body.unsubscribedAllOptional
+          : undefined;
+      const updated = await repo.upsertEmailPreferences(company.email, {
+        userRole: 'company',
+        userId: company.id,
+        optionalOpportunityAlerts:
+          unsubAll === true
+            ? false
+            : typeof body.optionalOpportunityAlerts === 'boolean'
+            ? body.optionalOpportunityAlerts
+            : undefined,
+        optionalWorkshopUpdates:
+          unsubAll === true
+            ? false
+            : typeof body.optionalWorkshopUpdates === 'boolean'
+            ? body.optionalWorkshopUpdates
+            : undefined,
+        optionalCourseUpdates:
+          unsubAll === true
+            ? false
+            : typeof body.optionalCourseUpdates === 'boolean'
+            ? body.optionalCourseUpdates
+            : undefined,
+        optionalNewsletter:
+          unsubAll === true
+            ? false
+            : typeof body.optionalNewsletter === 'boolean'
+            ? body.optionalNewsletter
+            : undefined,
+        unsubscribedAllOptional: unsubAll,
+      });
+      return jsonResponse(event, 200, { success: true, preferences: updated }, ['GET', 'PATCH']);
+    }
+    return methodNotAllowedResponse(event, ['GET', 'PATCH']);
   }
 
   return errorResponse(event, 404, 'Not Found', 'Company portal endpoint not found.', {

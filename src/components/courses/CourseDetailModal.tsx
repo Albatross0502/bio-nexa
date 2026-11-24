@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Award,
   BookOpen,
@@ -24,6 +24,7 @@ import {
   normalizeCourseProviderType,
   validateCourseRegistrationUrl
 } from '../../services/courses/courseHelpers';
+import { optimizeRemoteImageUrl } from '../../services/seo/seoManager';
 
 interface CourseDetailModalProps {
   course: UnifiedCourse | null;
@@ -32,6 +33,15 @@ interface CourseDetailModalProps {
 
 export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({ course, onClose }) => {
   const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    if (!course) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [course, onClose]);
 
   if (!course) return null;
 
@@ -67,9 +77,10 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({ course, on
         {/* Course Banner Image */}
         <div className="relative h-36 sm:h-44 w-full bg-slate-100 dark:bg-slate-800 shrink-0">
           <img
-            src={displayImage}
-            alt={title}
+            src={optimizeRemoteImageUrl(displayImage, 900)}
+            alt={`${title} — ${category} course banner by ${providerName}`}
             onError={() => setImgError(true)}
+            decoding="async"
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/30 to-transparent" />

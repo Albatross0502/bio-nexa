@@ -129,7 +129,7 @@ const INITIAL_SUBMISSION_FORM: SubmissionFormState = {
 };
 
 export const InternshipsPage: React.FC = () => {
-  const { isItemSaved, toggleSaveItem, addToast } = useApp();
+  const { isItemSaved, toggleSaveItem, recordExternalApplicationRedirect, addToast } = useApp();
 
   const [records, setRecords] = useState<Internship[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -715,7 +715,18 @@ export const InternshipsPage: React.FC = () => {
                   <button
                     type="button"
                     aria-label={`Save ${selectedIntern.title}`}
-                    onClick={() => toggleSaveItem(selectedIntern.id, selectedIntern.title)}
+                    onClick={() =>
+                      toggleSaveItem(selectedIntern.id, selectedIntern.title, {
+                        itemType: 'internship',
+                        organization: selectedIntern.organization,
+                        location: selectedIntern.location,
+                        url: `/internships?id=${selectedIntern.id}`,
+                        metadata: {
+                          duration: selectedIntern.duration || '',
+                          stipend: selectedIntern.stipend || '',
+                        },
+                      })
+                    }
                     className={`p-2 rounded-lg border transition-colors cursor-pointer ${
                       isItemSaved(selectedIntern.id)
                         ? 'bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-950/50 dark:border-amber-800'
@@ -767,6 +778,15 @@ export const InternshipsPage: React.FC = () => {
                     href={selectedUrlCheck.normalizedUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() =>
+                      recordExternalApplicationRedirect({
+                        opportunityId: selectedIntern.id,
+                        opportunityType: 'internship',
+                        title: selectedIntern.title,
+                        organization: selectedIntern.organization,
+                        externalUrl: selectedUrlCheck.normalizedUrl,
+                      })
+                    }
                     className="px-5 py-2.5 bg-gradient-to-r from-teal-600 to-sky-600 hover:from-teal-500 hover:to-sky-500 text-white text-xs font-bold rounded-xl transition-all inline-flex items-center justify-center gap-1.5 shadow-xs shrink-0"
                   >
                     <span>Apply on Official Fellowship Portal</span>

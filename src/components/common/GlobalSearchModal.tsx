@@ -15,14 +15,11 @@ export const GlobalSearchModal: React.FC = () => {
   const [liveWorkshops, setLiveWorkshops] = useState<UnifiedWorkshop[]>([]);
   const [liveCourses, setLiveCourses] = useState<UnifiedCourse[]>([]);
   const [liveCoursesLoaded, setLiveCoursesLoaded] = useState(false);
+  const hasFetchedCatalogRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        setIsSearchOpen(!isSearchOpen);
-      }
       if (e.key === 'Escape' && isSearchOpen) {
         setIsSearchOpen(false);
       }
@@ -34,24 +31,21 @@ export const GlobalSearchModal: React.FC = () => {
   useEffect(() => {
     if (isSearchOpen) {
       setTimeout(() => inputRef.current?.focus(), 50);
-      fetch('/api/workshops')
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          if (d && Array.isArray(d.workshops)) {
-            setLiveWorkshops(d.workshops.map(mapApiWorkshopToUnified));
+      if (!hasFetchedCatalogRef.current) {
+        hasFetchedCatalogRef.current = true;
+        Promise.allSettled([
+          fetch('/api/workshops').then((r) => (r.ok ? r.json() : null)),
+          fetch('/api/courses').then((r) => (r.ok ? r.json() : null))
+        ]).then(([wsRes, coursesRes]) => {
+          if (wsRes.status === 'fulfilled' && wsRes.value && Array.isArray(wsRes.value.workshops)) {
+            setLiveWorkshops(wsRes.value.workshops.map(mapApiWorkshopToUnified));
           }
-        })
-        .catch(() => {});
-
-      fetch('/api/courses')
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          if (d && Array.isArray(d.courses)) {
-            setLiveCourses(d.courses.map(mapApiCourseToUnified));
+          if (coursesRes.status === 'fulfilled' && coursesRes.value && Array.isArray(coursesRes.value.courses)) {
+            setLiveCourses(coursesRes.value.courses.map(mapApiCourseToUnified));
             setLiveCoursesLoaded(true);
           }
-        })
-        .catch(() => {});
+        });
+      }
     } else {
       setQuery('');
     }
@@ -139,14 +133,24 @@ export const GlobalSearchModal: React.FC = () => {
   const showAll = filterType === 'all';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 px-4 bg-slate-900/60 backdrop-blur-xs">
-      <div className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[80vh]">
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center pt-16 px-4 bg-slate-900/60 backdrop-blur-xs"
+      onClick={() => setIsSearchOpen(false)}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Global search across BIO-INEXA"
+        className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[80vh]"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Search header */}
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-slate-200 dark:border-slate-800">
-          <Search className="w-5 h-5 text-slate-400 shrink-0" />
+          <Search className="w-5 h-5 text-slate-400 shrink-0" aria-hidden="true" />
           <input
             ref={inputRef}
             type="text"
+            aria-label="Search jobs, internships, courses, exams, scholarships, and research"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search jobs, internships, courses, exams, scholarships, CRISPR research..."
@@ -154,10 +158,12 @@ export const GlobalSearchModal: React.FC = () => {
           />
           {query && (
             <button
+              type="button"
               onClick={() => setQuery('')}
+              aria-label="Clear search query"
               className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           )}
           <kbd className="hidden sm:inline-block text-[10px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-500 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700">

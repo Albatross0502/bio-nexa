@@ -36,7 +36,8 @@ import {
   Inbox,
   MessageSquare,
   History,
-  Building2
+  Building2,
+  Bell
 } from 'lucide-react';
 import {
   adminApi,
@@ -60,6 +61,7 @@ import { DATA_SOURCES } from '../../services/opportunities/sourcesRegistry';
 import { AutomatedJobsPanel } from './AutomatedJobsPanel';
 import { GoogleSheetsSyncPanel } from './GoogleSheetsSyncPanel';
 import { AdminCompaniesPanel } from './AdminCompaniesPanel';
+import { AdminNotificationsPanel } from './AdminNotificationsPanel';
 import { validateApplicationUrl } from '../../services/jobs/jobVerification';
 import {
   DEFAULT_WORKSHOP_IMAGE,
@@ -114,6 +116,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
     | 'backups'
     | 'automation'
     | 'employers'
+    | 'notifications'
     | 'audit'
   >('jobs');
   const [jobFilterTab, setJobFilterTab] = useState<'all' | 'pending' | 'verified' | 'unverified' | 'broken' | 'expired'>('all');
@@ -1459,6 +1462,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
             ['backups', `Backups (${backups.length})`, HardDrive],
             ['automation', `Feeds (${pendingApprovalsCount} pending)`, Sparkles],
             ['employers', 'Employers', Building2],
+            ['notifications', 'Notifications & Email', Bell],
             ['audit', 'Logs & Export', History]
           ].map(([tabKey, label, Icon]: any) => (
             <button
@@ -2174,7 +2178,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
                       <div className="h-32 w-full bg-slate-100 dark:bg-slate-800 relative overflow-hidden">
                         <img
                           src={w.imageUrl || DEFAULT_WORKSHOP_IMAGE}
-                          alt={w.title}
+                          alt={`${w.title} — biotechnology workshop thumbnail`}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
@@ -2657,7 +2663,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
                           <div className="h-32 w-full bg-slate-100 dark:bg-slate-800 relative overflow-hidden">
                             <img
                               src={c.imageUrl || getDefaultCourseImageForCategory(c.category)}
-                              alt={c.title}
+                              alt={`${c.title} — biotechnology course cover`}
+                              loading="lazy"
+                              decoding="async"
                               className="w-full h-full object-cover"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent" />
@@ -3606,6 +3614,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
           {activeTab === 'employers' && <AdminCompaniesPanel />}
 
           {/* ========================================================= */}
+          {/* PANEL J3: NOTIFICATIONS & TRANSACTIONAL EMAIL CENTER      */}
+          {/* ========================================================= */}
+          {activeTab === 'notifications' && <AdminNotificationsPanel />}
+
+          {/* ========================================================= */}
           {/* PANEL K: ADMINISTRATOR ACTIVITY LOGS & AUTHORIZED EXPORT  */}
           {/* ========================================================= */}
           {activeTab === 'audit' && (
@@ -4475,7 +4488,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
                 {/* Preview Thumbnail */}
                 {workshopImagePreview && (
                   <div className="relative h-24 w-full rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-900">
-                    <img src={workshopImagePreview} alt="Preview" className="w-full h-full object-cover" />
+                    <img
+                      src={workshopImagePreview}
+                      alt="Uploaded workshop cover image preview"
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover"
+                    />
                     <span className="absolute bottom-1 right-2 text-[9px] bg-slate-950/80 px-2 py-0.5 rounded text-white font-mono">
                       Image Preview
                     </span>
@@ -4871,7 +4890,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
 
                 {courseImagePreview && (
                   <div className="relative h-24 w-full rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-900">
-                    <img src={courseImagePreview} alt="Course Preview" className="w-full h-full object-cover" />
+                    <img
+                      src={courseImagePreview}
+                      alt="Uploaded course cover image preview"
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover"
+                    />
                     <span className="absolute bottom-1 right-2 text-[9px] bg-slate-950/80 px-2 py-0.5 rounded text-white font-mono">
                       Image Preview
                     </span>

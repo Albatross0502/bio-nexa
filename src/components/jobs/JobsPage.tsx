@@ -35,7 +35,7 @@ import {
 import { GoogleJobsSearchSection } from './GoogleJobsSearchSection';
 
 export const JobsPage: React.FC = () => {
-  const { jobs, isItemSaved, toggleSaveItem, applyToJob, addReport, addToast, currentUser, navigate } = useApp();
+  const { jobs, isItemSaved, toggleSaveItem, recordExternalApplicationRedirect, applyToJob, addReport, addToast, currentUser, navigate } = useApp();
 
   // Combine state jobs and verified opportunities
   const allJobs = useMemo(() => getAllUnifiedJobs(jobs), [jobs]);
@@ -125,6 +125,13 @@ export const JobsPage: React.FC = () => {
 
   const handleConfirmRedirect = () => {
     if (targetRedirectJob?.applicationUrl) {
+      recordExternalApplicationRedirect({
+        opportunityId: targetRedirectJob.id,
+        opportunityType: 'job',
+        title: targetRedirectJob.title,
+        organization: targetRedirectJob.company,
+        externalUrl: targetRedirectJob.applicationUrl,
+      });
       window.open(targetRedirectJob.applicationUrl, '_blank', 'noopener,noreferrer');
       setIsRedirectModalOpen(false);
     }

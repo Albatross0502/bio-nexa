@@ -10,15 +10,15 @@ export const BIO_NEXA_TRACKING_URL =
 let bioNexaEntrySent = false;
 
 /**
- * Sends anonymous session entry ping if user consent permits non-essential telemetry.
+ * Sends anonymous session entry ping ONLY when explicit DPDP user consent permits non-essential telemetry.
  * Duplicate protection ensures each session triggers at most one entry.
  */
-export function sendBioNexaVisitorEntry(): boolean {
+export function sendBioNexaVisitorEntry(storage?: Pick<Storage, 'getItem'> | null): boolean {
   if (bioNexaEntrySent) {
     return false;
   }
 
-  if (!canSendNonEssentialTelemetry()) {
+  if (!canSendNonEssentialTelemetry(storage)) {
     return false;
   }
 

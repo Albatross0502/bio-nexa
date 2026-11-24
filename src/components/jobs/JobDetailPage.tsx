@@ -14,6 +14,12 @@ import { Job } from '../../types';
 import { bionexaApi } from '../../services/api/bionexaApiClient';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import {
+  applyDocumentSeo,
+  buildJobDetailSeoMetadata,
+  buildJobPostingJsonLd,
+  upsertJsonLdScript
+} from '../../services/seo/seoManager';
+import {
   Building2,
   MapPin,
   Briefcase,
@@ -48,7 +54,7 @@ interface JobDetailPageProps {
 }
 
 export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
-  const { jobs, isItemSaved, toggleSaveItem, applyToJob, addReport, addToast, currentUser, navigate } = useApp();
+  const { jobs, isItemSaved, toggleSaveItem, recordExternalApplicationRedirect, applyToJob, addReport, addToast, currentUser, navigate } = useApp();
 
   // Resolve job from state and seed sources
   const inMemoryJob = useMemo<UnifiedJob | null>(() => {
@@ -66,6 +72,55 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
 
   const officialPortal = useMemo(() => {
     return job ? getOfficialEmployerPortal(job) : null;
+  }, [job]);
+
+  // Synchronize job-specific SEO metadata & emit Schema.org JobPosting JSON-LD ONLY for verified, active, genuine vacancies
+  useEffect(() => {
+    if (!job) {
+      upsertJsonLdScript('job-posting', null);
+      return;
+    }
+
+    const seoMeta = buildJobDetailSeoMetadata({
+      id: job.id,
+      title: job.title,
+      employer: job.employer || job.company,
+      location: job.location,
+      description: job.description,
+      verificationStatus: job.verificationStatus,
+      isExpired: job.isExpired
+    });
+    applyDocumentSeo(seoMeta);
+
+    const jobPostingLd = buildJobPostingJsonLd(
+      {
+        id: job.id,
+        title: job.title,
+        employer: job.employer || job.company,
+        location: job.location,
+        type: job.type,
+        description: job.description,
+        responsibilities: job.responsibilities,
+        requirements: job.requirements,
+        qualification: job.qualification,
+        postedDate: job.postedDate,
+        publicationDate: job.publicationDate,
+        deadline: job.deadline,
+        expiryDate: job.expiryDate,
+        verificationStatus: job.verificationStatus,
+        isVerified: job.isVerified,
+        isExpired: job.isExpired,
+        applicationUrl: job.applicationUrl,
+        originalJobUrl: job.originalJobUrl,
+        source: { name: job.sourceName, url: job.sourceUrl }
+      },
+      seoMeta.canonicalUrl
+    );
+    upsertJsonLdScript('job-posting', jobPostingLd);
+
+    return () => {
+      upsertJsonLdScript('job-posting', null);
+    };
   }, [job]);
 
   // Persistent verification audit history from backend
@@ -213,6 +268,13 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
 
   const handleProceedToExternal = () => {
     if (!job.applicationUrl) return;
+    recordExternalApplicationRedirect({
+      opportunityId: job.id,
+      opportunityType: 'job',
+      title: job.title,
+      organization: job.company,
+      externalUrl: job.applicationUrl,
+    });
     setIsRedirectModalOpen(false);
     // Proceed to authentic external employer portal in fresh secure tab
     window.open(job.applicationUrl, '_blank', 'noopener,noreferrer');

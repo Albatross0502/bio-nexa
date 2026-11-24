@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Building,
   ExternalLink,
@@ -19,6 +19,7 @@ import {
   normalizeWorkshopStatus,
   validateWorkshopRegistrationUrl
 } from '../../services/workshops/workshopHelpers';
+import { optimizeRemoteImageUrl } from '../../services/seo/seoManager';
 
 interface WorkshopDetailModalProps {
   workshop: UnifiedWorkshop | null;
@@ -27,6 +28,15 @@ interface WorkshopDetailModalProps {
 
 export const WorkshopDetailModal: React.FC<WorkshopDetailModalProps> = ({ workshop, onClose }) => {
   const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    if (!workshop) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [workshop, onClose]);
 
   if (!workshop) return null;
 
@@ -61,9 +71,10 @@ export const WorkshopDetailModal: React.FC<WorkshopDetailModalProps> = ({ worksh
         {/* Banner Image */}
         <div className="relative h-44 sm:h-52 w-full bg-slate-100 dark:bg-slate-800 shrink-0">
           <img
-            src={displayImage}
-            alt={title}
+            src={optimizeRemoteImageUrl(displayImage, 900)}
+            alt={`${title} — ${format} biotechnology workshop banner${organizer ? ` by ${organizer}` : ''}`}
             onError={() => setImgError(true)}
+            decoding="async"
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/30 to-transparent" />
