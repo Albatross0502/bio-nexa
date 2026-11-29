@@ -85,6 +85,7 @@ test('Category, pricing, provider provenance, approval, status, delivery mode, a
   assert.equal(classifyCoursePricing('Free', 'paid'), 'paid');
   assert.equal(classifyCoursePricing(''), 'unspecified');
   assert.equal(classifyCoursePricing('Not Specified'), 'unspecified');
+  assert.equal(classifyCoursePricing('Check institutional course schedule'), 'unspecified');
   assert.equal(classifyCoursePricing('Contact provider for details'), 'unspecified');
   assert.equal(classifyCoursePricing(undefined, undefined), 'unspecified');
 

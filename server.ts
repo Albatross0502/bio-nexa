@@ -59,6 +59,7 @@ import {
   normalizeComplianceRequestType,
   validateComplianceRequest
 } from './src/services/legal/legalCompliance.js';
+import { deriveOpportunitySector } from './src/services/opportunities/opportunityDisplayHelpers.js';
 import {
   buildSitemapXml,
   isJobEligibleForStructuredData
@@ -210,8 +211,15 @@ app.use('/api', (req: Request, res: Response, next: NextFunction) => {
   const startedAt = Date.now();
   res.on('finish', () => {
     const elapsedMs = Date.now() - startedAt;
-    // Never log Authorization headers, cookies, credentials, or PII query payloads
-    console.info(`[API] ${req.method} ${req.path} -> ${res.statusCode} (${elapsedMs}ms)`);
+    // Log errors, slow requests, mutating requests, or when DEBUG_API_LOGS=true (never log credentials/PII)
+    const shouldLog =
+      process.env.DEBUG_API_LOGS === 'true' ||
+      res.statusCode >= 400 ||
+      req.method !== 'GET' ||
+      elapsedMs >= 500;
+    if (shouldLog) {
+      console.info(`[API] ${req.method} ${req.path} -> ${res.statusCode} (${elapsedMs}ms)`);
+    }
   });
 
   if (req.method === 'OPTIONS') {
@@ -1117,6 +1125,7 @@ app.get('/api/opportunities', (req: Request, res: Response) => {
         title: j.title,
         organization: j.employer,
         type: 'biotech_job',
+        sector: j.sector || deriveOpportunitySector({ sector: j.sector, organization: j.employer, sourceName: j.source }),
         subCategory: j.sector || 'Biotechnology Jobs',
         branches: branches.length > 0 ? branches : ['biotech'],
         qualifications: j.qualification ? [j.qualification] : [],
@@ -1168,6 +1177,7 @@ app.get('/api/opportunities', (req: Request, res: Response) => {
         title: w.name,
         organization: hostName,
         type: 'workshop',
+        sector: deriveOpportunitySector({ subCategory: w.category, organization: hostName }),
         subCategory: w.category || 'Biotechnology Workshops',
         branches: branches.length > 0 ? branches : ['biotech'],
         qualifications: ['Life Sciences Students & Researchers'],
@@ -1218,6 +1228,7 @@ app.get('/api/opportunities', (req: Request, res: Response) => {
         title: c.name,
         organization: c.provider || '',
         type: 'course',
+        sector: deriveOpportunitySector({ subCategory: c.category, organization: c.provider }),
         subCategory: c.category || 'Biotechnology',
         category: c.category,
         branches: branches.length > 0 ? branches : ['biotech'],
@@ -1275,6 +1286,7 @@ app.get('/api/opportunities', (req: Request, res: Response) => {
         title: intern.title,
         organization: intern.organization,
         type: 'internship',
+        sector: deriveOpportunitySector({ subCategory: intern.category, organization: intern.organization, sourceName: intern.sourceName }),
         subCategory: intern.category || 'Biotech Internships',
         branches: branches.length > 0 ? branches : ['biotechnology'],
         qualifications: [intern.eligibility || 'Life Sciences Students'],
@@ -7008,9 +7020,87 @@ async function startServer() {
 
   if (!isProd && process.env.DISABLE_VITE_MIDDLEWARE !== 'true') {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: false,
+        ws: false,
+        watch: process.env.DISABLE_HMR === 'true' ? null : undefined,
+      },
       appType: 'spa'
     });
+
+    // When HMR/WebSocket is disabled in preview middleware mode, serve a clean no-WebSocket
+    // @vite/client module exposing the exact CSS/HMR exports without opening a failing WebSocket.
+    app.get('/@vite/client', (_req: Request, res: Response) => {
+      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.send(`
+const sheetsMap = new Map();
+const linkSheetsMap = new Map();
+if (typeof document !== 'undefined') {
+  document.querySelectorAll('style[data-vite-dev-id]').forEach((el) => {
+    sheetsMap.set(el.getAttribute('data-vite-dev-id'), el);
+  });
+  document.querySelectorAll('link[rel="stylesheet"][data-vite-dev-id]').forEach((el) => {
+    linkSheetsMap.set(el.getAttribute('data-vite-dev-id'), el);
+  });
+}
+let lastInsertedStyle;
+export function updateStyle(id, content) {
+  if (linkSheetsMap.has(id)) return;
+  let style = sheetsMap.get(id);
+  if (!style) {
+    style = document.createElement('style');
+    style.setAttribute('type', 'text/css');
+    style.setAttribute('data-vite-dev-id', id);
+    style.textContent = content;
+    if (!lastInsertedStyle) {
+      document.head.appendChild(style);
+      setTimeout(() => { lastInsertedStyle = undefined; }, 0);
+    } else {
+      lastInsertedStyle.insertAdjacentElement('afterend', style);
+    }
+    lastInsertedStyle = style;
+  } else if (style.textContent !== content) {
+    style.textContent = content;
+  }
+  sheetsMap.set(id, style);
+}
+export function removeStyle(id) {
+  if (linkSheetsMap.has(id)) {
+    document.querySelectorAll('link[rel="stylesheet"][data-vite-dev-id="' + CSS.escape(id) + '"]').forEach((el) => el.remove());
+    linkSheetsMap.delete(id);
+  }
+  const style = sheetsMap.get(id);
+  if (style) {
+    document.head.removeChild(style);
+    sheetsMap.delete(id);
+  }
+}
+export function createHotContext() {
+  return {
+    data: {},
+    accept() {},
+    acceptExports() {},
+    dispose() {},
+    prune() {},
+    decline() {},
+    invalidate() {},
+    on() {},
+    off() {},
+    send() {},
+  };
+}
+export function injectQuery(url, queryToInject) {
+  if (url[0] !== '.' && url[0] !== '/') return url;
+  const pathname = url.replace(/[?#].*$/, '');
+  const { search, hash } = new URL(url, 'http://vite.dev');
+  return pathname + '?' + queryToInject + (search ? '&' + search.slice(1) : '') + (hash || '');
+}
+export class ErrorOverlay {}
+`);
+    });
+
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(process.cwd(), 'dist');

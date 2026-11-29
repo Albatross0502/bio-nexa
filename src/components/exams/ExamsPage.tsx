@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 export const ExamsPage: React.FC = () => {
-  const { addToast } = useApp();
+  const { addToast, currentPath } = useApp();
   const [selectedExam, setSelectedExam] = useState<Exam>(SEED_EXAMS[0]);
 
   // Mock Test State
@@ -34,12 +34,13 @@ export const ExamsPage: React.FC = () => {
     const mockParam = params.get('mock');
     if (slugParam) {
       const match = SEED_EXAMS.find((e) => e.slug === slugParam);
-      if (match) setSelectedExam(match);
+      if (match) {
+        setSelectedExam(match);
+        setMockFinished(false);
+      }
     }
-    if (mockParam === 'true') {
-      setIsMockActive(true);
-    }
-  }, []);
+    setIsMockActive(mockParam === 'true');
+  }, [currentPath]);
 
   // Timer countdown
   useEffect(() => {

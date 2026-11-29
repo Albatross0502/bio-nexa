@@ -35,6 +35,7 @@ class OpportunityStore {
   private listeners: ((opps: Opportunity[]) => void)[] = [];
   public isSyncing: boolean = false;
   private autoSyncIntervalId: any = null;
+  private pendingBackendRefresh: Promise<Opportunity[]> | null = null;
 
   constructor() {
     this.init();
@@ -93,25 +94,41 @@ class OpportunityStore {
     status?: string;
     search?: string;
   }): Promise<Opportunity[]> {
-    const { bionexaApi } = await import('../api/bionexaApiClient');
-    const res = await bionexaApi.getOpportunities({
-      ...(params || {}),
-      limit: 100
-    });
-
-    if (Array.isArray(res.opportunities)) {
-      // Preserve any locally created unapproved drafts so pending items stay inspectable in store if created via sync helper
-      const unapprovedDrafts = this.opportunities.filter((o) => !o.isApproved && o.isDirectSubmission);
-      const serverIds = new Set(res.opportunities.map((o) => o.id));
-      const merged = [
-        ...res.opportunities,
-        ...unapprovedDrafts.filter((d) => !serverIds.has(d.id))
-      ];
-      this.opportunities = refreshOpportunityStatuses(merged);
-      this.save();
+    const hasCustomParams = Boolean(params && Object.values(params).some(Boolean));
+    if (!hasCustomParams && this.pendingBackendRefresh) {
+      return this.pendingBackendRefresh;
     }
 
-    return this.opportunities;
+    const task = (async () => {
+      const { bionexaApi } = await import('../api/bionexaApiClient');
+      const res = await bionexaApi.getOpportunities({
+        ...(params || {}),
+        limit: 100
+      });
+
+      if (Array.isArray(res.opportunities)) {
+        // Preserve any locally created unapproved drafts so pending items stay inspectable in store if created via sync helper
+        const unapprovedDrafts = this.opportunities.filter((o) => !o.isApproved && o.isDirectSubmission);
+        const serverIds = new Set(res.opportunities.map((o) => o.id));
+        const merged = [
+          ...res.opportunities,
+          ...unapprovedDrafts.filter((d) => !serverIds.has(d.id))
+        ];
+        this.opportunities = refreshOpportunityStatuses(merged);
+        this.save();
+      }
+
+      return this.opportunities;
+    })();
+
+    if (!hasCustomParams) {
+      this.pendingBackendRefresh = task.finally(() => {
+        this.pendingBackendRefresh = null;
+      });
+      return this.pendingBackendRefresh;
+    }
+
+    return task;
   }
 
   public async syncWithGoogleSheets(_force: boolean = false): Promise<{

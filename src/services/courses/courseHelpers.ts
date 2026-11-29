@@ -340,7 +340,10 @@ export function classifyCoursePricing(
     text === 'not disclosed' ||
     text === 'tba' ||
     text === 'tbd' ||
-    text.includes('check official')
+    text.includes('check official') ||
+    text.includes('check institutional') ||
+    text.includes('check provider') ||
+    text.includes('contact provider')
   ) {
     return 'unspecified';
   }

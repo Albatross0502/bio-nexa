@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { sendBioNexaVisitorEntry, BIO_NEXA_TRACKING_URL } from '../../utils/visitorTracker';
+import { useApp } from '../../context/AppContext';
 
 export { BIO_NEXA_TRACKING_URL, sendBioNexaVisitorEntry };
 
@@ -8,6 +9,7 @@ interface WelcomeLandingPageProps {
 }
 
 export const WelcomeLandingPage: React.FC<WelcomeLandingPageProps> = ({ onEnter }) => {
+  const { navigate } = useApp();
   const [isEntering, setIsEntering] = useState(false);
   const [isExiting, setIsExiting] = useState(false);
 
@@ -258,20 +260,22 @@ export const WelcomeLandingPage: React.FC<WelcomeLandingPageProps> = ({ onEnter 
               <span className="w-1.5 h-4 sm:h-5 bg-sky-500 rounded-full transform rotate-25 shadow-sm" />
             </div>
 
-            {/* 3D Robot Image with Gentle Floating Animation */}
-            <div className="relative w-56 h-56 sm:w-68 sm:h-68 md:w-76 md:h-76 lg:w-84 lg:h-84 flex items-center justify-center animate-[float_4s_ease-in-out_infinite]">
-              <picture className="w-full h-full">
-                <source srcSet="/assets/img/bionexa-robot-bust.webp" type="image/webp" />
-                <img
-                  src="/assets/img/bionexa-robot-bust.png"
-                  alt="BIO-INEXA 3D Biotechnology Science Guide Robot welcoming students and researchers"
-                  width={336}
-                  height={293}
-                  className="w-full h-full object-contain rounded-3xl filter drop-shadow-[0_16px_36px_rgba(31,111,178,0.22)] select-none"
-                  loading="eager"
-                  decoding="async"
-                />
-              </picture>
+            {/* 3D Robot Image with Gentle Floating Animation inside soft circular glass portrait */}
+            <div className="relative w-56 h-56 sm:w-68 sm:h-68 md:w-76 md:h-76 lg:w-80 lg:h-80 flex items-center justify-center animate-[float_4s_ease-in-out_infinite]">
+              <div className="w-full h-full rounded-full overflow-hidden ring-4 ring-white/85 border border-sky-200/80 bg-gradient-to-b from-sky-100/90 to-white/80 shadow-[0_20px_50px_rgba(26,115,232,0.22)]">
+                <picture className="w-full h-full block">
+                  <source srcSet="/assets/img/bionexa-robot-bust.webp" type="image/webp" />
+                  <img
+                    src="/assets/img/bionexa-robot-bust.png"
+                    alt="BIO-INEXA 3D Biotechnology Science Guide Robot welcoming students and researchers"
+                    width={320}
+                    height={320}
+                    className="w-full h-full object-cover object-top scale-[1.04] select-none"
+                    loading="eager"
+                    decoding="async"
+                  />
+                </picture>
+              </div>
             </div>
           </div>
 
@@ -421,11 +425,27 @@ export const WelcomeLandingPage: React.FC<WelcomeLandingPageProps> = ({ onEnter 
       <footer className="relative z-10 pb-4 px-4 text-center text-[11px] text-slate-600">
         <p>
           Informational Life Sciences Discovery Portal · Optional visit telemetry stays off by default unless enabled in{' '}
-          <a href="/cookies" className="font-semibold text-[#0B2A5B] underline hover:text-teal-700">
+          <a
+            href="/cookies"
+            onClick={(e) => {
+              e.preventDefault();
+              onEnter();
+              navigate('/cookies');
+            }}
+            className="font-semibold text-[#0B2A5B] underline hover:text-teal-700"
+          >
             Cookies &amp; Tracking
           </a>{' '}
           ·{' '}
-          <a href="/privacy" className="font-semibold text-[#0B2A5B] underline hover:text-teal-700">
+          <a
+            href="/privacy"
+            onClick={(e) => {
+              e.preventDefault();
+              onEnter();
+              navigate('/privacy');
+            }}
+            className="font-semibold text-[#0B2A5B] underline hover:text-teal-700"
+          >
             Privacy Policy
           </a>
         </p>

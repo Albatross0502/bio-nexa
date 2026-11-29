@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 
 export const ResearchPage: React.FC = () => {
-  const { isItemSaved, toggleSaveItem, addToast } = useApp();
+  const { isItemSaved, toggleSaveItem, addToast, currentPath } = useApp();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [copiedDoi, setCopiedDoi] = useState<string | null>(null);
@@ -29,7 +29,7 @@ export const ResearchPage: React.FC = () => {
     if (doiParam) {
       setSearchTerm(doiParam);
     }
-  }, []);
+  }, [currentPath]);
 
   const filteredPapers = SEED_RESEARCH.filter((paper) => {
     const matchSearch =

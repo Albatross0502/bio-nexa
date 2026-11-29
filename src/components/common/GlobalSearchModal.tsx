@@ -51,9 +51,21 @@ export const GlobalSearchModal: React.FC = () => {
     }
   }, [isSearchOpen]);
 
-  if (!isSearchOpen) return null;
-
   const q = query.toLowerCase().trim();
+
+  const matchedOpportunities = React.useMemo(() => {
+    if (!isSearchOpen) return [];
+    try {
+      const opps: Opportunity[] = opportunityStore.getAllOpportunities();
+      return opps
+        .filter((o: Opportunity) => o.isApproved && o.type !== 'workshop' && o.type !== 'course' && (!q || o.title.toLowerCase().includes(q) || o.organization.toLowerCase().includes(q) || o.branches.some((b: string) => b.toLowerCase().includes(q))))
+        .slice(0, 3);
+    } catch {
+      return [];
+    }
+  }, [q, isSearchOpen]);
+
+  if (!isSearchOpen) return null;
 
   const matchedJobs = jobs
     .filter((j) => !q || j.title.toLowerCase().includes(q) || j.company.toLowerCase().includes(q) || j.skills.some((s) => s.toLowerCase().includes(q)))
@@ -113,17 +125,6 @@ export const GlobalSearchModal: React.FC = () => {
         (w.skillsCovered || []).some((s) => s.toLowerCase().includes(q))
     )
     .slice(0, 4);
-
-  const matchedOpportunities = React.useMemo(() => {
-    try {
-      const opps: Opportunity[] = opportunityStore.getAllOpportunities();
-      return opps
-        .filter((o: Opportunity) => o.isApproved && o.type !== 'workshop' && o.type !== 'course' && (!q || o.title.toLowerCase().includes(q) || o.organization.toLowerCase().includes(q) || o.branches.some((b: string) => b.toLowerCase().includes(q))))
-        .slice(0, 3);
-    } catch {
-      return [];
-    }
-  }, [q, isSearchOpen]);
 
   const handleSelect = (path: string) => {
     setIsSearchOpen(false);

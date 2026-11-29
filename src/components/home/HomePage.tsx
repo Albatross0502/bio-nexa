@@ -29,6 +29,11 @@ import { OpportunityCard } from '../opportunities/OpportunityCard';
 import { OpportunityDetailModal } from '../opportunities/OpportunityDetailModal';
 import { WorkshopCard, UnifiedWorkshop } from '../workshops/WorkshopCard';
 import { WorkshopDetailModal } from '../workshops/WorkshopDetailModal';
+import { CourseDetailModal } from '../courses/CourseDetailModal';
+import {
+  matchesSectorFilter,
+  matchesInternshipModeFilter
+} from '../../services/opportunities/opportunityDisplayHelpers';
 import {
   filterWorkshops,
   isWorkshopExpired,
@@ -53,6 +58,8 @@ export const HomePage: React.FC = () => {
   const [lastSyncTime, setLastSyncTime] = useState<string>('Just now');
   const [selectedOpportunity, setSelectedOpportunity] = useState<Opportunity | null>(null);
   const [selectedWorkshop, setSelectedWorkshop] = useState<UnifiedWorkshop | null>(null);
+  const [selectedCourse, setSelectedCourse] = useState<UnifiedCourse | null>(null);
+  const [backendOppsLoaded, setBackendOppsLoaded] = useState(false);
 
   // Search & Global Filter State
   const [heroSearch, setHeroSearch] = useState('');
@@ -109,7 +116,12 @@ export const HomePage: React.FC = () => {
 
   useEffect(() => {
     let isMounted = true;
-    opportunityStore.refreshFromBackend().catch(() => {});
+    opportunityStore
+      .refreshFromBackend()
+      .catch(() => {})
+      .finally(() => {
+        if (isMounted) setBackendOppsLoaded(true);
+      });
 
     fetch('/api/workshops?includeExpired=false')
       .then((r) => (r.ok ? r.json() : null))
@@ -241,7 +253,7 @@ export const HomePage: React.FC = () => {
 
       // Sector filter
       if (allOppSector !== 'all') {
-        if (opp.sector !== allOppSector) return false;
+        if (!matchesSectorFilter(opp, allOppSector)) return false;
       }
 
       // Search filter
@@ -268,6 +280,17 @@ export const HomePage: React.FC = () => {
     });
   }, [activeOpportunities, allOppCategory, allOppSector, allOppSearch, allOppSort]);
 
+  // Unfiltered directory totals for Hero metrics & section CTA badges
+  const totalBiotechJobsCount = useMemo(() => {
+    return activeOpportunities.filter(
+      (opp) => opp.type === 'biotech_job' || (opp.type === 'job' && opp.branches.includes('biotechnology'))
+    ).length;
+  }, [activeOpportunities]);
+
+  const totalInternshipsCount = useMemo(() => {
+    return activeOpportunities.filter((opp) => opp.type === 'internship').length;
+  }, [activeOpportunities]);
+
   // Section 02: Biotech Jobs
   const biotechJobs = useMemo(() => {
     return activeOpportunities
@@ -283,13 +306,7 @@ export const HomePage: React.FC = () => {
   const internshipsList = useMemo(() => {
     return activeOpportunities
       .filter(opp => opp.type === 'internship')
-      .filter(opp => {
-        if (internshipModeFilter === 'all') return true;
-        if (internshipModeFilter === 'remote') return opp.workMode === 'Remote';
-        if (internshipModeFilter === 'onsite') return opp.workMode === 'On-site';
-        if (internshipModeFilter === 'government') return opp.sector === 'Government';
-        return true;
-      });
+      .filter(opp => matchesInternshipModeFilter(opp, internshipModeFilter));
   }, [activeOpportunities, internshipModeFilter]);
 
   // Section 04: Synchronized Workshops on Homepage (active, approved, non-expired)
@@ -349,6 +366,12 @@ export const HomePage: React.FC = () => {
       <WorkshopDetailModal
         workshop={selectedWorkshop}
         onClose={() => setSelectedWorkshop(null)}
+      />
+
+      {/* Course Detail Modal */}
+      <CourseDetailModal
+        course={selectedCourse}
+        onClose={() => setSelectedCourse(null)}
       />
 
       {/* Hero Section */}
@@ -439,7 +462,7 @@ export const HomePage: React.FC = () => {
                   Biotech Jobs
                 </span>
                 <span className="text-2xl font-bold font-mono text-[#14A3A0] tabular-nums">
-                  {biotechJobs.length}
+                  {totalBiotechJobsCount}
                 </span>
                 <span className="text-xs text-slate-500 block mt-0.5">R&amp;D, QC, Fermentation</span>
               </div>
@@ -449,7 +472,7 @@ export const HomePage: React.FC = () => {
                   Fellowships &amp; Interns
                 </span>
                 <span className="text-2xl font-bold font-mono text-[#2E9D57] tabular-nums">
-                  {internshipsList.length}
+                  {totalInternshipsCount}
                 </span>
                 <span className="text-xs text-slate-500 block mt-0.5">Funded Lab Positions</span>
               </div>
@@ -643,6 +666,10 @@ export const HomePage: React.FC = () => {
                   onSelect={(selected) => {
                     if (selected.type === 'job' || selected.type === 'biotech_job') {
                       navigate(`/jobs/${selected.id}`);
+                    } else if (selected.type === 'course') {
+                      const matchedCourse = dbCourses.find((c) => c.id === selected.id);
+                      if (matchedCourse) setSelectedCourse(matchedCourse);
+                      else setSelectedOpportunity(selected);
                     } else {
                       setSelectedOpportunity(selected);
                     }
@@ -690,7 +717,7 @@ export const HomePage: React.FC = () => {
             onClick={() => navigate('/jobs')}
             className="inline-flex items-center gap-1 text-sm font-bold text-teal-700 dark:text-teal-400 hover:underline shrink-0"
           >
-            <span>All Biotech Jobs ({biotechJobs.length})</span>
+            <span>All Biotech Jobs ({totalBiotechJobsCount})</span>
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
@@ -822,13 +849,13 @@ export const HomePage: React.FC = () => {
             onClick={() => navigate('/internships')}
             className="inline-flex items-center gap-1 text-sm font-bold text-sky-700 dark:text-sky-400 hover:underline shrink-0"
           >
-            <span>All Internships ({internshipsList.length})</span>
+            <span>All Internships ({totalInternshipsCount})</span>
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
 
         {/* Mode filter pills */}
-        <div className="flex items-center gap-2 mb-6 text-xs">
+        <div className="flex flex-wrap items-center gap-2 mb-6 text-xs">
           {[
             { id: 'all', label: 'All Internships' },
             { id: 'government', label: 'Government / National Fellowships' },
@@ -837,8 +864,9 @@ export const HomePage: React.FC = () => {
           ].map((mode) => (
             <button
               key={mode.id}
+              type="button"
               onClick={() => setInternshipModeFilter(mode.id)}
-              className={`px-3 py-1.5 rounded-xl font-semibold transition-colors ${
+              className={`px-3 py-1.5 rounded-xl font-semibold transition-colors cursor-pointer ${
                 internshipModeFilter === mode.id
                   ? 'bg-sky-600 text-white shadow-xs'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
@@ -849,17 +877,44 @@ export const HomePage: React.FC = () => {
           ))}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {internshipsList.map((intern) => (
-            <OpportunityCard
-              key={intern.id}
-              opportunity={intern}
-              onSelect={(selected) => setSelectedOpportunity(selected)}
-              isBookmarked={isItemSaved(intern.id)}
-              onToggleBookmark={(id) => toggleSaveItem(intern.id, intern.title)}
-            />
-          ))}
-        </div>
+        {internshipsList.length === 0 ? (
+          <div className="p-10 text-center bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 space-y-3">
+            <GraduationCap className="w-8 h-8 mx-auto text-slate-400" />
+            <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+              No active internships match this work mode right now.
+            </p>
+            <div className="flex items-center justify-center gap-3">
+              {internshipModeFilter !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => setInternshipModeFilter('all')}
+                  className="px-4 py-2 text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-200 cursor-pointer"
+                >
+                  Show All Internships
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => navigate('/internships')}
+                className="px-4 py-2 text-xs font-bold bg-[#0B2A5B] text-white rounded-xl hover:bg-blue-900 cursor-pointer"
+              >
+                Browse Internships Directory
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {internshipsList.map((intern) => (
+              <OpportunityCard
+                key={intern.id}
+                opportunity={intern}
+                onSelect={(selected) => setSelectedOpportunity(selected)}
+                isBookmarked={isItemSaved(intern.id)}
+                onToggleBookmark={(_id) => toggleSaveItem(intern.id, intern.title)}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
       {/* ============================================================== */}
@@ -913,7 +968,13 @@ export const HomePage: React.FC = () => {
           ))}
         </div>
 
-        {featuredWorkshopsList.length === 0 ? (
+        {!dbWorkshopsLoaded ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3].map((idx) => (
+              <div key={idx} className="h-56 rounded-2xl bg-slate-200/70 dark:bg-slate-800 animate-pulse" />
+            ))}
+          </div>
+        ) : featuredWorkshopsList.length === 0 ? (
           <div className="p-10 text-center bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 space-y-3">
             <Calendar className="w-8 h-8 mx-auto text-slate-400" />
             <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
@@ -981,7 +1042,13 @@ export const HomePage: React.FC = () => {
           </button>
         </div>
 
-        {coursesList.length === 0 ? (
+        {!dbCoursesLoaded && !backendOppsLoaded ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[1, 2, 3].map((idx) => (
+              <div key={idx} className="h-56 rounded-2xl bg-slate-200/70 dark:bg-slate-800 animate-pulse" />
+            ))}
+          </div>
+        ) : coursesList.length === 0 ? (
           <div className="p-10 text-center bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 space-y-3">
             <BookOpen className="w-8 h-8 mx-auto text-slate-400" />
             <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
@@ -1001,7 +1068,11 @@ export const HomePage: React.FC = () => {
               <OpportunityCard
                 key={course.id}
                 opportunity={course}
-                onSelect={(selected) => setSelectedOpportunity(selected)}
+                onSelect={(selected) => {
+                  const matchedCourse = dbCourses.find((c) => c.id === selected.id);
+                  if (matchedCourse) setSelectedCourse(matchedCourse);
+                  else setSelectedOpportunity(selected);
+                }}
                 isBookmarked={isItemSaved(course.id)}
                 onToggleBookmark={(_id) => toggleSaveItem(course.id, course.title)}
               />

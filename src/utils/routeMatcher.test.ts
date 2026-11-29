@@ -5,6 +5,8 @@ import { parseRoute } from './routeMatcher';
 test('parseRoute matches home correctly', () => {
   assert.equal(parseRoute('/').route, 'home');
   assert.equal(parseRoute('').route, 'home');
+  assert.equal(parseRoute('/home').route, 'home');
+  assert.equal(parseRoute('/home/').route, 'home');
 });
 
 test('parseRoute matches jobs listing', () => {

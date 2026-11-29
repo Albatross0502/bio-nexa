@@ -55,6 +55,7 @@ export const JobsPage: React.FC = () => {
     addToast,
     currentUser,
     navigate,
+    currentPath,
   } = useApp();
 
   // Authoritative DB jobs only (never mix workshops, courses, or static seeds)
@@ -138,7 +139,7 @@ export const JobsPage: React.FC = () => {
       const match = allJobs.find((j) => j.id.toLowerCase() === idParam.toLowerCase());
       if (match) setSelectedJob(match);
     }
-  }, [allJobs]);
+  }, [allJobs, currentPath]);
 
   const filteredJobs = useMemo(
     () =>

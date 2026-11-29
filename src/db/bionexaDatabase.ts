@@ -1058,6 +1058,21 @@ export class BionexaDatabase {
     try { this.db.exec("ALTER TABLE courses ADD COLUMN is_approved INTEGER NOT NULL DEFAULT 1;"); } catch (_) {}
     try { this.db.exec("CREATE INDEX IF NOT EXISTS idx_courses_featured ON courses(featured);"); } catch (_) {}
     try { this.db.exec("CREATE INDEX IF NOT EXISTS idx_courses_approval ON courses(approval_status, is_approved);"); } catch (_) {}
+    // Normalize legacy seeded courses whose fee text is unspecified/check-schedule instead of confirmed paid
+    try {
+      this.db.exec(`
+        UPDATE courses
+        SET pricing_type = 'unspecified'
+        WHERE pricing_type = 'paid'
+          AND (
+            LOWER(TRIM(COALESCE(fees, ''))) = ''
+            OR LOWER(COALESCE(fees, '')) LIKE '%check institutional%'
+            OR LOWER(COALESCE(fees, '')) LIKE '%check official%'
+            OR LOWER(COALESCE(fees, '')) LIKE '%not specified%'
+            OR LOWER(COALESCE(fees, '')) LIKE '%not disclosed%'
+          );
+      `);
+    } catch (_) {}
   }
 
   // ==========================================

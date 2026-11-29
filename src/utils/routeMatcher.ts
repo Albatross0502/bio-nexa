@@ -118,6 +118,8 @@ export function parseRoute(rawPath: string): ParsedRoute {
     const segment = segments[0];
 
     switch (segment) {
+      case 'home':
+        return { route: 'home', pathname, params, queryParams };
       case 'login':
       case 'signin':
         return { route: 'student-login', pathname, params, queryParams };

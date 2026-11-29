@@ -28,6 +28,7 @@ import { opportunityStore } from '../../services/opportunities/opportunityStore'
 import { generateExternalSearchUrls } from '../../services/opportunities/externalSearchGenerator';
 import { isOpportunityExpired } from '../../services/opportunities/expiryManager';
 import { filterPortalOpportunities } from '../../services/opportunities/opportunityFilter';
+import { parseOpportunitiesQueryParams } from '../../services/opportunities/opportunityDisplayHelpers';
 import { OpportunityCard } from './OpportunityCard';
 import { OpportunityDetailModal } from './OpportunityDetailModal';
 import { SubmitOpportunityModal } from './SubmitOpportunityModal';
@@ -56,7 +57,7 @@ export const OpportunitiesPortal: React.FC<OpportunitiesPortalProps> = ({
   initialType = 'all',
   initialBranch = 'all',
 }) => {
-  const { navigate } = useApp();
+  const { navigate, currentPath } = useApp();
   // State from store
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [dbWorkshops, setDbWorkshops] = useState<UnifiedWorkshop[]>([]);
@@ -152,6 +153,16 @@ export const OpportunitiesPortal: React.FC<OpportunitiesPortalProps> = ({
     if (initialType) setSelectedTab(initialType);
   }, [initialType]);
 
+  // Sync URL query params (?q=, ?loc=, ?branch=, ?type=, ?workMode=) on mount and route updates
+  useEffect(() => {
+    const parsed = parseOpportunitiesQueryParams(window.location.search);
+    if (parsed.searchQuery !== null) setSearchQuery(parsed.searchQuery);
+    if (parsed.cityFilter !== null) setCityFilter(parsed.cityFilter);
+    if (parsed.branch) setSelectedBranch(parsed.branch);
+    if (parsed.tab) setSelectedTab(parsed.tab);
+    if (parsed.workMode) setWorkMode(parsed.workMode as WorkMode | 'all');
+  }, [currentPath]);
+
   // Handle direct ?id= queries
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -165,12 +176,16 @@ export const OpportunitiesPortal: React.FC<OpportunitiesPortalProps> = ({
           const wsMatch = dbWorkshops.find((w) => w.id.toLowerCase() === match.id.toLowerCase());
           if (wsMatch) setSelectedWorkshop(wsMatch);
           else setSelectedOpportunity(match);
+        } else if (match.type === 'course') {
+          const courseMatch = dbCourses.find((c) => c.id.toLowerCase() === match.id.toLowerCase());
+          if (courseMatch) setSelectedCourse(courseMatch);
+          else setSelectedOpportunity(match);
         } else {
           setSelectedOpportunity(match);
         }
       }
     }
-  }, [mergedOpportunities, dbWorkshops, navigate]);
+  }, [mergedOpportunities, dbWorkshops, dbCourses, currentPath, navigate]);
 
   // Persist bookmarks
   const toggleBookmark = (id: string) => {

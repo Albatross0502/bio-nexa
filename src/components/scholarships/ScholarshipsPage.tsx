@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 
 export const ScholarshipsPage: React.FC = () => {
-  const { isItemSaved, toggleSaveItem, addToast } = useApp();
+  const { isItemSaved, toggleSaveItem, addToast, currentPath } = useApp();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedScope, setSelectedScope] = useState<string>('all');
   const [selectedLevel, setSelectedLevel] = useState<string>('all');
@@ -28,7 +28,7 @@ export const ScholarshipsPage: React.FC = () => {
       const match = SEED_SCHOLARSHIPS.find((s) => s.id === idParam);
       if (match) setSelectedScholarship(match);
     }
-  }, []);
+  }, [currentPath]);
 
   const filteredScholarships = SEED_SCHOLARSHIPS.filter((s) => {
     const matchSearch =
