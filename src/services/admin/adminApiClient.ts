@@ -51,6 +51,7 @@ export interface AdminJob {
   postedDate?: string;
   verificationStatus?: string;
   lastVerificationDate?: string;
+  recheckDate?: string;
   verificationNotes?: string;
 }
 
@@ -140,7 +141,7 @@ export interface AdminCourse {
   deliveryMode: string;
   fees: string;
   price: string;
-  pricingType?: 'free' | 'paid';
+  pricingType?: 'free' | 'paid' | 'unspecified';
   eligibility: string;
   description: string;
   curriculum: string[];
@@ -801,13 +802,14 @@ class AdminApiClient {
     id: string,
     status: string = 'Verified',
     notes: string = '',
-    lastVerificationDate?: string
+    lastVerificationDate?: string,
+    recheckDate?: string
   ): Promise<AdminJob> {
     const res = await fetch(`/api/admin/jobs/${encodeURIComponent(id)}/verify`, {
       method: 'POST',
       credentials: 'include',
       headers: this.getHeaders(),
-      body: JSON.stringify({ status, notes, lastVerificationDate })
+      body: JSON.stringify({ status, notes, lastVerificationDate, recheckDate })
     });
     const data = await parseJsonResponse<{ job: AdminJob }>(res, 'Failed to record job verification');
     return data.job;

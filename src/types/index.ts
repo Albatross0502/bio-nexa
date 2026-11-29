@@ -34,10 +34,10 @@ export interface Job {
   employer?: string;
   companyLogo?: string;
   location: string;
-  type: 'Full-time' | 'Contract' | 'Project-based';
-  sector: 'Private Biopharma' | 'Government / Autonomous' | 'Academic Research' | 'Diagnostics & CRO';
-  experienceLevel: 'Fresher (0-1 yr)' | 'Mid-level (2-5 yrs)' | 'Senior (5+ yrs)';
-  qualification: 'B.Sc / B.Tech' | 'M.Sc / M.Tech' | 'Ph.D / Postdoc';
+  type: 'Full-time' | 'Contract' | 'Project-based' | string;
+  sector: 'Private Biopharma' | 'Government / Autonomous' | 'Academic Research' | 'Diagnostics & CRO' | string;
+  experienceLevel: 'Fresher (0-1 yr)' | 'Mid-level (2-5 yrs)' | 'Senior (5+ yrs)' | string;
+  qualification: 'B.Sc / B.Tech' | 'M.Sc / M.Tech' | 'Ph.D / Postdoc' | string;
   salary: string;
   postedDate: string;
   deadline: string;
@@ -56,9 +56,13 @@ export interface Job {
   publicationDate?: string;
   expiryDate?: string;
   lastVerificationDate?: string;
+  recheckDate?: string;
   verificationStatus?: JobVerificationStatus;
   verificationNotes?: string;
   isVerified?: boolean;
+  isApproved?: boolean;
+  isActive?: boolean;
+  isExpired?: boolean;
   featured?: boolean;
 }
 

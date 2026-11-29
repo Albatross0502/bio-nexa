@@ -70,6 +70,10 @@ export function getDaysUntilDeadline(deadline?: string): number | null {
   return Math.ceil(diffMs / (1000 * 60 * 60 * 24));
 }
 
+export function isOpportunityExpired(deadline?: string, referenceDate: Date = new Date()): boolean {
+  return evaluateOpportunityStatus({ deadline, status: 'Active' }, referenceDate) === 'Expired';
+}
+
 export function calculateOpportunityStatus(
   deadline?: string,
   currentStatus: OpportunityStatus = 'Active',

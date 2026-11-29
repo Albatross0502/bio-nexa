@@ -297,6 +297,7 @@ test('5. Administrator authentication, RBAC session cookie, dashboard ops, CRUD 
       sector: 'Research Institute',
       employmentType: 'Full-time',
       qualification: 'M.Sc Biotechnology',
+      experienceLevel: 'Mid-level (3-5 yrs)',
       description: 'Conduct CRISPR and NGS transcriptomics experiments for verified research program.',
       applicationUrl: 'https://www.ccmb.res.in/careers',
       originalJobUrl: 'https://www.ccmb.res.in/careers',
@@ -310,6 +311,19 @@ test('5. Administrator authentication, RBAC session cookie, dashboard ops, CRUD 
   assert.equal(createdJob.res.status, 201);
   const jobId = createdJob.json?.job?.id;
   assert.ok(jobId);
+  assert.equal(createdJob.json?.job?.experienceLevel, 'Mid-level (3-5 yrs)');
+
+  // Confirm admin edit persists updated experienceLevel
+  const editedJob = await apiFetch(`/api/admin/jobs/${jobId}`, {
+    method: 'PUT',
+    cookie: adminCookie,
+    body: {
+      experienceLevel: 'Senior (5+ yrs)',
+      recheckDate: '2026-12-15',
+    },
+  });
+  assert.equal(editedJob.res.status, 200);
+  assert.equal(editedJob.json?.job?.experienceLevel, 'Senior (5+ yrs)');
 
   const verifyJob = await apiFetch(`/api/admin/jobs/${jobId}/verify`, {
     method: 'POST',
@@ -322,13 +336,12 @@ test('5. Administrator authentication, RBAC session cookie, dashboard ops, CRUD 
   });
   assert.equal(verifyJob.res.status, 200);
 
-  // Confirm live homepage/public jobs feed updates immediately
+  // Confirm live homepage/public jobs feed updates immediately with persisted experienceLevel
   const publicJobs = await apiFetch('/api/jobs?search=Phase20');
   assert.equal(publicJobs.res.status, 200);
-  assert.ok(
-    (publicJobs.json?.jobs || []).some((j: any) => j.id === jobId),
-    'Newly verified job must appear in public /api/jobs feed'
-  );
+  const matchedPublicJob = (publicJobs.json?.jobs || []).find((j: any) => j.id === jobId);
+  assert.ok(matchedPublicJob, 'Newly verified job must appear in public /api/jobs feed');
+  assert.equal(matchedPublicJob.experienceLevel, 'Senior (5+ yrs)');
 
   // 5f. Expired job handling
   const expiredJob = await apiFetch('/api/admin/jobs', {

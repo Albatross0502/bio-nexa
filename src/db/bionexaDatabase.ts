@@ -109,6 +109,7 @@ export interface DbJob {
   description: string;
   location: string;
   qualification: string;
+  experienceLevel?: string;
   skills: string[]; // Stored as JSON array in SQLite
   employmentType: string;
   salary: string;
@@ -118,6 +119,7 @@ export interface DbJob {
   publicationDate: string;
   expiryDate: string;
   lastVerificationDate?: string;
+  recheckDate?: string;
   verificationStatus: JobVerificationStatus;
   verificationNotes?: string;
   isVerified?: boolean;
@@ -441,6 +443,7 @@ export class BionexaDatabase {
         description TEXT NOT NULL,
         location TEXT NOT NULL,
         qualification TEXT DEFAULT '',
+        experience_level TEXT DEFAULT 'Not Specified',
         skills TEXT NOT NULL DEFAULT '[]',
         employment_type TEXT DEFAULT 'Full-time',
         salary TEXT DEFAULT 'Competitive',
@@ -1021,6 +1024,8 @@ export class BionexaDatabase {
     try { this.db.exec("ALTER TABLE jobs ADD COLUMN application_destination_type TEXT DEFAULT 'external_url';"); } catch (_) {}
     try { this.db.exec("ALTER TABLE jobs ADD COLUMN application_email TEXT DEFAULT '';"); } catch (_) {}
     try { this.db.exec("ALTER TABLE jobs ADD COLUMN application_instructions TEXT DEFAULT '';"); } catch (_) {}
+    try { this.db.exec("ALTER TABLE jobs ADD COLUMN experience_level TEXT DEFAULT '';"); } catch (_) {}
+    try { this.db.exec("ALTER TABLE jobs ADD COLUMN recheck_date TEXT DEFAULT '';"); } catch (_) {}
     try { this.db.exec("CREATE INDEX IF NOT EXISTS idx_jobs_company_account_id ON jobs(company_account_id);"); } catch (_) {}
     // Ensure pending jobs never carry artificial verification dates
     try {
@@ -1128,16 +1133,16 @@ export class BionexaDatabase {
 
     const stmt = this.db.prepare(`
       INSERT INTO jobs (
-        id, title, employer, description, location, qualification,
+        id, title, employer, description, location, qualification, experience_level,
         skills, employment_type, salary, application_url, source, original_job_url,
-        publication_date, expiry_date, last_verification_date, verification_status, verification_notes,
+        publication_date, expiry_date, last_verification_date, recheck_date, verification_status, verification_notes,
         is_active, is_approved, featured, responsibilities, requirements,
         sector, company_account_id, application_destination_type, application_email, application_instructions,
         created_at, updated_at
       ) VALUES (
+        ?, ?, ?, ?, ?, ?, ?,
         ?, ?, ?, ?, ?, ?,
         ?, ?, ?, ?, ?, ?,
-        ?, ?, ?, ?, ?,
         ?, ?, ?, ?, ?,
         ?, ?, ?, ?, ?,
         ?, ?
@@ -1151,15 +1156,17 @@ export class BionexaDatabase {
       job.description,
       job.location,
       job.qualification || '',
+      job.experienceLevel || '',
       JSON.stringify(job.skills || []),
       job.employmentType || 'Full-time',
-      job.salary || 'Competitive',
+      job.salary || '',
       job.applicationUrl || '',
       job.source || 'BIO-INEXA Portal',
       job.originalJobUrl || job.applicationUrl || '',
       job.publicationDate || now.split('T')[0],
       job.expiryDate || '',
       lastVerDate,
+      job.recheckDate || '',
       verStatus,
       job.verificationNotes || '',
       job.isActive ? 1 : 0,
@@ -1190,6 +1197,8 @@ export class BionexaDatabase {
     const merged: DbJob = {
       ...existing,
       ...updates,
+      experienceLevel: updates.experienceLevel !== undefined ? updates.experienceLevel : (existing.experienceLevel || ''),
+      recheckDate: updates.recheckDate !== undefined ? updates.recheckDate : (existing.recheckDate || ''),
       verificationStatus: verStatus,
       companyAccountId: updates.companyAccountId !== undefined ? updates.companyAccountId : (existing.companyAccountId || ''),
       applicationDestinationType:
@@ -1205,9 +1214,9 @@ export class BionexaDatabase {
     const stmt = this.db.prepare(`
       UPDATE jobs SET
         title = ?, employer = ?, description = ?, location = ?,
-        qualification = ?, skills = ?, employment_type = ?, salary = ?,
+        qualification = ?, experience_level = ?, skills = ?, employment_type = ?, salary = ?,
         application_url = ?, source = ?, original_job_url = ?, publication_date = ?, expiry_date = ?,
-        last_verification_date = ?, verification_status = ?, verification_notes = ?,
+        last_verification_date = ?, recheck_date = ?, verification_status = ?, verification_notes = ?,
         is_active = ?, is_approved = ?, featured = ?,
         responsibilities = ?, requirements = ?, sector = ?,
         company_account_id = ?, application_destination_type = ?, application_email = ?, application_instructions = ?,
@@ -1221,6 +1230,7 @@ export class BionexaDatabase {
       merged.description,
       merged.location,
       merged.qualification,
+      merged.experienceLevel || '',
       JSON.stringify(merged.skills || []),
       merged.employmentType,
       merged.salary,
@@ -1230,6 +1240,7 @@ export class BionexaDatabase {
       merged.publicationDate,
       merged.expiryDate,
       merged.lastVerificationDate || '',
+      merged.recheckDate || '',
       merged.verificationStatus,
       merged.verificationNotes || '',
       merged.isActive ? 1 : 0,
@@ -1254,7 +1265,14 @@ export class BionexaDatabase {
     return (res.changes ?? 0) > 0;
   }
 
-  public verifyJob(jobId: string, verifiedBy: string, status: string, notes: string = '', customDate?: string): DbJob | null {
+  public verifyJob(
+    jobId: string,
+    verifiedBy: string,
+    status: string,
+    notes: string = '',
+    customDate?: string,
+    recheckDate?: string
+  ): DbJob | null {
     const job = this.getJobById(jobId);
     if (!job) return null;
 
@@ -1275,6 +1293,7 @@ export class BionexaDatabase {
     this.updateJob(jobId, {
       verificationStatus: validStatus,
       lastVerificationDate: verDate,
+      ...(recheckDate !== undefined ? { recheckDate } : {}),
       verificationNotes: notes,
       isApproved,
       isActive,
@@ -3050,15 +3069,17 @@ export class BionexaDatabase {
       description: r.description,
       location: r.location,
       qualification: r.qualification || '',
+      experienceLevel: r.experience_level || '',
       skills,
       employmentType: r.employment_type,
-      salary: r.salary,
+      salary: r.salary || '',
       applicationUrl: r.application_url,
       source: r.source,
       originalJobUrl: r.original_job_url || r.application_url || '',
       publicationDate: r.publication_date,
       expiryDate: r.expiry_date || '',
       lastVerificationDate: r.last_verification_date || '',
+      recheckDate: r.recheck_date || '',
       verificationStatus: normalizeVerificationStatus(r.verification_status),
       verificationNotes: r.verification_notes || '',
       isVerified: normalizeVerificationStatus(r.verification_status) === 'Verified',

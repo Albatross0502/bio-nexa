@@ -29,6 +29,7 @@ export interface PublicJob {
   description: string;
   location: string;
   qualification: string;
+  experienceLevel?: string;
   skills: string[];
   employmentType: string;
   salary: string;
@@ -39,10 +40,13 @@ export interface PublicJob {
   expiryDate: string;
   verificationStatus: string;
   lastVerificationDate?: string;
+  recheckDate?: string;
   verificationNotes?: string;
   responsibilities?: string[];
   requirements?: string[];
+  isApproved?: boolean;
   isActive: boolean;
+  isExpired?: boolean;
   featured: boolean;
   sector: string;
 }
@@ -139,7 +143,7 @@ export interface PublicCourse {
   description: string;
   duration: string;
   fees: string;
-  pricingType?: 'free' | 'paid';
+  pricingType?: 'free' | 'paid' | 'unspecified';
   eligibility: string;
   curriculum: string[];
   deliveryMode?: string;
@@ -171,7 +175,7 @@ export interface SubmitCoursePayload {
   curriculum?: string[];
   deliveryMode?: string;
   fees: string;
-  pricingType?: 'free' | 'paid';
+  pricingType?: 'free' | 'paid' | 'unspecified';
   certificateInfo?: string;
   registrationDeadline?: string;
   registrationUrl: string;

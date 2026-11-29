@@ -163,6 +163,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
   const [isLoadingJobHistory, setIsLoadingJobHistory] = useState(false);
   const [verifyModalStatus, setVerifyModalStatus] = useState<string>('Pending Verification');
   const [verifyModalDate, setVerifyModalDate] = useState<string>('');
+  const [verifyModalRecheckDate, setVerifyModalRecheckDate] = useState<string>('');
 
   const [isWorkshopModalOpen, setIsWorkshopModalOpen] = useState(false);
   const [editingWorkshop, setEditingWorkshop] = useState<AdminWorkshop | null>(null);
@@ -340,9 +341,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
       sector: String(formData.get('sector') || 'Private Biopharma'),
       location: String(formData.get('location') || '').trim(),
       type: String(formData.get('type') || 'Full-time'),
-      salary: String(formData.get('salary') || 'Competitive').trim(),
-      qualification: String(formData.get('qualification') || 'M.Sc / M.Tech').trim(),
-      experienceLevel: String(formData.get('experienceLevel') || 'Fresher (0-1 yr)').trim(),
+      salary: String(formData.get('salary') || '').trim() || 'Not Disclosed',
+      qualification: String(formData.get('qualification') || '').trim(),
+      experienceLevel: String(formData.get('experienceLevel') || '').trim() || 'Not Specified',
       description: String(formData.get('description') || '').trim(),
       responsibilities: String(formData.get('responsibilities') || '')
         .split('\n')
@@ -356,16 +357,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean),
-      deadline: String(formData.get('deadline') || '2026-12-31').trim(),
+      deadline: String(formData.get('deadline') || '').trim(),
       applicationUrl: String(formData.get('applicationUrl') || '').trim(),
       originalJobUrl: String(formData.get('originalJobUrl') || formData.get('applicationUrl') || '').trim(),
       employer: String(formData.get('employer') || formData.get('company') || '').trim(),
-      sourceName: String(formData.get('sourceName') || 'BIO-INEXA Portal Direct').trim(),
+      sourceName: String(formData.get('sourceName') || '').trim() || 'Direct Employer Portal',
       verificationStatus: (formData.get('verificationStatus') as any) || 'Pending Verification',
+      recheckDate: String(formData.get('recheckDate') || '').trim(),
       verificationNotes: String(formData.get('verificationNotes') || '').trim(),
       status: String(formData.get('status') || 'Active'),
       featured: formData.get('featured') === 'on'
     };
+
+    if (jobPayload.applicationUrl) {
+      const urlCheck = validateApplicationUrl(jobPayload.applicationUrl);
+      if (!urlCheck.valid) {
+        addToast(`Invalid application URL: ${urlCheck.reason}`, 'error');
+        return;
+      }
+    }
 
     try {
       if (editingJob) {
@@ -434,7 +444,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
     try {
       const updated = await adminApi.updateJobStatus(id, {
         isApproved: false,
-        isExpired: true,
+        isExpired: false,
         status: 'Rejected',
         verificationStatus: 'Rejected'
       });
@@ -458,14 +468,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
       title: String(formData.get('title') || '').trim(),
       organization: String(formData.get('organization') || '').trim(),
       category: String(formData.get('category') || 'Industrial R&D').trim(),
-      location: String(formData.get('location') || 'India').trim(),
+      location: String(formData.get('location') || '').trim(),
       mode: String(formData.get('workMode') || 'On-site Lab').trim(),
       workMode: String(formData.get('workMode') || 'On-site Lab').trim(),
-      stipend: String(formData.get('stipend') || 'Competitive Stipend').trim(),
-      duration: String(formData.get('duration') || '3 Months').trim(),
+      stipend: String(formData.get('stipend') || '').trim(),
+      duration: String(formData.get('duration') || '').trim(),
       deadline: String(formData.get('deadline') || '').trim(),
       eligibility: String(formData.get('eligibility') || '').trim(),
-      sourceName: String(formData.get('sourceName') || 'BIO-INEXA Admin Portal').trim(),
+      sourceName: String(formData.get('sourceName') || '').trim() || 'BIO-INEXA Admin Portal',
       sourceUrl: String(formData.get('sourceUrl') || formData.get('applicationUrl') || '').trim(),
       applicationUrl: String(formData.get('applicationUrl') || '').trim(),
       verificationStatus: String(formData.get('verificationStatus') || 'Pending Verification'),
@@ -481,6 +491,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
         .filter(Boolean),
       featured: formData.get('featured') === 'on'
     };
+
+    if (payload.applicationUrl) {
+      const urlCheck = validateApplicationUrl(payload.applicationUrl);
+      if (!urlCheck.valid) {
+        addToast(`Invalid internship application URL: ${urlCheck.reason}`, 'error');
+        return;
+      }
+    }
 
     try {
       if (editingInternship) {
@@ -1628,8 +1646,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
                               <div className="text-[11px] text-slate-400">{job.location} ({job.type})</div>
                             </td>
                             <td className="py-3 px-4">
-                              <div className="font-mono text-emerald-600 font-semibold">{job.salary}</div>
-                              <div className="text-[11px] text-slate-400">Deadline: {job.deadline}</div>
+                              <div className="font-mono text-emerald-600 font-semibold">{job.salary || 'Not Disclosed'}</div>
+                              <div className="text-[11px] text-slate-400">Deadline: {job.deadline || 'Not Specified'}</div>
                             </td>
                             <td className="py-3 px-4">
                               <div className="flex flex-col gap-1 items-start">
@@ -1661,6 +1679,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
                                 )}
                                 <div className="text-[10px] text-slate-400">
                                   Source: {job.sourceName || 'Direct'} · Verified: {job.lastVerificationDate || 'Never'}
+                                  {job.recheckDate ? ` · Recheck: ${job.recheckDate}` : ''}
                                 </div>
                               </div>
                             </td>
@@ -1712,6 +1731,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
                                   </button>
                                 )}
 
+                                {job.isApproved && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleJobApproval(job.id, true)}
+                                    className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300 rounded-lg text-[11px] font-bold border border-slate-200 dark:border-slate-700 cursor-pointer"
+                                    title="Unpublish job from public portal"
+                                  >
+                                    Unpublish
+                                  </button>
+                                )}
+
                                 {/* Audit & Verify Dedicated Modal */}
                                 <button
                                   type="button"
@@ -1722,6 +1752,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
                                     setVerifyModalDate(
                                       initialStatus === 'Pending Verification' ? '' : (job.lastVerificationDate || '')
                                     );
+                                    setVerifyModalRecheckDate(job.recheckDate || '');
                                     setVerifyingJobHistory([]);
                                     setIsVerificationModalOpen(true);
                                     setIsLoadingJobHistory(true);
@@ -2688,10 +2719,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
                                   className={`px-1.5 py-0.5 rounded-md text-[9px] font-bold uppercase ${
                                     pricingType === 'free'
                                       ? 'bg-emerald-600 text-white'
-                                      : 'bg-indigo-600 text-white'
+                                      : pricingType === 'paid'
+                                        ? 'bg-indigo-600 text-white'
+                                        : 'bg-slate-600 text-white'
                                   }`}
                                 >
-                                  {pricingType}
+                                  {pricingType === 'unspecified' ? 'Fee TBA' : pricingType}
                                 </span>
                                 {expired && (
                                   <span className="px-1.5 py-0.5 rounded-md text-[9px] font-bold uppercase bg-rose-700 text-white">
@@ -3850,11 +3883,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="block font-bold text-slate-700 dark:text-slate-300">Location</label>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300">Location *</label>
                   <input
                     type="text"
                     name="location"
-                    defaultValue={editingJob?.location || 'Bengaluru, Karnataka'}
+                    required
+                    defaultValue={editingJob?.location || ''}
+                    placeholder="e.g. Bengaluru, Karnataka or Remote"
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none"
                   />
                 </div>
@@ -3872,13 +3907,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div className="space-y-1">
                   <label className="block font-bold text-slate-700 dark:text-slate-300">Salary / Stipend</label>
                   <input
                     type="text"
                     name="salary"
-                    defaultValue={editingJob?.salary || '₹10,50,000 - ₹14,00,000 / yr'}
+                    defaultValue={editingJob?.salary || ''}
+                    placeholder="e.g. ₹8–12 LPA or Not Disclosed"
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none"
                   />
                 </div>
@@ -3887,16 +3923,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
                   <input
                     type="text"
                     name="qualification"
-                    defaultValue={editingJob?.qualification || 'M.Sc / M.Tech in Biotechnology'}
+                    defaultValue={editingJob?.qualification || ''}
+                    placeholder="e.g. M.Sc / M.Tech / Ph.D in Life Sciences"
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none"
                   />
+                </div>
+                <div className="space-y-1">
+                  <label className="block font-bold text-slate-700 dark:text-slate-300">Experience Level</label>
+                  <select
+                    name="experienceLevel"
+                    defaultValue={editingJob?.experienceLevel || 'Not Specified'}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none"
+                  >
+                    <option value="Not Specified">Not Specified</option>
+                    <option value="Fresher (0-1 yr)">Fresher (0-1 yr)</option>
+                    <option value="Junior (1-3 yrs)">Junior (1-3 yrs)</option>
+                    <option value="Mid-level (3-5 yrs)">Mid-level (3-5 yrs)</option>
+                    <option value="Senior (5+ yrs)">Senior (5+ yrs)</option>
+                    <option value="Ph.D / Postdoc">Ph.D / Postdoc</option>
+                  </select>
                 </div>
                 <div className="space-y-1">
                   <label className="block font-bold text-slate-700 dark:text-slate-300">Application Deadline</label>
                   <input
                     type="date"
                     name="deadline"
-                    defaultValue={editingJob?.deadline || '2026-12-15'}
+                    defaultValue={editingJob?.deadline || ''}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none"
                   />
                 </div>
@@ -3999,17 +4051,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
                 </div>
               </div>
 
-              <div className="space-y-1">
-                <label className="block font-bold text-slate-700 dark:text-slate-300">
-                  Verification Notes / Audit Log
-                </label>
-                <input
-                  type="text"
-                  name="verificationNotes"
-                  defaultValue={editingJob?.verificationNotes || ''}
-                  placeholder="e.g. Cross-checked with official HR notification on March 2026."
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2 space-y-1">
+                  <label className="block font-bold text-slate-700 dark:text-slate-300">
+                    Verification Notes / Audit Log
+                  </label>
+                  <input
+                    type="text"
+                    name="verificationNotes"
+                    defaultValue={editingJob?.verificationNotes || ''}
+                    placeholder="e.g. Cross-checked with official HR notification."
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="block font-bold text-slate-700 dark:text-slate-300">
+                    Next Verification Recheck Date
+                  </label>
+                  <input
+                    type="date"
+                    name="recheckDate"
+                    defaultValue={editingJob?.recheckDate || ''}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none"
+                  />
+                </div>
               </div>
 
               <div className="flex items-center justify-between pt-2">
@@ -4085,7 +4150,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
                   status === 'Pending Verification' ? '' : (verifyModalDate || new Date().toISOString().split('T')[0]);
 
                 try {
-                  const updated = await adminApi.verifyJob(verifyingJob.id, status, notes, lastVerificationDate);
+                  const updated = await adminApi.verifyJob(
+                    verifyingJob.id,
+                    status,
+                    notes,
+                    lastVerificationDate,
+                    verifyModalRecheckDate
+                  );
                   setJobs(jobs.map((j) => (j.id === verifyingJob.id ? updated : j)));
                   addToast(`Audit decision saved for "${verifyingJob.title}": Status set to ${status}.`, 'success');
                   setIsVerificationModalOpen(false);
@@ -4103,7 +4174,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
                   {verifyingJob.title}
                 </div>
                 <div className="text-xs text-teal-600 font-semibold mt-0.5">
-                  {verifyingJob.company} · {verifyingJob.location} · {verifyingJob.salary}
+                  {verifyingJob.company} · {verifyingJob.location || 'Not Specified'} · {verifyingJob.salary || 'Not Disclosed'}
                 </div>
               </div>
 
@@ -4211,7 +4282,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
               })()}
 
               {/* Dates & Status Decisions */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div className="space-y-1">
                   <label className="block font-bold text-slate-700 dark:text-slate-300">
                     5. Publication Date
@@ -4219,7 +4290,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
                   <input
                     type="text"
                     disabled
-                    value={verifyingJob.publicationDate || verifyingJob.postedDate || 'Active'}
+                    value={verifyingJob.publicationDate || verifyingJob.postedDate || 'Not Specified'}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200"
                   />
                 </div>
@@ -4231,7 +4302,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
                   <input
                     type="text"
                     disabled
-                    value={verifyingJob.expiryDate || verifyingJob.deadline}
+                    value={verifyingJob.expiryDate || verifyingJob.deadline || 'Not Specified'}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-medium"
                   />
                 </div>
@@ -4248,6 +4319,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
                     value={verifyModalDate}
                     onChange={(e) => setVerifyModalDate(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-bold focus:outline-none disabled:opacity-50 disabled:bg-slate-100 dark:disabled:bg-slate-800"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block font-bold text-slate-700 dark:text-slate-300">
+                    Next Recheck Date
+                  </label>
+                  <input
+                    type="date"
+                    name="recheckDate"
+                    value={verifyModalRecheckDate}
+                    onChange={(e) => setVerifyModalRecheckDate(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-bold focus:outline-none"
                   />
                 </div>
               </div>
@@ -5011,6 +5095,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
                   >
                     <option value="free">Free</option>
                     <option value="paid">Paid</option>
+                    <option value="unspecified">Not Disclosed / Unspecified</option>
                   </select>
                 </div>
                 <div className="space-y-1">

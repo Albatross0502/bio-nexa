@@ -142,6 +142,7 @@ function mapJobRow(row: any) {
     description: row.description,
     location: row.location,
     qualification: row.qualification || '',
+    experienceLevel: (row.experience_level || '').trim() || 'Not Specified',
     skills: parseJsonArray(row.skills),
     employmentType: row.employment_type || 'Full-time',
     salary: row.salary || 'Competitive',
@@ -171,10 +172,12 @@ function mapJobRow(row: any) {
 
 export function formatAdminJob(job: ReturnType<typeof mapJobRow>) {
   const deadline = job.expiryDate || '';
+  const isRejected = job.verificationStatus === 'Rejected';
   const isExpired =
-    !job.isActive ||
-    job.verificationStatus === 'Expired' ||
-    (Boolean(deadline) && deadline < new Date().toISOString().split('T')[0]);
+    !isRejected &&
+    (!job.isActive ||
+      job.verificationStatus === 'Expired' ||
+      (Boolean(deadline) && deadline < new Date().toISOString().split('T')[0]));
 
   return {
     id: job.id,
@@ -186,7 +189,7 @@ export function formatAdminJob(job: ReturnType<typeof mapJobRow>) {
     type: job.employmentType,
     salary: job.salary,
     qualification: job.qualification,
-    experienceLevel: 'All Experience Levels',
+    experienceLevel: job.experienceLevel || 'Not Specified',
     description: job.description,
     responsibilities: job.responsibilities || [],
     requirements: job.requirements || [],
@@ -196,7 +199,7 @@ export function formatAdminJob(job: ReturnType<typeof mapJobRow>) {
     publicationDate: job.publicationDate,
     applicationUrl: job.applicationUrl,
     originalJobUrl: job.originalJobUrl || '',
-    status: job.isActive ? (isExpired ? 'Expired' : 'Active') : 'Inactive',
+    status: isRejected ? 'Rejected' : isExpired ? 'Expired' : job.isActive ? 'Active' : 'Inactive',
     featured: job.featured,
     isApproved: job.isApproved,
     isExpired,
@@ -514,6 +517,7 @@ export class SupabaseRepository {
     description: string;
     location: string;
     qualification?: string;
+    experienceLevel?: string;
     skills?: string[];
     employmentType?: string;
     salary?: string;
@@ -552,6 +556,7 @@ export class SupabaseRepository {
           description: input.description,
           location: input.location,
           qualification: input.qualification || '',
+          experience_level: (input.experienceLevel || '').trim() || 'Not Specified',
           skills: input.skills || [],
           employment_type: input.employmentType || 'Full-time',
           salary: input.salary || 'Competitive',
@@ -595,6 +600,9 @@ export class SupabaseRepository {
     if (updates.description !== undefined) patch.description = updates.description;
     if (updates.location !== undefined) patch.location = updates.location;
     if (updates.qualification !== undefined) patch.qualification = updates.qualification;
+    if (updates.experienceLevel !== undefined) {
+      patch.experience_level = String(updates.experienceLevel || '').trim() || 'Not Specified';
+    }
     if (updates.skills !== undefined) patch.skills = updates.skills;
     if (updates.employmentType !== undefined || updates.type !== undefined) {
       patch.employment_type = updates.employmentType ?? updates.type;

@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getJobByIdOrSlug, getAllUnifiedJobs, isApplicationLinkActionable, slugify } from './jobService';
+import {
+  extractJobFilterOptions,
+  filterUnifiedJobs,
+  getAllUnifiedJobs,
+  getJobByIdOrSlug,
+  isApplicationLinkActionable,
+  mapJobToUnified,
+  slugify,
+  type UnifiedJob,
+} from './jobService';
 
 test('slugify converts titles into clean URL-friendly slugs', () => {
   assert.equal(slugify('Senior Bioprocess Scientist - Upstream Fermentation'), 'senior-bioprocess-scientist-upstream-fermentation');
@@ -67,3 +76,200 @@ test('isApplicationLinkActionable validates links correctly', () => {
   };
   assert.equal(isApplicationLinkActionable(mockNoLinkJob), false);
 });
+
+test('getAllUnifiedJobs with isHydrated=true & includeOpportunities=false returns strictly backend jobs without seed/workshop pollution', () => {
+  const emptyHydrated = getAllUnifiedJobs([], { isHydrated: true, includeOpportunities: false });
+  assert.equal(emptyHydrated.length, 0);
+
+  const single = getAllUnifiedJobs(
+    [
+      {
+        id: 'db-live-1',
+        slug: 'db-live-1',
+        title: 'Downstream Purification Scientist',
+        company: 'Biocon Biologics',
+        location: 'Bengaluru, Karnataka',
+        type: 'Full-time',
+        sector: 'Private Biopharma',
+        experienceLevel: 'Mid-level (2-5 yrs)',
+        qualification: 'M.Sc Biotechnology',
+        salary: '',
+        postedDate: '2026-11-10',
+        deadline: '2027-01-15',
+        description: 'Chromatography and TFF scale-up.',
+        responsibilities: [],
+        requirements: [],
+        skills: ['HPLC', 'TFF'],
+        source: { name: 'Biocon Careers', url: 'https://www.biocon.com/careers/', isExternal: true },
+        applicationUrl: 'https://www.biocon.com/careers/',
+        verificationStatus: 'Verified',
+        isVerified: true,
+      },
+    ],
+    { isHydrated: true, includeOpportunities: false }
+  );
+
+  assert.equal(single.length, 1);
+  assert.equal(single[0].id, 'db-live-1');
+  assert.equal(single[0].salary, 'Not Disclosed');
+  assert.equal(single[0].verificationStatus, 'Verified');
+});
+
+test('filterUnifiedJobs enforces strict AND behavior across 2, 3, and 6 combined filters', () => {
+  const sampleJobs: UnifiedJob[] = [
+    mapJobToUnified({
+      id: 'j-a',
+      slug: 'j-a',
+      title: 'Upstream Bioprocess Associate',
+      company: 'Biocon Biologics',
+      location: 'Bengaluru, Karnataka',
+      type: 'Full-time',
+      sector: 'Private Biopharma',
+      experienceLevel: 'Fresher (0-1 yr)',
+      qualification: 'M.Sc Biotechnology',
+      salary: '₹6 LPA',
+      postedDate: '2026-11-01',
+      deadline: '2027-06-30',
+      description: 'Mammalian cell culture and bioreactor operations.',
+      responsibilities: [],
+      requirements: [],
+      skills: ['Bioreactor', 'Cell Culture'],
+      source: { name: 'Biocon', url: 'https://www.biocon.com/careers/', isExternal: true },
+      applicationUrl: 'https://www.biocon.com/careers/',
+      verificationStatus: 'Verified',
+      isVerified: true,
+    }),
+    mapJobToUnified({
+      id: 'j-b',
+      slug: 'j-b',
+      title: 'Project Research Fellow (CRISPR)',
+      company: 'CSIR-IGIB',
+      location: 'New Delhi, Delhi',
+      type: 'Project Contract',
+      sector: 'Research Institute',
+      experienceLevel: 'Fresher',
+      qualification: 'M.Sc / M.Tech Life Sciences',
+      salary: '₹37,000 + HRA',
+      postedDate: '2026-11-01',
+      deadline: '2027-06-30',
+      description: 'CRISPR genome editing research.',
+      responsibilities: [],
+      requirements: [],
+      skills: ['CRISPR', 'PCR'],
+      source: { name: 'CSIR-IGIB', url: 'https://www.igib.res.in/', isExternal: true },
+      applicationUrl: 'https://www.igib.res.in/',
+      verificationStatus: 'Pending Verification',
+      isVerified: false,
+    }),
+    mapJobToUnified({
+      id: 'j-c',
+      slug: 'j-c',
+      title: 'Senior Analytical QC Lead',
+      company: 'Syngene International',
+      location: 'Bengaluru, Karnataka',
+      type: 'Full Time',
+      sector: 'Private Biopharma',
+      experienceLevel: 'Senior (5+ yrs)',
+      qualification: 'Ph.D Analytical Chemistry',
+      salary: '₹18 LPA',
+      postedDate: '2026-11-01',
+      deadline: '2024-01-10',
+      description: 'Expired analytical lead opening.',
+      responsibilities: [],
+      requirements: [],
+      skills: ['HPLC', 'LC-MS'],
+      source: { name: 'Syngene', url: 'https://www.syngeneintl.com/careers/', isExternal: true },
+      applicationUrl: 'https://www.syngeneintl.com/careers/',
+      verificationStatus: 'Verified',
+      isVerified: true,
+    }),
+  ];
+
+  // Dynamic options extraction should capture real stored values
+  const options = extractJobFilterOptions(sampleJobs);
+  assert.ok(options.sectors.includes('Private Biopharma'));
+  assert.ok(options.sectors.includes('Research Institute'));
+  assert.ok(options.locations.includes('Bengaluru, Karnataka'));
+  assert.ok(options.locations.includes('New Delhi, Delhi'));
+
+  // 2-filter combination: Sector + Location
+  const biopharmaBlr = filterUnifiedJobs(sampleJobs, {
+    sector: 'Private Biopharma',
+    location: 'Bengaluru',
+  });
+  assert.deepEqual(biopharmaBlr.map((j) => j.id), ['j-a', 'j-c']);
+
+  // 3-filter combination: Sector + Location + VerificationStatus (excludes expired j-c!)
+  const verifiedBiopharmaBlr = filterUnifiedJobs(sampleJobs, {
+    sector: 'Private Biopharma',
+    location: 'Bengaluru',
+    verificationStatus: 'Verified',
+  });
+  assert.deepEqual(verifiedBiopharmaBlr.map((j) => j.id), ['j-a']);
+
+  // Normalized hyphen/casing matching: "Contract" matches "Project Contract", "Fresher (0-1 yr)" matches "Fresher"
+  const fresherContract = filterUnifiedJobs(sampleJobs, {
+    type: 'Contract',
+    experience: 'Fresher (0-1 yr)',
+    qualification: 'M.Sc',
+    verificationStatus: 'Pending Verification',
+  });
+  assert.deepEqual(fresherContract.map((j) => j.id), ['j-b']);
+
+  // Conflicting combination returns empty cleanly
+  const impossible = filterUnifiedJobs(sampleJobs, {
+    sector: 'Research Institute',
+    location: 'Bengaluru',
+  });
+  assert.equal(impossible.length, 0);
+
+  // Expired status filter surfaces past-deadline j-c specifically
+  const expiredOnly = filterUnifiedJobs(sampleJobs, {
+    verificationStatus: 'Expired',
+  });
+  assert.deepEqual(expiredOnly.map((j) => j.id), ['j-c']);
+});
+
+test('isJobQuickApplyAllowed permits only active, non-expired, Verified jobs', async () => {
+  const { isJobQuickApplyAllowed } = await import('./jobService');
+  const activeVerified = mapJobToUnified({
+    id: 'qa-1',
+    slug: 'qa-1',
+    title: 'QC Analyst',
+    company: 'Biocon Biologics',
+    location: 'Bengaluru',
+    type: 'Full-time',
+    sector: 'Private Biopharma',
+    experienceLevel: 'Fresher (0-1 yr)',
+    qualification: 'M.Sc',
+    salary: '₹6 LPA',
+    postedDate: '2026-11-01',
+    deadline: '2027-06-30',
+    description: 'HPLC testing.',
+    responsibilities: [],
+    requirements: [],
+    skills: ['HPLC'],
+    source: { name: 'Biocon', url: 'https://www.biocon.com/careers/', isExternal: true },
+    applicationUrl: 'https://www.biocon.com/careers/',
+    verificationStatus: 'Verified',
+    isVerified: true,
+  });
+
+  assert.equal(isJobQuickApplyAllowed(activeVerified), true);
+  assert.equal(
+    isJobQuickApplyAllowed({ ...activeVerified, verificationStatus: 'Pending Verification', isVerified: false }),
+    false
+  );
+  assert.equal(
+    isJobQuickApplyAllowed({ ...activeVerified, verificationStatus: 'Link Unavailable', isVerified: false }),
+    false
+  );
+  assert.equal(
+    isJobQuickApplyAllowed({ ...activeVerified, verificationStatus: 'Rejected', isVerified: false }),
+    false
+  );
+  assert.equal(isJobQuickApplyAllowed({ ...activeVerified, isExpired: true, status: 'Expired' }), false);
+  assert.equal(isJobQuickApplyAllowed({ ...activeVerified, isClosed: true, status: 'Closed' }), false);
+});
+
+

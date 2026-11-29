@@ -110,16 +110,29 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({ course, on
               <span>{isThirdParty ? 'Third-Party Course' : 'BIO-INEXA Provided'}</span>
             </span>
 
-            <span
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                pricingType === 'free'
-                  ? 'bg-emerald-600/90 text-white'
-                  : 'bg-indigo-600/90 text-white'
-              }`}
-            >
-              <Tag className="w-3 h-3" />
-              <span>{pricingType === 'free' ? 'Free' : 'Paid'}</span>
-            </span>
+            {course.level && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-800/85 text-teal-200 border border-teal-400/30">
+                <span>{course.level}</span>
+              </span>
+            )}
+
+            {(Boolean((course.fees || '').trim()) || course.pricingType === 'free' || course.pricingType === 'paid') && (pricingType === 'free' || pricingType === 'paid') ? (
+              <span
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                  pricingType === 'free'
+                    ? 'bg-emerald-600/90 text-white'
+                    : 'bg-indigo-600/90 text-white'
+                }`}
+              >
+                <Tag className="w-3 h-3" />
+                <span>{pricingType === 'free' ? 'Free' : 'Paid'}</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-800/85 text-slate-200 border border-slate-600/50">
+                <Tag className="w-3 h-3" />
+                <span>Fee Not Specified</span>
+              </span>
+            )}
 
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
@@ -186,7 +199,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({ course, on
 
             <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl">
               <span className="text-[10px] text-slate-400 block">
-                Fees ({pricingType === 'free' ? 'Free' : 'Paid'})
+                Fees ({pricingType === 'free' ? 'Free' : pricingType === 'paid' ? 'Paid' : 'Not Specified'})
               </span>
               <span className="font-bold text-emerald-700 dark:text-emerald-400 mt-0.5 block">
                 {course.fees || 'Not specified'}

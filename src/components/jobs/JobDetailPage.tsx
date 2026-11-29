@@ -4,6 +4,7 @@ import {
   getJobByIdOrSlug, 
   getAllUnifiedJobs, 
   isApplicationLinkActionable, 
+  isJobQuickApplyAllowed,
   parseApplicationDestination,
   getOfficialEmployerPortal,
   mapJobToUnified,
@@ -154,18 +155,22 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
               employer: j.employer,
               location: j.location,
               type: (j.employmentType || 'Full-time') as Job['type'],
-              sector: (j.sector || 'Private Biopharma') as Job['sector'],
-              experienceLevel: 'Mid-level (2-5 yrs)',
-              qualification: (j.qualification || 'M.Sc / M.Tech') as Job['qualification'],
+              sector: (j.sector || 'Biotechnology') as Job['sector'],
+              experienceLevel: (j.experienceLevel || '').trim() || 'Not Specified',
+              qualification: (j.qualification || '') as Job['qualification'],
               salary: j.salary || 'Not Disclosed',
               postedDate: j.publicationDate || '',
               deadline: j.expiryDate || 'Not Specified',
               publicationDate: j.publicationDate || '',
               expiryDate: j.expiryDate || 'Not Specified',
               lastVerificationDate: j.lastVerificationDate || '',
+              recheckDate: j.recheckDate || '',
               verificationStatus: verStatus,
               verificationNotes: j.verificationNotes,
               isVerified: verStatus === 'Verified',
+              isApproved: j.isApproved !== undefined ? Boolean(j.isApproved) : undefined,
+              isActive: j.isActive !== undefined ? Boolean(j.isActive) : undefined,
+              isExpired: j.isExpired !== undefined ? Boolean(j.isExpired) : undefined,
               description: j.description || '',
               responsibilities: j.responsibilities || [],
               requirements: j.requirements || [],
@@ -199,15 +204,15 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
     };
   }, [inMemoryJob?.id, jobId]);
 
-  // Modals state
+  // Modals state (no fabricated demo phone or CV filename)
   const [isQuickApplying, setIsQuickApplying] = useState(false);
-  const [applicantName, setApplicantName] = useState(currentUser.name);
-  const [applicantEmail, setApplicantEmail] = useState(currentUser.email);
-  const [phone, setPhone] = useState('+91 98765 43210');
+  const [applicantName, setApplicantName] = useState(currentUser.name || '');
+  const [applicantEmail, setApplicantEmail] = useState(currentUser.email || '');
+  const [phone, setPhone] = useState('');
   const [qualification, setQualification] = useState<'B.Sc / B.Tech' | 'M.Sc / M.Tech' | 'Ph.D / Postdoc'>('M.Sc / M.Tech');
-  const [experienceYears, setExperienceYears] = useState('1 Year Postgrad Wet-Lab Project');
+  const [experienceYears, setExperienceYears] = useState('');
   const [coverNote, setCoverNote] = useState('');
-  const [cvFileName, setCvFileName] = useState('Aarav_Gautam_Biotech_CV.pdf');
+  const [cvFileName, setCvFileName] = useState('');
 
   // External Destination Safety Guard Modal
   const [isRedirectModalOpen, setIsRedirectModalOpen] = useState(false);
@@ -225,11 +230,14 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
   const [reportDetails, setReportDetails] = useState('');
   const [reporterEmail, setReporterEmail] = useState(currentUser.email || '');
 
-  // Related jobs
+  // Related jobs (authoritative DB jobs only)
   const relatedJobs = useMemo(() => {
     if (!job) return [];
-    return getAllUnifiedJobs(jobs)
-      .filter(j => j.id !== job.id)
+    return getAllUnifiedJobs(jobs, {
+      includeOpportunityStore: false,
+      allowSeedFallback: false,
+    })
+      .filter((j) => j.id !== job.id && !j.isExpired)
       .slice(0, 3);
   }, [job, jobs]);
 
@@ -276,9 +284,7 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
       externalUrl: job.applicationUrl,
     });
     setIsRedirectModalOpen(false);
-    // Proceed to authentic external employer portal in fresh secure tab
-    window.open(job.applicationUrl, '_blank', 'noopener,noreferrer');
-    addToast(`Navigating to ${destinationInfo?.domain || 'external portal'}...`, 'info');
+    addToast(`Opening ${destinationInfo?.domain || 'external portal'} in a new tab...`, 'info');
   };
 
   const handleQuickApplySubmit = async (e: React.FormEvent) => {
@@ -510,7 +516,7 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
             <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl">
               <span className="text-slate-400 block font-medium">Qualification</span>
               <strong className="text-slate-900 dark:text-white text-sm block mt-0.5 truncate">
-                {job.qualification}
+                {job.qualification || 'Not Specified'}
               </strong>
             </div>
 
@@ -624,11 +630,13 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
                 {job.lastVerificationDate || 'Not yet verified'}
               </div>
               <span className="text-[11px] text-slate-500 block">
-                {job.verificationStatus === 'Pending Verification'
-                  ? 'Awaiting Administrative Audit'
-                  : job.isVerified
-                    ? 'Audited by BIO-INEXA Operations'
-                    : `Status Audited: ${job.verificationStatus}`}
+                {job.recheckDate
+                  ? `Next recheck: ${job.recheckDate}`
+                  : job.verificationStatus === 'Pending Verification'
+                    ? 'Awaiting Administrative Audit'
+                    : job.isVerified
+                      ? 'Audited by BIO-INEXA Operations'
+                      : `Status Audited: ${job.verificationStatus}`}
               </span>
             </div>
 
@@ -931,9 +939,10 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
                   </div>
                 )}
 
-                {/* Quick Apply Button (Native submission modal) */}
-                {!job.isExpired && job.verificationStatus !== 'Expired' && job.verificationStatus !== 'Rejected' && (
+                {/* Quick Apply Button (Verified active jobs only) */}
+                {isJobQuickApplyAllowed(job) && (
                   <button
+                    type="button"
                     onClick={() => setIsQuickApplying(true)}
                     className="w-full py-3 px-4 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-bold text-xs rounded-2xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
                   >
@@ -1080,14 +1089,16 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
                 >
                   Stay on BIO-INEXA
                 </button>
-                <button
-                  type="button"
+                <a
+                  href={job.applicationUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   onClick={handleProceedToExternal}
                   className="px-5 py-2.5 bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] hover:from-blue-900 hover:to-teal-700 text-white text-xs font-bold rounded-xl shadow-md flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>Continue to Employer Application</span>
                   <ExternalLink className="w-3.5 h-3.5" />
-                </button>
+                </a>
               </div>
             </div>
           </div>
@@ -1278,9 +1289,9 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
                     Curriculum Vitae (PDF)
                   </label>
                   <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-between">
-                    <span className="font-mono text-slate-600 dark:text-slate-300">{cvFileName}</span>
+                    <span className="font-mono text-slate-600 dark:text-slate-300">{cvFileName || 'No CV file attached yet'}</span>
                     <label className="cursor-pointer text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline">
-                      Replace
+                      {cvFileName ? 'Replace' : 'Choose file'}
                       <input
                         type="file"
                         accept=".pdf,.doc,.docx"

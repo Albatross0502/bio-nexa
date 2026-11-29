@@ -630,10 +630,11 @@ app.post('/api/jobs/submit', (req: Request, res: Response) => {
       employer,
       description,
       location,
-      qualification: sanitizeString(body.qualification || 'Life Sciences Degree'),
+      qualification: sanitizeString(body.qualification || ''),
+      experienceLevel: sanitizeString(body.experienceLevel || '') || 'Not Specified',
       skills: Array.isArray(body.skills) ? body.skills : [],
       employmentType: sanitizeString(body.employmentType || 'Full-time'),
-      salary: sanitizeString(body.salary || 'Competitive / Disclosed on Interview'),
+      salary: sanitizeString(body.salary || 'Not Disclosed'),
       applicationUrl,
       source: sanitizeString(body.source || 'Direct Employer Submission'),
       originalJobUrl: sanitizeString(body.originalJobUrl || body.applicationUrl),
@@ -1100,9 +1101,17 @@ app.get('/api/opportunities', (req: Request, res: Response) => {
       const branches = matchBranchesForOpportunity({
         title: j.title,
         description: j.description,
-        qualifications: [j.qualification],
+        qualifications: j.qualification ? [j.qualification] : [],
         skills: j.skills
       });
+      const expiredByDate = isJobExpiredByDeadline(j.expiryDate, j.verificationStatus);
+      const effectiveStatus = expiredByDate
+        ? 'Expired'
+        : j.verificationStatus === 'Link Unavailable'
+        ? 'Link Unavailable'
+        : j.isActive
+        ? 'Active'
+        : 'Expired';
       return {
         id: j.id,
         title: j.title,
@@ -1110,21 +1119,22 @@ app.get('/api/opportunities', (req: Request, res: Response) => {
         type: 'biotech_job',
         subCategory: j.sector || 'Biotechnology Jobs',
         branches: branches.length > 0 ? branches : ['biotech'],
-        qualifications: [j.qualification || 'M.Sc / B.Tech'],
-        qualification: j.qualification || 'M.Sc / B.Tech',
+        qualifications: j.qualification ? [j.qualification] : [],
+        qualification: j.qualification || '',
         skills: j.skills || [],
-        experience: 'Mid-level (2-5 yrs)',
+        experience: j.experienceLevel || 'Not Specified',
         salaryOrStipend: j.salary || 'Not Disclosed',
-        salaryTier: 'paid',
+        salaryTier: j.salary ? 'paid' : 'not_disclosed',
         location: j.location,
         workMode,
         deadline: j.expiryDate || undefined,
         postedDate: j.publicationDate,
-        sourceName: j.source || 'BIO-INEXA Verified',
+        sourceName: j.source || 'BIO-INEXA Portal',
         sourceUrl: j.originalJobUrl || j.applicationUrl,
         sourceId: 'bionexa-db-jobs',
         lastVerifiedDate: j.lastVerificationDate || '',
-        status: j.isActive ? 'Active' : 'Expired',
+        verificationStatus: j.verificationStatus,
+        status: effectiveStatus,
         isApproved: j.isApproved,
         isVerified: j.verificationStatus === 'Verified',
         dataCollectionTimestamp: j.updatedAt,
@@ -2284,27 +2294,33 @@ function formatJobForAdmin(j: DbJob) {
     sector: j.sector,
     location: j.location,
     type: j.employmentType,
-    salary: j.salary,
-    qualification: j.qualification,
-    experienceLevel: 'Experienced (3+ yrs)',
+    salary: j.salary || '',
+    qualification: j.qualification || '',
+    experienceLevel: j.experienceLevel || '',
     description: j.description,
     responsibilities: j.responsibilities,
     requirements: j.requirements,
     skills: j.skills,
-    deadline: j.expiryDate,
-    expiryDate: j.expiryDate,
-    publicationDate: j.publicationDate,
+    deadline: j.expiryDate || '',
+    expiryDate: j.expiryDate || '',
+    publicationDate: j.publicationDate || '',
     applicationUrl: j.applicationUrl,
     originalJobUrl: j.originalJobUrl || j.applicationUrl,
-    status: j.isActive ? 'Active' : 'Expired',
+    status:
+      j.verificationStatus === 'Rejected'
+        ? 'Rejected'
+        : !j.isActive || j.verificationStatus === 'Expired'
+          ? 'Expired'
+          : 'Active',
     featured: j.featured,
     isApproved: j.isApproved,
-    isExpired: !j.isActive,
+    isExpired: j.verificationStatus === 'Expired' || (!j.isActive && j.verificationStatus !== 'Rejected'),
     sourceName: j.source,
     originalSource: j.source,
     verificationStatus: j.verificationStatus,
-    lastVerificationDate: j.lastVerificationDate,
-    verificationNotes: j.verificationNotes
+    lastVerificationDate: j.lastVerificationDate || '',
+    recheckDate: j.recheckDate || '',
+    verificationNotes: j.verificationNotes || ''
   };
 }
 
@@ -2551,26 +2567,28 @@ app.post('/api/admin/jobs', requireAdminPermission('jobs:write'), (req: Request,
     const job = bionexaDb.createJob({
       title,
       employer,
-      sector: sanitizeString(body.sector || 'Private Biopharma'),
-      location: sanitizeString(body.location || 'Bengaluru, Karnataka'),
-      employmentType: sanitizeString(body.type || 'Full-time'),
-      salary: sanitizeString(body.salary || 'Competitive / Disclosed on Interview'),
-      qualification: sanitizeString(body.qualification || 'M.Sc in Life Sciences'),
-      description: sanitizeString(body.description || 'Biotechnology professional opening.'),
+      sector: sanitizeString(body.sector || 'Biotechnology'),
+      location: sanitizeString(body.location || ''),
+      employmentType: sanitizeString(body.type || body.employmentType || 'Full-time'),
+      salary: sanitizeString(body.salary || ''),
+      qualification: sanitizeString(body.qualification || ''),
+      experienceLevel: sanitizeString(body.experienceLevel || ''),
+      description: sanitizeString(body.description || ''),
       responsibilities: Array.isArray(body.responsibilities) ? body.responsibilities : [],
       requirements: Array.isArray(body.requirements) ? body.requirements : [],
       skills: Array.isArray(body.skills) ? body.skills : [],
-      expiryDate: sanitizeString(body.deadline || body.expiryDate || '2026-12-31'),
+      expiryDate: sanitizeString(body.deadline || body.expiryDate || ''),
       applicationUrl,
       originalJobUrl: sanitizeString(body.originalJobUrl || body.sourceUrl || applicationUrl),
       publicationDate: sanitizeString(body.publicationDate || new Date().toISOString().split('T')[0]),
       lastVerificationDate,
+      recheckDate: sanitizeString(body.recheckDate || ''),
       verificationStatus,
       verificationNotes: sanitizeString(body.verificationNotes || ''),
       isActive,
       isApproved,
       featured: Boolean(body.featured),
-      source: sanitizeString(body.sourceName || body.originalSource || 'BIO-INEXA Admin Portal')
+      source: sanitizeString(body.sourceName || body.originalSource || body.source || 'BIO-INEXA Admin Portal')
     });
 
     auditAdminAction(req, 'ADMIN_JOB_CREATED', 'job', job.id, { title: job.title, employer: job.employer });
@@ -2587,35 +2605,72 @@ app.put('/api/admin/jobs/:id', requireAdminPermission('jobs:write'), (req: Reque
     const body = req.body;
 
     const updates: Partial<DbJob> = {};
-    if (body.title) updates.title = sanitizeString(body.title);
-    if (body.company || body.employer) updates.employer = sanitizeString(body.company || body.employer);
-    if (body.sector) updates.sector = sanitizeString(body.sector);
-    if (body.location) updates.location = sanitizeString(body.location);
-    if (body.type || body.employmentType) updates.employmentType = sanitizeString(body.type || body.employmentType);
-    if (body.salary) updates.salary = sanitizeString(body.salary);
-    if (body.qualification) updates.qualification = sanitizeString(body.qualification);
-    if (body.description) updates.description = sanitizeString(body.description);
+    if (body.title !== undefined) updates.title = sanitizeString(body.title);
+    if (body.company !== undefined || body.employer !== undefined) {
+      updates.employer = sanitizeString(body.company || body.employer);
+    }
+    if (body.sector !== undefined) updates.sector = sanitizeString(body.sector);
+    if (body.location !== undefined) updates.location = sanitizeString(body.location);
+    if (body.type !== undefined || body.employmentType !== undefined) {
+      updates.employmentType = sanitizeString(body.type || body.employmentType);
+    }
+    if (body.salary !== undefined) updates.salary = sanitizeString(body.salary);
+    if (body.qualification !== undefined) updates.qualification = sanitizeString(body.qualification);
+    if (body.experienceLevel !== undefined) updates.experienceLevel = sanitizeString(body.experienceLevel);
+    if (body.description !== undefined) updates.description = sanitizeString(body.description);
     if (Array.isArray(body.responsibilities)) updates.responsibilities = body.responsibilities;
     if (Array.isArray(body.requirements)) updates.requirements = body.requirements;
     if (Array.isArray(body.skills)) updates.skills = body.skills;
-    if (body.deadline || body.expiryDate) updates.expiryDate = sanitizeString(body.deadline || body.expiryDate);
-    if (body.publicationDate) updates.publicationDate = sanitizeString(body.publicationDate);
-    if (body.originalJobUrl) updates.originalJobUrl = sanitizeString(body.originalJobUrl);
-    if (body.source || body.sourceName) updates.source = sanitizeString(body.source || body.sourceName);
-    if (body.verificationStatus) updates.verificationStatus = body.verificationStatus;
+    if (body.deadline !== undefined || body.expiryDate !== undefined) {
+      updates.expiryDate = sanitizeString(body.deadline ?? body.expiryDate);
+    }
+    if (body.publicationDate !== undefined) updates.publicationDate = sanitizeString(body.publicationDate);
+    if (body.originalJobUrl !== undefined) updates.originalJobUrl = sanitizeString(body.originalJobUrl);
+    if (body.source !== undefined || body.sourceName !== undefined) {
+      updates.source = sanitizeString(body.source || body.sourceName);
+    }
+    if (body.recheckDate !== undefined) updates.recheckDate = sanitizeString(body.recheckDate);
     if (body.lastVerificationDate !== undefined) updates.lastVerificationDate = sanitizeString(body.lastVerificationDate);
     if (body.verificationNotes !== undefined) updates.verificationNotes = sanitizeString(body.verificationNotes);
-    if (body.applicationUrl) {
+    if (body.applicationUrl !== undefined) {
       const url = sanitizeString(body.applicationUrl);
-      if (!isValidHttpUrl(url)) {
-        res.status(400).json({ error: 'Validation Error', message: 'Application URL must start with http:// or https://' });
+      const urlCheck = validateApplicationUrl(url);
+      if (!urlCheck.valid) {
+        res.status(400).json({
+          error: 'Validation Error',
+          message: urlCheck.reason || 'Application URL must be a valid external http:// or https:// URL.'
+        });
         return;
       }
-      updates.applicationUrl = url;
+      updates.applicationUrl = urlCheck.normalizedUrl;
+    }
+    if (body.verificationStatus !== undefined) {
+      const normalizedStatus = normalizeJobVerificationStatus(body.verificationStatus);
+      updates.verificationStatus = normalizedStatus;
+      // Keep approval & publication state strictly truthful: Pending/Rejected records must not stay publicly approved
+      if (normalizedStatus === 'Pending Verification') {
+        updates.isApproved = false;
+        updates.lastVerificationDate = '';
+      } else if (normalizedStatus === 'Rejected') {
+        updates.isApproved = false;
+        updates.isActive = false;
+      } else if (normalizedStatus === 'Expired') {
+        updates.isActive = false;
+      } else if (normalizedStatus === 'Verified') {
+        updates.isApproved = true;
+        updates.isActive = true;
+        if (!updates.lastVerificationDate) {
+          updates.lastVerificationDate = new Date().toISOString().split('T')[0];
+        }
+      }
     }
     if (body.featured !== undefined) updates.featured = Boolean(body.featured);
-    if (body.isApproved !== undefined) updates.isApproved = Boolean(body.isApproved);
-    if (body.isExpired !== undefined) updates.isActive = !body.isExpired;
+    if (body.isApproved !== undefined && body.verificationStatus === undefined) {
+      updates.isApproved = Boolean(body.isApproved);
+    }
+    if (body.isExpired !== undefined && body.verificationStatus === undefined) {
+      updates.isActive = !body.isExpired;
+    }
 
     const updated = bionexaDb.updateJob(id, updates);
     if (!updated) {
@@ -2717,7 +2772,7 @@ app.get('/api/admin/jobs/:id/verifications', requireAdminPermission('dashboard:r
 app.post('/api/admin/jobs/:id/verify', requireAdminPermission('jobs:verify'), (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { status, notes, lastVerificationDate } = req.body || {};
+    const { status, notes, lastVerificationDate, recheckDate } = req.body || {};
     const adminUser = (req as any).adminUser;
 
     const existing = bionexaDb.getJobById(id);
@@ -2752,7 +2807,8 @@ app.post('/api/admin/jobs/:id/verify', requireAdminPermission('jobs:verify'), (r
       adminUser?.email || adminUser?.username || 'admin@bionexa.org',
       requestedStatus,
       sanitizeString(notes),
-      requestedStatus === 'Pending Verification' ? '' : sanitizeString(lastVerificationDate) || undefined
+      requestedStatus === 'Pending Verification' ? '' : sanitizeString(lastVerificationDate) || undefined,
+      recheckDate !== undefined ? sanitizeString(recheckDate) : undefined
     );
 
     if (!verified) {

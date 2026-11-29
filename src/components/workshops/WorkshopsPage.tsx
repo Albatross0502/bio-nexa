@@ -43,6 +43,8 @@ export const WorkshopsPage: React.FC = () => {
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [availabilityFilter, setAvailabilityFilter] = useState<string>('all');
   const [includeExpired, setIncludeExpired] = useState<boolean>(true);
+  const WORKSHOPS_PAGE_SIZE = 12;
+  const [visibleCount, setVisibleCount] = useState<number>(WORKSHOPS_PAGE_SIZE);
   const [selectedWorkshop, setSelectedWorkshop] = useState<UnifiedWorkshop | null>(null);
 
   // Submit Workshop modal state (queues as pending for admin approval)
@@ -84,9 +86,9 @@ export const WorkshopsPage: React.FC = () => {
 
   const availableCategories = useMemo(() => extractWorkshopCategories(workshops), [workshops]);
 
-  // Filtered workshops
+  // Filtered workshops — always sort active/upcoming/ongoing sessions before expired/completed
   const filteredWorkshops = useMemo(() => {
-    return filterWorkshops(workshops, {
+    const matches = filterWorkshops(workshops, {
       format: formatFilter,
       status: statusFilter,
       availability: availabilityFilter,
@@ -94,7 +96,22 @@ export const WorkshopsPage: React.FC = () => {
       includeExpired,
       search: searchQuery
     });
+    return [...matches].sort((a, b) => {
+      const aExpired = isWorkshopExpired(a) || normalizeWorkshopStatus(a.status) === 'completed';
+      const bExpired = isWorkshopExpired(b) || normalizeWorkshopStatus(b.status) === 'completed';
+      if (aExpired !== bExpired) return aExpired ? 1 : -1;
+      return 0;
+    });
   }, [workshops, formatFilter, statusFilter, availabilityFilter, categoryFilter, includeExpired, searchQuery]);
+
+  useEffect(() => {
+    setVisibleCount(WORKSHOPS_PAGE_SIZE);
+  }, [formatFilter, statusFilter, availabilityFilter, categoryFilter, includeExpired, searchQuery]);
+
+  const displayedWorkshops = useMemo(
+    () => filteredWorkshops.slice(0, visibleCount),
+    [filteredWorkshops, visibleCount]
+  );
 
   // Statistics derived strictly from saved database records
   const stats = useMemo(() => {
@@ -120,6 +137,7 @@ export const WorkshopsPage: React.FC = () => {
     setAvailabilityFilter('all');
     setIncludeExpired(true);
     setSearchQuery('');
+    setVisibleCount(WORKSHOPS_PAGE_SIZE);
   };
 
   const handleWorkshopSubmission = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -269,7 +287,7 @@ export const WorkshopsPage: React.FC = () => {
             <div className="pt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-teal-100">
               <div>
                 <strong className="text-white text-base font-mono font-bold mr-1">{stats.total}</strong>
-                <span>Verified Programs</span>
+                <span>Published Programs</span>
               </div>
               <div className="hidden sm:block w-1 h-1 rounded-full bg-teal-300/60" />
               <div>
@@ -437,8 +455,8 @@ export const WorkshopsPage: React.FC = () => {
         {/* Results Counter & Credibility Banner */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500">
           <div>
-            Showing <strong className="text-slate-900 dark:text-white font-mono">{filteredWorkshops.length}</strong> of{' '}
-            <strong className="text-slate-900 dark:text-white font-mono">{workshops.length}</strong> verified biotechnology workshops
+            Showing <strong className="text-slate-900 dark:text-white font-mono">{displayedWorkshops.length}</strong> of{' '}
+            <strong className="text-slate-900 dark:text-white font-mono">{filteredWorkshops.length}</strong> matching biotechnology workshops
           </div>
 
           <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/60 px-3 py-1 rounded-xl">
@@ -485,28 +503,41 @@ export const WorkshopsPage: React.FC = () => {
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredWorkshops.map((ws) => (
-              <WorkshopCard
-                key={ws.id}
-                workshop={ws}
-                onSelectDetails={(selected) => setSelectedWorkshop(selected)}
-                isBookmarked={isItemSaved(ws.id)}
-                onToggleBookmark={(id, title) =>
-                  toggleSaveItem(id, title, {
-                    itemType: 'workshop',
-                    organization: ws.organizer || ws.instructor || '',
-                    location: ws.venue || ws.format || '',
-                    url: '/workshops',
-                    metadata: {
-                      date: ws.date || '',
-                      format: ws.format || '',
-                      registrationLink: ws.registrationLink || '',
-                    },
-                  })
-                }
-              />
-            ))}
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {displayedWorkshops.map((ws) => (
+                <WorkshopCard
+                  key={ws.id}
+                  workshop={ws}
+                  onSelectDetails={(selected) => setSelectedWorkshop(selected)}
+                  isBookmarked={isItemSaved(ws.id)}
+                  onToggleBookmark={(id, title) =>
+                    toggleSaveItem(id, title, {
+                      itemType: 'workshop',
+                      organization: ws.organizer || ws.instructor || '',
+                      location: ws.venue || ws.format || '',
+                      url: '/workshops',
+                      metadata: {
+                        date: ws.date || '',
+                        format: ws.format || '',
+                        registrationLink: ws.registrationLink || '',
+                      },
+                    })
+                  }
+                />
+              ))}
+            </div>
+            {filteredWorkshops.length > visibleCount && (
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => prev + WORKSHOPS_PAGE_SIZE)}
+                  className="px-5 py-2.5 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                >
+                  Load more workshops ({filteredWorkshops.length - visibleCount} remaining)
+                </button>
+              </div>
+            )}
           </div>
         )}
 

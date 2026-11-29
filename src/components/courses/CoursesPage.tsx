@@ -59,7 +59,7 @@ interface SubmitCourseFormState {
   deliveryMode: string;
   duration: string;
   fees: string;
-  pricingType: 'free' | 'paid';
+  pricingType: 'free' | 'paid' | 'unspecified';
   registrationUrl: string;
   registrationDeadline: string;
   eligibility: string;
@@ -113,8 +113,10 @@ export const CoursesPage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'available' | 'closed'>('all');
   const [pricingFilter, setPricingFilter] = useState<'all' | 'free' | 'paid'>('all');
+  const [deliveryModeFilter, setDeliveryModeFilter] = useState<string>('all');
   const [showExpired, setShowExpired] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [visibleCount, setVisibleCount] = useState<number>(12);
   const [detailCourse, setDetailCourse] = useState<UnifiedCourse | null>(null);
   const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
 
@@ -129,7 +131,7 @@ export const CoursesPage: React.FC = () => {
     setCatalogLoading(true);
     setCatalogError(null);
     try {
-      const res = await fetch('/api/courses?includeExpired=true');
+      const res = await fetch('/api/courses?includeExpired=true&limit=100');
       if (!res.ok) {
         throw new Error(`Unable to load courses (HTTP ${res.status}).`);
       }
@@ -183,15 +185,53 @@ export const CoursesPage: React.FC = () => {
     return showExpired ? liveCourses : liveCourses.filter((c) => !isCourseExpired(c));
   }, [liveCourses, showExpired]);
 
+  const availableDeliveryModes = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const c of liveCourses) {
+      const m = (c.deliveryMode || '').trim();
+      if (!m) continue;
+      if (!seen.has(m.toLowerCase())) seen.set(m.toLowerCase(), m);
+    }
+    return Array.from(seen.values()).sort((a, b) => a.localeCompare(b));
+  }, [liveCourses]);
+
   const filteredLiveCourses = useMemo(() => {
     return filterCourses(liveCourses, {
       category: selectedCategory,
       status: statusFilter,
       pricingType: pricingFilter,
+      deliveryMode: deliveryModeFilter,
       includeExpired: showExpired,
       search: searchQuery
     });
-  }, [liveCourses, selectedCategory, statusFilter, pricingFilter, showExpired, searchQuery]);
+  }, [liveCourses, selectedCategory, statusFilter, pricingFilter, deliveryModeFilter, showExpired, searchQuery]);
+
+  useEffect(() => {
+    setVisibleCount(12);
+  }, [selectedCategory, statusFilter, pricingFilter, deliveryModeFilter, showExpired, searchQuery]);
+
+  const displayedCourses = useMemo(
+    () => filteredLiveCourses.slice(0, visibleCount),
+    [filteredLiveCourses, visibleCount]
+  );
+
+  const hasActiveCourseFilters =
+    selectedCategory !== 'all' ||
+    statusFilter !== 'all' ||
+    pricingFilter !== 'all' ||
+    deliveryModeFilter !== 'all' ||
+    showExpired ||
+    Boolean(searchQuery.trim());
+
+  const resetCourseFilters = () => {
+    setSelectedCategory('all');
+    setStatusFilter('all');
+    setPricingFilter('all');
+    setDeliveryModeFilter('all');
+    setShowExpired(false);
+    setSearchQuery('');
+    setVisibleCount(12);
+  };
 
   const categoryCounts = useMemo(() => {
     const map: Record<string, number> = { all: visiblePoolForCounts.length };
@@ -449,13 +489,19 @@ export const CoursesPage: React.FC = () => {
                       onChange={(e) =>
                         setSubmitForm((prev) => ({
                           ...prev,
-                          pricingType: e.target.value === 'paid' ? 'paid' : 'free'
+                          pricingType:
+                            e.target.value === 'paid'
+                              ? 'paid'
+                              : e.target.value === 'free'
+                                ? 'free'
+                                : 'unspecified'
                         }))
                       }
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                     >
                       <option value="free">Free</option>
                       <option value="paid">Paid</option>
+                      <option value="unspecified">Not Specified</option>
                     </select>
                   </div>
                   <div>
@@ -713,6 +759,22 @@ export const CoursesPage: React.FC = () => {
               ))}
             </div>
 
+            {availableDeliveryModes.length > 0 && (
+              <select
+                aria-label="Filter courses by delivery mode"
+                value={deliveryModeFilter}
+                onChange={(e) => setDeliveryModeFilter(e.target.value)}
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none"
+              >
+                <option value="all">All Delivery Modes</option>
+                {availableDeliveryModes.map((mode) => (
+                  <option key={mode} value={mode}>
+                    {mode}
+                  </option>
+                ))}
+              </select>
+            )}
+
             {expiredCount > 0 && (
               <button
                 type="button"
@@ -724,6 +786,17 @@ export const CoursesPage: React.FC = () => {
                 }`}
               >
                 {showExpired ? `Showing expired (${expiredCount})` : `Show expired (${expiredCount})`}
+              </button>
+            )}
+
+            {hasActiveCourseFilters && (
+              <button
+                type="button"
+                onClick={resetCourseFilters}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Clear all filters</span>
               </button>
             )}
           </div>
@@ -802,20 +875,16 @@ export const CoursesPage: React.FC = () => {
             </h3>
             <button
               type="button"
-              onClick={() => {
-                setSelectedCategory('all');
-                setStatusFilter('all');
-                setPricingFilter('all');
-                setSearchQuery('');
-              }}
+              onClick={resetCourseFilters}
               className="px-4 py-2 text-xs font-bold bg-[#0B2A5B] text-white rounded-xl hover:bg-blue-900 cursor-pointer"
             >
               Show All Courses
             </button>
           </div>
         ) : (
+          <>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredLiveCourses.map((course) => {
+            {displayedCourses.map((course) => {
               const expired = isCourseExpired(course);
               const closed = isCourseRegistrationClosed(course);
               const urlCheck = validateCourseRegistrationUrl(course.registrationUrl);
@@ -859,16 +928,18 @@ export const CoursesPage: React.FC = () => {
                           >
                             {isThirdParty ? 'Third-Party' : 'BIO-INEXA'}
                           </span>
-                          <span
-                            className={`inline-flex items-center gap-0.5 px-2 py-1 rounded-full text-[10px] font-bold uppercase backdrop-blur-md ${
-                              pricingType === 'free'
-                                ? 'bg-emerald-600/90 text-white'
-                                : 'bg-indigo-600/90 text-white'
-                            }`}
-                          >
-                            <Tag className="w-2.5 h-2.5" />
-                            <span>{pricingType === 'free' ? 'Free' : 'Paid'}</span>
-                          </span>
+                          {(pricingType === 'free' || pricingType === 'paid') && (
+                            <span
+                              className={`inline-flex items-center gap-0.5 px-2 py-1 rounded-full text-[10px] font-bold uppercase backdrop-blur-md ${
+                                pricingType === 'free'
+                                  ? 'bg-emerald-600/90 text-white'
+                                  : 'bg-indigo-600/90 text-white'
+                              }`}
+                            >
+                              <Tag className="w-2.5 h-2.5" />
+                              <span>{pricingType === 'free' ? 'Free' : 'Paid'}</span>
+                            </span>
+                          )}
                           <span
                             className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ${
                               expired
@@ -1020,6 +1091,18 @@ export const CoursesPage: React.FC = () => {
               );
             })}
           </div>
+          {filteredLiveCourses.length > visibleCount && (
+            <div className="pt-4 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((prev) => prev + 12)}
+                className="px-5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-[#0B2A5B] text-xs font-bold text-slate-800 dark:text-slate-100 shadow-xs transition-colors cursor-pointer"
+              >
+                Load More Courses ({filteredLiveCourses.length - visibleCount} remaining)
+              </button>
+            </div>
+          )}
+          </>
         )}
       </section>
 

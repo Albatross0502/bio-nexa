@@ -1,0 +1,94 @@
+PROMPT 2 — JOBS, INTERNSHIPS, WORKSHOPS AND COURSES SECTION
+======================================================================
+
+ROLE
+You are the product engineer responsible for making BIO-INEXA's existing Jobs/Opportunities, Internships, Workshops and Courses sections genuinely usable, understandable and maintainable by the existing administrator. Preserve the existing website design and the technical fixes completed in Prompt 1.
+
+PRIMARY OBJECTIVE
+Improve the existing Jobs and Courses-related modules as a separate operational feature project. Make listings, details, status, links, filters, user navigation and administrator management work correctly using real data and the existing backend.
+
+STRICT SCOPE BOUNDARY
+- This prompt covers Jobs/Opportunities, Internships, Workshops and Courses only, plus the admin controls directly required to manage these modules.
+- Do not fix unrelated site-wide bugs; report them for Prompt 1.
+- Do not create the India biotechnology research PDF, employer/role/location research directory, Career Explorer or industry-sector directory; those belong to Prompt 3.
+- Do not redesign the homepage or unrelated pages.
+- Do not replace or alter the technical architecture repaired in Prompt 1 unless a verified module-specific requirement makes an additive change necessary.
+- Prompt 3 will create a separate Career Directory and may adjust homepage navigation. Keep the current job/course modules and their data intact and separately routable. Do not delete active job/course functionality or historical records while creating the Career Directory.
+
+PHASE 1 — MODULE AUDIT AND PRESERVATION
+1. Inspect the existing Jobs/Opportunities, Biotech Jobs, Internships, Workshops and Courses pages, detail pages, admin screens, database tables, APIs, status logic and navigation.
+2. Identify existing working features, broken controls, sample/demo data, dead links, duplicate entries, missing records and disconnected frontend/backend behavior.
+3. Preserve existing records, IDs, applications, company data, course data, workshop registrations and historical records.
+4. Keep the existing visual language, layout, branding, colors, typography, animations and responsive behavior. Make only necessary module-level usability adjustments.
+5. Prepare a short implementation plan and then implement; do not stop at the audit.
+
+PHASE 2 — JOB AND OPPORTUNITY LISTINGS
+1. Keep the existing job/opportunity section operational and distinct from the Career Directory's evergreen role information.
+2. Each real vacancy should display only fields supported by its source and current data, such as title, employer, location, job type, experience, qualification, description, date, status and official application link.
+3. Do not invent job openings, employer names, salary, requirements, dates, or application URLs.
+4. Clearly distinguish live/active vacancies from expired, pending verification, rejected or unavailable records.
+5. Do not label a record “Hiring Now”, “Verified”, “Active Vacancy” or “Apply Now” unless its current status and link support that label.
+6. Use truthful status labels: Pending Verification, Verified, Rejected, Expired and Link Unavailable (or the existing equivalent, consistently mapped).
+7. Expire or mark a listing based on a verified expiry date or confirmed source status; do not silently keep stale listings active.
+8. If the official application link is unavailable or broken, show an honest status and do not fabricate a replacement.
+9. Preserve existing job applications and candidate/application records. Do not delete them as part of listing changes.
+10. If Google Jobs or an external job search is present, preserve it as external discovery. Do not claim it is a native API feed, scrape restricted pages, or present external search results as BIO-INEXA-verified vacancies without verification.
+
+PHASE 3 — SEARCH, FILTERS AND LISTING UX
+1. Ensure job filters can be combined correctly, including status, location, sector/category, qualification, experience and job type where those fields exist.
+2. A result must satisfy all selected filters (AND behavior for different filter dimensions; clearly define multi-select behavior within a dimension).
+3. Fix the known class of bug where one filter works but two filters together return no/incorrect results.
+4. Include accurate result count, clear-all, loading, empty, error and pagination/load-more behavior.
+5. Search must match real stored fields and not rely on hardcoded sample results.
+6. Ensure listing cards and detail pages use consistent data and that direct links/refresh work.
+7. Do not add filters that are decorative or not backed by data.
+
+PHASE 4 — ADMIN JOB MANAGEMENT AND VERIFICATION
+1. Reuse the existing administrator dashboard; do not create a second admin system.
+2. Provide reliable create/edit/preview/publish/unpublish/status-change operations according to existing permissions.
+3. Make verification explicit: source URL, checked date, verifier, status, expiry/recheck date and reason where the schema supports it or can be added safely.
+4. A pending record must not appear as a verified vacancy.
+5. Admin changes must persist to the authoritative backend and remain after refresh and login on another device.
+6. Validate required fields and links. Show actual server success/failure.
+7. Protect all admin actions server-side and preserve audit history where available.
+
+PHASE 5 — INTERNSHIPS AND WORKSHOPS
+1. Inspect existing Internship and Workshop sections and keep them separate from jobs and courses where their purpose differs.
+2. Ensure each item has the correct details, eligibility, dates, format/location, organizer, application/registration link, status and deadline only when verified/provided.
+3. Do not invent internship openings, workshop dates, speakers, certificates, fees or registration links.
+4. Ensure expired events or closed applications are clearly marked and cannot be mistaken for upcoming opportunities.
+5. If workshop registrations exist, preserve registration records and test the registration flow, confirmation and admin view.
+6. Keep the existing homepage preview/card behavior unless a module bug requires a small fix. Prompt 3 owns any homepage restructuring.
+
+PHASE 6 — COURSES SECTION
+1. Make the existing Courses section useful and manageable without changing its established design unnecessarily.
+2. Each course should show accurate available information: course title, provider, subject/category, description, level, duration, delivery mode, fee (if known), prerequisites (if known), official course URL and availability/status.
+3. Use only verified or supplied course information. Do not invent course providers, fees, duration, certificates, accreditation or enrollment links.
+4. Distinguish free/paid only when confirmed. Distinguish course information from a BIO-INEXA-issued credential; never imply BIO-INEXA certifies a third-party course.
+5. Ensure course search/filtering, category selection, detail views and external links work correctly if those features exist or are required by the current design.
+6. If courses are admin-managed, allow authorized administrators to add/edit/archive course records through the existing admin dashboard.
+7. Persist course data in the authoritative backend; do not make localStorage the shared source of truth.
+8. Keep course records independent from job records and Career Directory role data. Reuse shared taxonomies only when safe and appropriate.
+
+PHASE 7 — DATA MODEL, ADMIN AND INTEGRATION
+1. Inspect the existing schema before adding fields or tables.
+2. Reuse existing tables/services where appropriate; avoid duplicate dashboards and duplicate data stores.
+3. Use additive, reversible migrations if needed; preserve all existing records and provide rollback instructions.
+4. Keep relationships and status values consistent. Prevent duplicate submissions and invalid transitions.
+5. If there is a Google Sheets integration, verify the actual read/write/sync behavior and permissions. Do not claim a successful sync without confirmation.
+6. Ensure frontend actions show truthful outcomes and handle network/backend errors clearly.
+7. Maintain source/application links and update dates where relevant.
+
+PHASE 8 — QA AND HANDOVER
+1. Test job search, combined filters, listing details, official links, status changes, expiry behavior and admin CRUD.
+2. Test internship and workshop dates, registration links and registration persistence.
+3. Test course search, filters, detail views, official links and admin CRUD.
+4. Test refresh, direct route entry, mobile/tablet layouts and error/empty/loading states.
+5. Run relevant type checking, tests and production build; report exact results.
+6. Provide a module-by-module change summary, files changed, schema changes, verified/unverified records, tests, build result and remaining tasks.
+7. Clearly identify anything blocked by missing credentials, source access or administrator approval.
+
+DEFINITION OF DONE
+The Jobs/Opportunities, Internships, Workshops and Courses modules remain distinct, work with real persisted data, display truthful verification/status information, have functional combined filters and management controls, preserve historical records, and do not interfere with Prompt 1 technical repairs or Prompt 3 Career Directory.
+
+======================================================================

@@ -25,7 +25,7 @@ export type CourseCategory = (typeof COURSE_CATEGORIES)[number];
 export type CourseAvailabilityStatus = 'available' | 'closed';
 export type CourseApprovalStatus = 'approved' | 'pending' | 'rejected';
 export type CourseProviderType = 'third_party' | 'bionexa';
-export type CoursePricingType = 'free' | 'paid';
+export type CoursePricingType = 'free' | 'paid' | 'unspecified';
 
 export const COURSE_DELIVERY_MODES = [
   'Online (Self-Paced)',
@@ -331,9 +331,19 @@ export function classifyCoursePricing(
   const explicit = (explicitPricingType || '').trim().toLowerCase();
   if (explicit === 'free') return 'free';
   if (explicit === 'paid') return 'paid';
+  if (explicit === 'unspecified' || explicit === 'unknown') return 'unspecified';
 
   const text = (fees || '').trim().toLowerCase();
-  if (!text) return 'paid';
+  if (
+    !text ||
+    text === 'not specified' ||
+    text === 'not disclosed' ||
+    text === 'tba' ||
+    text === 'tbd' ||
+    text.includes('check official')
+  ) {
+    return 'unspecified';
+  }
 
   // Clearly free / open access courses (even if optional exam certification has a fee)
   if (
@@ -349,7 +359,17 @@ export function classifyCoursePricing(
     return 'free';
   }
 
-  return 'paid';
+  // Confirmed paid fee signals (currency symbol/code, numeric amount, or explicit paid wording)
+  if (
+    /[₹$€£]\s*\d/.test(text) ||
+    /\b(inr|usd|eur|gbp|rs\.?)\s*\d/.test(text) ||
+    /\b\d[\d,]*(\.\d+)?\b/.test(text) ||
+    /\b(paid|tuition|subscription|fee applies)\b/.test(text)
+  ) {
+    return 'paid';
+  }
+
+  return 'unspecified';
 }
 
 export function normalizeDeliveryMode(mode?: string): string {

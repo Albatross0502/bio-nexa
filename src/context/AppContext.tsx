@@ -85,6 +85,9 @@ interface AppContextType {
     externalUrl: string;
   }) => void;
   jobs: Job[];
+  jobsLoading: boolean;
+  jobsError: string | null;
+  refreshJobs: () => Promise<void>;
   addJob: (job: Omit<Job, 'id' | 'slug' | 'postedDate'>) => Promise<void>;
   deleteJob: (id: string) => void;
   internships: Internship[];
@@ -416,10 +419,68 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     localStorage.setItem('bionexa_newsletter', JSON.stringify(newsletterEmails));
   }, [newsletterEmails]);
 
+  const [jobsLoading, setJobsLoading] = useState<boolean>(true);
+  const [jobsError, setJobsError] = useState<string | null>(null);
+
+  const mapApiJobRecord = (j: any): Job => ({
+    id: j.id,
+    slug: j.id,
+    title: j.title,
+    company: j.employer || j.company,
+    employer: j.employer || j.company,
+    location: j.location || '',
+    type: j.employmentType || j.type || 'Full-time',
+    sector: j.sector || 'Biotechnology',
+    experienceLevel: (j.experienceLevel || '').trim() || 'Not Specified',
+    qualification: j.qualification || '',
+    salary: j.salary || 'Not Disclosed',
+    postedDate: j.publicationDate || '',
+    deadline: j.expiryDate || '',
+    publicationDate: j.publicationDate || '',
+    expiryDate: j.expiryDate || '',
+    lastVerificationDate: j.lastVerificationDate || '',
+    recheckDate: j.recheckDate || '',
+    verificationStatus: j.verificationStatus || 'Pending Verification',
+    verificationNotes: j.verificationNotes,
+    isVerified: j.verificationStatus === 'Verified',
+    isApproved: j.isApproved !== undefined ? Boolean(j.isApproved) : undefined,
+    isActive: j.isActive !== undefined ? Boolean(j.isActive) : undefined,
+    isExpired: j.isExpired !== undefined ? Boolean(j.isExpired) : undefined,
+    description: j.description || '',
+    responsibilities: j.responsibilities || [],
+    requirements: j.requirements || [],
+    skills: j.skills || [],
+    source: {
+      name: j.source || 'BIO-INEXA Portal',
+      url: j.originalJobUrl || j.applicationUrl || '',
+      isExternal: true
+    },
+    originalJobUrl: j.originalJobUrl || j.applicationUrl || '',
+    applicationUrl: j.applicationUrl || '',
+    featured: Boolean(j.featured)
+  });
+
+  const refreshJobs = async () => {
+    setJobsLoading(true);
+    setJobsError(null);
+    try {
+      const result = await bionexaApi.getJobs({ limit: 100 });
+      if (Array.isArray(result)) {
+        setJobs(result.map(mapApiJobRecord));
+      }
+    } catch (err: any) {
+      setJobsError(err?.message || 'Unable to load job openings from the server.');
+    } finally {
+      setJobsLoading(false);
+    }
+  };
+
   // Hydrate primary catalog (jobs + internships) in parallel on mount without blocking waterfall
   useEffect(() => {
     let isMounted = true;
     const hydratePrimaryCatalog = async () => {
+      setJobsLoading(true);
+      setJobsError(null);
       const [jobsResult, internshipsResult] = await Promise.allSettled([
         bionexaApi.getJobs({ limit: 100 }),
         bionexaApi.getInternships({ limit: 100 })
@@ -428,41 +489,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (!isMounted) return;
 
       if (jobsResult.status === 'fulfilled' && Array.isArray(jobsResult.value)) {
-        const mappedJobs: Job[] = jobsResult.value.map((j: any) => ({
-          id: j.id,
-          slug: j.id,
-          title: j.title,
-          company: j.employer || j.company,
-          employer: j.employer || j.company,
-          location: j.location,
-          type: j.employmentType || j.type || 'Full-time',
-          sector: j.sector || 'Private Biopharma',
-          experienceLevel: 'Mid-level (2-5 yrs)',
-          qualification: j.qualification || 'M.Sc / M.Tech',
-          salary: j.salary,
-          postedDate: j.publicationDate || '2026-11-01',
-          deadline: j.expiryDate || '2026-12-31',
-          publicationDate: j.publicationDate || '2026-11-01',
-          expiryDate: j.expiryDate || '2026-12-31',
-          lastVerificationDate: j.lastVerificationDate || '',
-          verificationStatus: j.verificationStatus || 'Pending Verification',
-          verificationNotes: j.verificationNotes,
-          isVerified: j.verificationStatus === 'Verified',
-          description: j.description,
-          responsibilities: j.responsibilities || [],
-          requirements: j.requirements || [],
-          skills: j.skills || [],
-          source: {
-            name: j.source || 'BIO-INEXA Portal',
-            url: j.originalJobUrl || j.applicationUrl,
-            isExternal: true
-          },
-          originalJobUrl: j.originalJobUrl || j.applicationUrl,
-          applicationUrl: j.applicationUrl,
-          featured: Boolean(j.featured)
-        }));
-        setJobs(mappedJobs);
+        setJobs(jobsResult.value.map(mapApiJobRecord));
+      } else if (jobsResult.status === 'rejected') {
+        setJobsError(
+          (jobsResult.reason as any)?.message || 'Unable to load job openings from the server.'
+        );
       }
+      setJobsLoading(false);
 
       if (internshipsResult.status === 'fulfilled' && Array.isArray(internshipsResult.value)) {
         const mappedInternships: Internship[] = internshipsResult.value.map((i: any) => {
@@ -1104,6 +1137,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         isItemSaved,
         recordExternalApplicationRedirect,
         jobs,
+        jobsLoading,
+        jobsError,
+        refreshJobs,
         addJob,
         deleteJob,
         internships,

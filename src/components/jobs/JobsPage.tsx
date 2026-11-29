@@ -3,7 +3,10 @@ import { useApp } from '../../context/AppContext';
 import {
   getAllUnifiedJobs,
   UnifiedJob,
+  extractJobFilterOptions,
+  filterUnifiedJobs,
   isApplicationLinkActionable,
+  isJobQuickApplyAllowed,
   parseApplicationDestination,
   getOfficialEmployerPortal,
 } from '../../services/jobs/jobService';
@@ -31,35 +34,64 @@ import {
   AlertCircle,
   HelpCircle,
   Lock,
+  RefreshCw,
+  RotateCcw,
 } from 'lucide-react';
 import { GoogleJobsSearchSection } from './GoogleJobsSearchSection';
 
-export const JobsPage: React.FC = () => {
-  const { jobs, isItemSaved, toggleSaveItem, recordExternalApplicationRedirect, applyToJob, addReport, addToast, currentUser, navigate } = useApp();
+const JOBS_PAGE_SIZE = 12;
 
-  // Combine state jobs and verified opportunities
-  const allJobs = useMemo(() => getAllUnifiedJobs(jobs), [jobs]);
+export const JobsPage: React.FC = () => {
+  const {
+    jobs,
+    jobsLoading,
+    jobsError,
+    refreshJobs,
+    isItemSaved,
+    toggleSaveItem,
+    recordExternalApplicationRedirect,
+    applyToJob,
+    addReport,
+    addToast,
+    currentUser,
+    navigate,
+  } = useApp();
+
+  // Authoritative DB jobs only (never mix workshops, courses, or static seeds)
+  const allJobs = useMemo(
+    () =>
+      getAllUnifiedJobs(jobs, {
+        includeOpportunityStore: false,
+        allowSeedFallback: false,
+      }),
+    [jobs]
+  );
+
+  const filterOptions = useMemo(() => extractJobFilterOptions(allJobs), [allJobs]);
 
   // View mode tab state ('verified' direct listings vs 'google-search' discovery)
   const [activeTab, setActiveTab] = useState<'verified' | 'google-search'>('verified');
 
-  // Search & filter states
+  // Search & combinable filter states
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSector, setSelectedSector] = useState<string>('all');
+  const [selectedLocation, setSelectedLocation] = useState<string>('all');
+  const [selectedQualification, setSelectedQualification] = useState<string>('all');
   const [selectedExp, setSelectedExp] = useState<string>('all');
   const [selectedType, setSelectedType] = useState<string>('all');
   const [selectedVerification, setSelectedVerification] = useState<string>('all');
+  const [visibleCount, setVisibleCount] = useState<number>(JOBS_PAGE_SIZE);
   const [selectedJob, setSelectedJob] = useState<UnifiedJob | null>(null);
 
-  // Application Modal state
+  // Application Modal state (no fabricated demo phone or CV filename)
   const [isApplying, setIsApplying] = useState(false);
-  const [applicantName, setApplicantName] = useState(currentUser.name);
-  const [applicantEmail, setApplicantEmail] = useState(currentUser.email);
-  const [phone, setPhone] = useState('+91 98765 43210');
+  const [applicantName, setApplicantName] = useState(currentUser.name || '');
+  const [applicantEmail, setApplicantEmail] = useState(currentUser.email || '');
+  const [phone, setPhone] = useState('');
   const [qualification, setQualification] = useState<'B.Sc / B.Tech' | 'M.Sc / M.Tech' | 'Ph.D / Postdoc'>('M.Sc / M.Tech');
-  const [experienceYears, setExperienceYears] = useState('1 Year Postgrad Project');
+  const [experienceYears, setExperienceYears] = useState('');
   const [coverNote, setCoverNote] = useState('');
-  const [cvFileName, setCvFileName] = useState('Aarav_Gautam_Biotech_CV.pdf');
+  const [cvFileName, setCvFileName] = useState('');
 
   // External Destination Safety Guard Modal state
   const [isRedirectModalOpen, setIsRedirectModalOpen] = useState(false);
@@ -70,6 +102,26 @@ export const JobsPage: React.FC = () => {
   const [reportReason, setReportReason] = useState<'Expired' | 'Incorrect Information' | 'Spam' | 'Broken Link' | 'Demanded Application Fee'>('Expired');
   const [reportNote, setReportNote] = useState('');
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
+
+  const hasActiveFilters =
+    Boolean(searchTerm.trim()) ||
+    selectedSector !== 'all' ||
+    selectedLocation !== 'all' ||
+    selectedQualification !== 'all' ||
+    selectedExp !== 'all' ||
+    selectedType !== 'all' ||
+    selectedVerification !== 'all';
+
+  const handleClearAllFilters = () => {
+    setSearchTerm('');
+    setSelectedSector('all');
+    setSelectedLocation('all');
+    setSelectedQualification('all');
+    setSelectedExp('all');
+    setSelectedType('all');
+    setSelectedVerification('all');
+    setVisibleCount(JOBS_PAGE_SIZE);
+  };
 
   // Sync initial query params from URL
   useEffect(() => {
@@ -85,32 +137,60 @@ export const JobsPage: React.FC = () => {
     if (idParam) {
       const match = allJobs.find((j) => j.id.toLowerCase() === idParam.toLowerCase());
       if (match) setSelectedJob(match);
-    } else if (allJobs.length > 0 && !selectedJob) {
-      setSelectedJob(allJobs[0]);
     }
   }, [allJobs]);
 
-  const filteredJobs = allJobs.filter((job) => {
-    const matchSearch =
-      !searchTerm ||
-      job.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      job.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      job.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      job.skills.some((s) => s.toLowerCase().includes(searchTerm.toLowerCase()));
+  const filteredJobs = useMemo(
+    () =>
+      filterUnifiedJobs(allJobs, {
+        search: searchTerm,
+        sector: selectedSector,
+        location: selectedLocation,
+        qualification: selectedQualification,
+        experienceLevel: selectedExp,
+        type: selectedType,
+        verificationStatus: selectedVerification,
+        includeExpired: true,
+      }),
+    [
+      allJobs,
+      searchTerm,
+      selectedSector,
+      selectedLocation,
+      selectedQualification,
+      selectedExp,
+      selectedType,
+      selectedVerification,
+    ]
+  );
 
-    const matchSector = selectedSector === 'all' || job.sector === selectedSector;
-    const matchExp = selectedExp === 'all' || job.experienceLevel.toLowerCase().includes(selectedExp.toLowerCase());
-    const matchType = selectedType === 'all' || job.type.toLowerCase().includes(selectedType.toLowerCase());
+  // Keep detail pane and pagination strictly in sync with filtered results
+  useEffect(() => {
+    setVisibleCount(JOBS_PAGE_SIZE);
+  }, [
+    searchTerm,
+    selectedSector,
+    selectedLocation,
+    selectedQualification,
+    selectedExp,
+    selectedType,
+    selectedVerification,
+  ]);
 
-    const matchVerification =
-      selectedVerification === 'all' ||
-      (selectedVerification === 'Verified' && job.verificationStatus === 'Verified') ||
-      (selectedVerification === 'Pending Verification' && job.verificationStatus === 'Pending Verification') ||
-      (selectedVerification === 'Expired' && (job.verificationStatus === 'Expired' || job.isExpired)) ||
-      (selectedVerification === 'Link Unavailable' && (job.verificationStatus === 'Link Unavailable' || job.isClosed));
+  useEffect(() => {
+    if (filteredJobs.length === 0) {
+      setSelectedJob(null);
+      return;
+    }
+    if (!selectedJob || !filteredJobs.some((j) => j.id === selectedJob.id)) {
+      setSelectedJob(filteredJobs[0]);
+    }
+  }, [filteredJobs, selectedJob]);
 
-    return matchSearch && matchSector && matchExp && matchType && matchVerification;
-  });
+  const displayedJobs = useMemo(
+    () => filteredJobs.slice(0, visibleCount),
+    [filteredJobs, visibleCount]
+  );
 
   const handleShare = (job: UnifiedJob) => {
     const url = `${window.location.origin}/jobs/${job.id}`;
@@ -132,7 +212,6 @@ export const JobsPage: React.FC = () => {
         organization: targetRedirectJob.company,
         externalUrl: targetRedirectJob.applicationUrl,
       });
-      window.open(targetRedirectJob.applicationUrl, '_blank', 'noopener,noreferrer');
       setIsRedirectModalOpen(false);
     }
   };
@@ -274,45 +353,90 @@ export const JobsPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            {/* Sector filter */}
+            {/* Sector filter (data-backed) */}
             <select
+              aria-label="Filter jobs by sector"
               value={selectedSector}
               onChange={(e) => setSelectedSector(e.target.value)}
               className="px-3 py-2 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none"
             >
               <option value="all">All Sectors</option>
-              <option value="Private Biopharma">Private Biopharma</option>
-              <option value="Government / Autonomous">Government / CSIR / ICMR</option>
-              <option value="Academic Research">Academic Research</option>
-              <option value="Diagnostics & CRO">Diagnostics &amp; CRO</option>
+              {filterOptions.sectors.map((sector) => (
+                <option key={sector} value={sector}>
+                  {sector}
+                </option>
+              ))}
             </select>
 
-            {/* Experience level */}
-            <select
-              value={selectedExp}
-              onChange={(e) => setSelectedExp(e.target.value)}
-              className="px-3 py-2 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none"
-            >
-              <option value="all">All Experience</option>
-              <option value="Fresher (0-1 yr)">Fresher (0-1 yr)</option>
-              <option value="Mid-level (2-5 yrs)">Mid-level (2-5 yrs)</option>
-              <option value="Senior (5+ yrs)">Senior (5+ yrs)</option>
-            </select>
+            {/* Location filter (data-backed) */}
+            {filterOptions.locations.length > 0 && (
+              <select
+                aria-label="Filter jobs by location"
+                value={selectedLocation}
+                onChange={(e) => setSelectedLocation(e.target.value)}
+                className="px-3 py-2 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none max-w-[190px]"
+              >
+                <option value="all">All Locations</option>
+                {filterOptions.locations.map((loc) => (
+                  <option key={loc} value={loc}>
+                    {loc}
+                  </option>
+                ))}
+              </select>
+            )}
 
-            {/* Job Type */}
+            {/* Qualification filter (data-backed) */}
+            {filterOptions.qualifications.length > 0 && (
+              <select
+                aria-label="Filter jobs by qualification"
+                value={selectedQualification}
+                onChange={(e) => setSelectedQualification(e.target.value)}
+                className="px-3 py-2 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none max-w-[200px]"
+              >
+                <option value="all">All Qualifications</option>
+                {filterOptions.qualifications.map((qual) => (
+                  <option key={qual} value={qual}>
+                    {qual}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {/* Experience level (data-backed) */}
+            {filterOptions.experienceLevels.length > 0 && (
+              <select
+                aria-label="Filter jobs by experience level"
+                value={selectedExp}
+                onChange={(e) => setSelectedExp(e.target.value)}
+                className="px-3 py-2 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none"
+              >
+                <option value="all">All Experience</option>
+                {filterOptions.experienceLevels.map((exp) => (
+                  <option key={exp} value={exp}>
+                    {exp}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {/* Job Type (data-backed) */}
             <select
+              aria-label="Filter jobs by employment type"
               value={selectedType}
               onChange={(e) => setSelectedType(e.target.value)}
               className="px-3 py-2 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none"
             >
               <option value="all">All Types</option>
-              <option value="Full-time">Full-time</option>
-              <option value="Contract">Project Contract</option>
-              <option value="Project-based">Project-based</option>
+              {filterOptions.types.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
             </select>
 
             {/* Verification Status Filter */}
             <select
+              aria-label="Filter jobs by verification status"
               value={selectedVerification}
               onChange={(e) => setSelectedVerification(e.target.value)}
               className="px-3 py-2 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none font-medium"
@@ -323,6 +447,17 @@ export const JobsPage: React.FC = () => {
               <option value="Expired">Expired</option>
               <option value="Link Unavailable">Link Unavailable</option>
             </select>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleClearAllFilters}
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Clear all filters</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -332,8 +467,9 @@ export const JobsPage: React.FC = () => {
           {['CRISPR', 'Fermentation', 'HPLC', 'CSIR', 'Biocon', 'Serum Institute'].map((tag) => (
             <button
               key={tag}
+              type="button"
               onClick={() => setSearchTerm(tag)}
-              className="text-slate-600 dark:text-slate-300 hover:text-[#0B2A5B] dark:hover:text-sky-300 underline underline-offset-4 decoration-slate-300 whitespace-nowrap"
+              className="text-slate-600 dark:text-slate-300 hover:text-[#0B2A5B] dark:hover:text-sky-300 underline underline-offset-4 decoration-slate-300 whitespace-nowrap cursor-pointer"
             >
               {tag}
             </button>
@@ -346,27 +482,49 @@ export const JobsPage: React.FC = () => {
         {/* Left Column: Job Cards */}
         <div className="lg:col-span-5 space-y-3">
           <div className="flex items-center justify-between text-xs text-slate-500 pb-1">
-            <span>Showing <strong className="text-slate-900 dark:text-slate-100 font-mono">{filteredJobs.length}</strong> positions</span>
+            <span>
+              Showing <strong className="text-slate-900 dark:text-slate-100 font-mono">{displayedJobs.length}</strong> of{' '}
+              <strong className="text-slate-900 dark:text-slate-100 font-mono">{filteredJobs.length}</strong> matching positions
+            </span>
             <span>Sorted by Latest</span>
           </div>
 
-          {filteredJobs.length === 0 ? (
+          {jobsLoading ? (
+            <div className="space-y-3">
+              {[1, 2, 3].map((idx) => (
+                <div key={idx} className="h-32 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
+              ))}
+            </div>
+          ) : jobsError ? (
+            <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-xl border border-rose-200 dark:border-rose-800 space-y-3">
+              <AlertCircle className="w-8 h-8 mx-auto text-rose-500" />
+              <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                Unable to load job openings right now
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{jobsError}</p>
+              <button
+                type="button"
+                onClick={refreshJobs}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-[#0B2A5B] text-white rounded-xl hover:bg-blue-900 cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Retry</span>
+              </button>
+            </div>
+          ) : filteredJobs.length === 0 ? (
             <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 space-y-3">
               <p className="text-sm font-semibold">No direct listings match your current filters.</p>
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs">
                 <button
-                  onClick={() => {
-                    setSearchTerm('');
-                    setSelectedSector('all');
-                    setSelectedExp('all');
-                    setSelectedType('all');
-                  }}
+                  type="button"
+                  onClick={handleClearAllFilters}
                   className="text-xs text-[#0B2A5B] dark:text-sky-400 font-semibold hover:underline cursor-pointer"
                 >
                   Clear all filters
                 </button>
                 <span className="text-slate-300">·</span>
                 <button
+                  type="button"
                   onClick={() => setActiveTab('google-search')}
                   className="text-xs font-bold text-teal-600 dark:text-teal-400 hover:underline flex items-center gap-1 cursor-pointer"
                 >
@@ -376,7 +534,8 @@ export const JobsPage: React.FC = () => {
               </div>
             </div>
           ) : (
-            filteredJobs.map((job) => {
+            <>
+              {displayedJobs.map((job) => {
               const isSelected = selectedJob?.id === job.id;
               return (
                 <div
@@ -394,7 +553,16 @@ export const JobsPage: React.FC = () => {
                         {job.company}
                       </span>
                       <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug mt-0.5">
-                        {job.title}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedJob(job);
+                          }}
+                          className="text-left hover:text-[#0B2A5B] dark:hover:text-sky-300 transition-colors cursor-pointer"
+                        >
+                          {job.title}
+                        </button>
                       </h2>
                     </div>
                     <div className="flex flex-col items-end gap-1 shrink-0">
@@ -406,12 +574,12 @@ export const JobsPage: React.FC = () => {
                       ) : job.verificationStatus === 'Pending Verification' ? (
                         <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-800">
                           <Clock className="w-3 h-3 text-amber-600 dark:text-amber-400" />
-                          <span>Pending Audit</span>
+                          <span>Pending Verification</span>
                         </span>
                       ) : job.verificationStatus === 'Link Unavailable' ? (
                         <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full border border-slate-300 dark:border-slate-700">
                           <AlertCircle className="w-3 h-3 text-slate-500" />
-                          <span>Link Broken</span>
+                          <span>Link Unavailable</span>
                         </span>
                       ) : job.verificationStatus === 'Expired' || job.isExpired ? (
                         <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-800">
@@ -438,11 +606,15 @@ export const JobsPage: React.FC = () => {
                       <span>{job.location}</span>
                     </span>
                     <span>·</span>
-                    <span>{job.experienceLevel}</span>
+                    <span>
+                      {job.experienceLevel && job.experienceLevel !== 'Not Specified'
+                        ? job.experienceLevel
+                        : job.type || 'Full-time'}
+                    </span>
                   </div>
 
                   <div className="text-xs font-mono font-semibold text-emerald-600 mt-2">
-                    {job.salary}
+                    {job.salary || 'Not Disclosed'}
                   </div>
 
                   <div className="flex flex-wrap gap-1.5 text-[11px] text-slate-500 mt-3">
@@ -455,9 +627,10 @@ export const JobsPage: React.FC = () => {
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-3 mt-3 border-t border-slate-100 dark:border-slate-800">
-                    <span>Deadline: <strong className="text-slate-700 dark:text-slate-300">{job.deadline}</strong></span>
+                    <span>Deadline: <strong className="text-slate-700 dark:text-slate-300">{job.deadline || 'Not Specified'}</strong></span>
                     <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                       <button
+                        type="button"
                         onClick={() => navigate(`/jobs/${job.id}`)}
                         className="px-2.5 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#0B2A5B] dark:hover:text-sky-300 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                       >
@@ -465,6 +638,7 @@ export const JobsPage: React.FC = () => {
                       </button>
                       {isApplicationLinkActionable(job) ? (
                         <button
+                          type="button"
                           onClick={() => handleOpenExternalApply(job)}
                           className="px-3 py-1 bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] hover:from-blue-900 hover:to-teal-700 text-white text-xs font-bold rounded-lg transition-all inline-flex items-center gap-1 shadow-xs cursor-pointer"
                         >
@@ -473,6 +647,7 @@ export const JobsPage: React.FC = () => {
                         </button>
                       ) : (
                         <button
+                          type="button"
                           disabled
                           className="px-3 py-1 bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 text-xs font-bold rounded-lg cursor-not-allowed border border-slate-300 dark:border-slate-700"
                         >
@@ -483,7 +658,19 @@ export const JobsPage: React.FC = () => {
                   </div>
                 </div>
               );
-            })
+            })}
+              {filteredJobs.length > visibleCount && (
+                <div className="pt-2 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((prev) => prev + JOBS_PAGE_SIZE)}
+                    className="px-4 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                  >
+                    Load more positions ({filteredJobs.length - visibleCount} remaining)
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
 
@@ -564,7 +751,7 @@ export const JobsPage: React.FC = () => {
                   ) : selectedJob.verificationStatus === 'Pending Verification' ? (
                     <span className="ml-2 inline-flex items-center gap-1 font-semibold text-amber-600 dark:text-amber-400">
                       <AlertCircle className="w-3.5 h-3.5" />
-                      Pending Audit
+                      Pending Verification
                     </span>
                   ) : (
                     <span className="ml-2 inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
@@ -575,6 +762,7 @@ export const JobsPage: React.FC = () => {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => navigate(`/jobs/${selectedJob.id}`)}
                     className="px-3 py-2 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold rounded-xl transition-colors flex items-center gap-1 cursor-pointer"
                     title="Open Dedicated Full Page"
@@ -582,8 +770,9 @@ export const JobsPage: React.FC = () => {
                     <span>Full Page</span>
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
-                  {!selectedJob.isExpired && !selectedJob.isClosed && selectedJob.verificationStatus !== 'Expired' && selectedJob.verificationStatus !== 'Rejected' && (
+                  {isJobQuickApplyAllowed(selectedJob) && (
                     <button
+                      type="button"
                       onClick={() => setIsApplying(true)}
                       className="px-3.5 py-2 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
                     >
@@ -646,6 +835,12 @@ export const JobsPage: React.FC = () => {
                     <span className="text-slate-400 block">Last Verification:</span>
                     <strong className="text-slate-800 dark:text-slate-200">{selectedJob.lastVerificationDate || 'Not yet verified'}</strong>
                   </div>
+                  {selectedJob.recheckDate && (
+                    <div className="col-span-2">
+                      <span className="text-slate-400 block">Next Scheduled Recheck:</span>
+                      <strong className="text-slate-800 dark:text-slate-200">{selectedJob.recheckDate}</strong>
+                    </div>
+                  )}
                 </div>
                 {selectedJob.verificationStatus === 'Link Unavailable' && (() => {
                   const officialPortal = getOfficialEmployerPortal(selectedJob);
@@ -871,9 +1066,9 @@ export const JobsPage: React.FC = () => {
                   Attached Scientific Curriculum Vitae (PDF)
                 </label>
                 <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-between">
-                  <span className="font-mono text-slate-600 dark:text-slate-300">{cvFileName}</span>
+                  <span className="font-mono text-slate-600 dark:text-slate-300">{cvFileName || 'No CV file attached yet'}</span>
                   <label className="cursor-pointer text-xs font-semibold text-[#0B2A5B] dark:text-sky-400 hover:underline">
-                    Change
+                    {cvFileName ? 'Change' : 'Choose file'}
                     <input
                       type="file"
                       accept=".pdf,.doc,.docx"
@@ -1003,14 +1198,16 @@ export const JobsPage: React.FC = () => {
                 >
                   Cancel
                 </button>
-                <button
-                  type="button"
+                <a
+                  href={targetRedirectJob.applicationUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   onClick={handleConfirmRedirect}
                   className="px-5 py-2 text-xs font-bold bg-[#0B2A5B] hover:bg-blue-900 text-white rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>Proceed to Employer Portal</span>
                   <ExternalLink className="w-3.5 h-3.5" />
-                </button>
+                </a>
               </div>
             </div>
           </div>

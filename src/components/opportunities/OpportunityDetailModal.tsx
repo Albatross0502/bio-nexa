@@ -22,6 +22,7 @@ import {
 import { Opportunity } from '../../types/opportunity';
 import { EDUCATIONAL_BRANCHES } from '../../config/branches';
 import { getDaysUntilDeadline } from '../../services/opportunities/expiryManager';
+import { isOpportunityTruthfullyActionable } from '../../services/opportunities/opportunityFilter';
 import { useApp } from '../../context/AppContext';
 
 interface OpportunityDetailModalProps {
@@ -52,10 +53,15 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
   if (!opportunity) return null;
 
   const daysLeft = getDaysUntilDeadline(opportunity.deadline);
-  const isClosingSoon = opportunity.status === 'closing_soon' || opportunity.status === 'Closing Soon' || (daysLeft !== null && daysLeft <= 5 && daysLeft >= 0);
-  const isClosed = opportunity.status === 'closed' || opportunity.status === 'Closed';
-  const isExpired = opportunity.status === 'expired' || opportunity.status === 'Expired' || (daysLeft !== null && daysLeft < 0);
-  const isUnavailable = isExpired || isClosed;
+  const actionState = isOpportunityTruthfullyActionable(opportunity);
+  const isExpired = actionState.statusLabel === 'Expired';
+  const isClosed = actionState.statusLabel === 'Closed';
+  const isClosingSoon =
+    actionState.actionable &&
+    (opportunity.status === 'closing_soon' ||
+      opportunity.status === 'Closing Soon' ||
+      (daysLeft !== null && daysLeft <= 5 && daysLeft >= 0));
+  const isUnavailable = !actionState.actionable;
 
   const compensationDisplay = (() => {
     if (opportunity.salaryOrStipend && opportunity.salaryOrStipend !== 'Not Disclosed') {
@@ -212,14 +218,16 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                 <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-purple-100 dark:border-purple-900/50">
                   <span className="text-slate-400 block font-medium">Registration Fee</span>
                   <span className="font-bold text-slate-800 dark:text-slate-200 block mt-1">
-                    {opportunity.workshopDetails.registrationFee || opportunity.workshopDetails.fees || 'Free / Subsidized'}
+                    {opportunity.workshopDetails.registrationFee || opportunity.workshopDetails.fees || 'Not Specified'}
                   </span>
                 </div>
                 <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-purple-100 dark:border-purple-900/50">
                   <span className="text-slate-400 block font-medium">Certificate Provided</span>
-                  <span className="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 mt-1">
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    {(opportunity.workshopDetails.certificateProvided ?? opportunity.workshopDetails.certificateAvailable) ? 'Yes (Verified)' : 'Attendance Certificate'}
+                  <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1 mt-1">
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                    {(opportunity.workshopDetails.certificateProvided ?? opportunity.workshopDetails.certificateAvailable)
+                      ? 'Yes (Per Organizer Details)'
+                      : 'Not Confirmed'}
                   </span>
                 </div>
               </div>
@@ -303,7 +311,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
           {opportunity.type === 'course' && (() => {
             const isThirdParty = opportunity.courseDetails?.providerType !== 'bionexa';
             const pricingType = opportunity.courseDetails?.pricingType
-              || (opportunity.salaryTier === 'unpaid' ? 'free' : 'paid');
+              || (opportunity.salaryTier === 'unpaid' ? 'free' : opportunity.salaryTier === 'paid' ? 'paid' : 'unspecified');
             const providerLabel = opportunity.courseDetails?.provider || opportunity.organization || 'Course Provider';
             return (
               <div className="p-4 bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-2xl space-y-4">
@@ -322,15 +330,21 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                     >
                       {isThirdParty ? 'Third-Party Course' : 'BIO-INEXA Provided'}
                     </span>
-                    <span
-                      className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
-                        pricingType === 'free'
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-indigo-600 text-white'
-                      }`}
-                    >
-                      {pricingType === 'free' ? 'Free' : 'Paid'}
-                    </span>
+                    {pricingType === 'free' || pricingType === 'paid' ? (
+                      <span
+                        className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
+                          pricingType === 'free'
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-indigo-600 text-white'
+                        }`}
+                      >
+                        {pricingType === 'free' ? 'Free' : 'Paid'}
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
+                        Fee Not Specified
+                      </span>
+                    )}
                     {opportunity.category && (
                       <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white dark:bg-slate-900 text-[#0B2A5B] dark:text-sky-300 border border-amber-200 dark:border-amber-800">
                         {opportunity.category}
@@ -352,7 +366,9 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                     <span className="font-semibold text-slate-800 dark:text-slate-200">{opportunity.courseDetails?.deliveryMode || opportunity.location || 'Not specified'}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Fees ({pricingType === 'free' ? 'Free' : 'Paid'}):</span>
+                    <span className="text-slate-500 block">
+                      Fees ({pricingType === 'free' ? 'Free' : pricingType === 'paid' ? 'Paid' : 'Not Specified'}):
+                    </span>
                     <span className="font-semibold text-slate-800 dark:text-slate-200">{opportunity.courseDetails?.fees || opportunity.fees || 'Not specified'}</span>
                   </div>
                   <div>
@@ -461,10 +477,17 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
             </button>
             {isUnavailable ? (
               <button
+                type="button"
                 disabled
                 className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold text-slate-400 dark:text-slate-500 bg-slate-200 dark:bg-slate-800 rounded-xl cursor-not-allowed border border-slate-300 dark:border-slate-700"
               >
-                <span>{isClosed ? 'Registration Closed' : 'Applications Closed'}</span>
+                <span>
+                  {isExpired
+                    ? 'Applications Closed (Expired)'
+                    : isClosed
+                      ? 'Registration Closed'
+                      : actionState.statusLabel}
+                </span>
               </button>
             ) : opportunity.applicationUrl ? (
               <a
@@ -484,6 +507,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
               </a>
             ) : (
               <button
+                type="button"
                 disabled
                 className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold text-slate-400 dark:text-slate-500 bg-slate-200 dark:bg-slate-800 rounded-xl cursor-not-allowed border border-slate-300 dark:border-slate-700"
               >

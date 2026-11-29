@@ -88,7 +88,7 @@ export interface ServerlessCourseRecord {
   deliveryMode: string;
   fees: string;
   price: string;
-  pricingType: 'free' | 'paid';
+  pricingType: 'free' | 'paid' | 'unspecified';
   eligibility: string;
   description: string;
   curriculum: string[];

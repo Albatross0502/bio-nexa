@@ -83,6 +83,10 @@ test('Category, pricing, provider provenance, approval, status, delivery mode, a
   assert.equal(classifyCoursePricing('₹4,500'), 'paid');
   assert.equal(classifyCoursePricing('₹1,200', 'free'), 'free');
   assert.equal(classifyCoursePricing('Free', 'paid'), 'paid');
+  assert.equal(classifyCoursePricing(''), 'unspecified');
+  assert.equal(classifyCoursePricing('Not Specified'), 'unspecified');
+  assert.equal(classifyCoursePricing('Contact provider for details'), 'unspecified');
+  assert.equal(classifyCoursePricing(undefined, undefined), 'unspecified');
 
   assert.equal(normalizeCourseProviderType('bionexa'), 'bionexa');
   assert.equal(normalizeCourseProviderType('BIO-INEXA'), 'bionexa');

@@ -18,17 +18,22 @@ import {
   Building,
   MapPin,
   Clock,
-  BookOpen
+  BookOpen,
+  AlertCircle,
+  RefreshCw
 } from 'lucide-react';
-import { Opportunity, OpportunityFilterState, OpportunityType, WorkMode } from '../../types/opportunity';
+import { Opportunity, OpportunityType, WorkMode } from '../../types/opportunity';
 import { EDUCATIONAL_BRANCHES } from '../../config/branches';
 import { opportunityStore } from '../../services/opportunities/opportunityStore';
 import { generateExternalSearchUrls } from '../../services/opportunities/externalSearchGenerator';
+import { isOpportunityExpired } from '../../services/opportunities/expiryManager';
+import { filterPortalOpportunities } from '../../services/opportunities/opportunityFilter';
 import { OpportunityCard } from './OpportunityCard';
 import { OpportunityDetailModal } from './OpportunityDetailModal';
 import { SubmitOpportunityModal } from './SubmitOpportunityModal';
 import { WorkshopCard, UnifiedWorkshop } from '../workshops/WorkshopCard';
 import { WorkshopDetailModal } from '../workshops/WorkshopDetailModal';
+import { CourseDetailModal } from '../courses/CourseDetailModal';
 import {
   mapApiWorkshopToUnified,
   mapUnifiedWorkshopToOpportunity
@@ -39,6 +44,8 @@ import {
   mapUnifiedCourseToOpportunity
 } from '../../services/courses/courseHelpers';
 import { useApp } from '../../context/AppContext';
+
+const PORTAL_PAGE_SIZE = 12;
 
 interface OpportunitiesPortalProps {
   initialType?: OpportunityType | 'all' | 'biotech_jobs';
@@ -56,8 +63,11 @@ export const OpportunitiesPortal: React.FC<OpportunitiesPortalProps> = ({
   const [dbWorkshopsLoaded, setDbWorkshopsLoaded] = useState(false);
   const [dbCourses, setDbCourses] = useState<UnifiedCourse[]>([]);
   const [dbCoursesLoaded, setDbCoursesLoaded] = useState(false);
+  const [portalLoading, setPortalLoading] = useState(true);
+  const [portalError, setPortalError] = useState<string | null>(null);
   const [selectedOpportunity, setSelectedOpportunity] = useState<Opportunity | null>(null);
   const [selectedWorkshop, setSelectedWorkshop] = useState<UnifiedWorkshop | null>(null);
+  const [selectedCourse, setSelectedCourse] = useState<UnifiedCourse | null>(null);
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
   const [bookmarks, setBookmarks] = useState<string[]>(() => {
     try {
@@ -77,7 +87,9 @@ export const OpportunitiesPortal: React.FC<OpportunitiesPortalProps> = ({
   const [sortBy, setSortBy] = useState<'recent' | 'deadline' | 'title'>('recent');
   const [showOnlyVerified, setShowOnlyVerified] = useState(false);
   const [showBookmarksOnly, setShowBookmarksOnly] = useState(false);
+  const [showExpired, setShowExpired] = useState(false);
   const [cityFilter, setCityFilter] = useState('');
+  const [visibleCount, setVisibleCount] = useState<number>(PORTAL_PAGE_SIZE);
 
   // Subscribe to store updates
   useEffect(() => {
@@ -85,35 +97,41 @@ export const OpportunitiesPortal: React.FC<OpportunitiesPortalProps> = ({
     return () => unsub();
   }, []);
 
+  const loadPortalData = React.useCallback(async () => {
+    setPortalLoading(true);
+    setPortalError(null);
+    const results = await Promise.allSettled([
+      opportunityStore.refreshFromBackend(),
+      fetch('/api/workshops').then((r) => {
+        if (!r.ok) throw new Error(`Workshops HTTP ${r.status}`);
+        return r.json();
+      }),
+      fetch('/api/courses').then((r) => {
+        if (!r.ok) throw new Error(`Courses HTTP ${r.status}`);
+        return r.json();
+      }),
+    ]);
+
+    if (results[1].status === 'fulfilled' && Array.isArray(results[1].value?.workshops)) {
+      setDbWorkshops(results[1].value.workshops.map(mapApiWorkshopToUnified));
+      setDbWorkshopsLoaded(true);
+    }
+    if (results[2].status === 'fulfilled' && Array.isArray(results[2].value?.courses)) {
+      setDbCourses(results[2].value.courses.map(mapApiCourseToUnified));
+      setDbCoursesLoaded(true);
+    }
+
+    const allFailed = results.every((r) => r.status === 'rejected');
+    if (allFailed) {
+      setPortalError('Unable to reach the opportunities database right now. Please try again.');
+    }
+    setPortalLoading(false);
+  }, []);
+
   // Fetch live unified opportunities, workshops & courses from SQLite API
   useEffect(() => {
-    let isMounted = true;
-    opportunityStore.refreshFromBackend().catch(() => {});
-
-    fetch('/api/workshops')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (isMounted && d && Array.isArray(d.workshops)) {
-          setDbWorkshops(d.workshops.map(mapApiWorkshopToUnified));
-          setDbWorkshopsLoaded(true);
-        }
-      })
-      .catch(() => {});
-
-    fetch('/api/courses')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (isMounted && d && Array.isArray(d.courses)) {
-          setDbCourses(d.courses.map(mapApiCourseToUnified));
-          setDbCoursesLoaded(true);
-        }
-      })
-      .catch(() => {});
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+    loadPortalData();
+  }, [loadPortalData]);
 
   // Merge live DB workshops and courses into opportunities list
   const mergedOpportunities = useMemo(() => {
@@ -167,90 +185,21 @@ export const OpportunitiesPortal: React.FC<OpportunitiesPortalProps> = ({
     });
   };
 
-  // Filter logic
+  // Filter logic powered by pure deterministic filterPortalOpportunities
   const filteredOpportunities = useMemo(() => {
-    return mergedOpportunities.filter(opp => {
-      // Must be approved for public view
-      if (!opp.isApproved) return false;
-
-      // Bookmarks filter
-      if (showBookmarksOnly && !bookmarks.includes(opp.id)) return false;
-
-      // Category Tab filter
-      if (selectedTab === 'job') {
-        if (opp.type !== 'job' && opp.type !== 'biotech_job') return false;
-      } else if (selectedTab === 'biotech_jobs') {
-        const isBiotech = opp.branches.some(b => b === 'biotechnology' || b === 'biotech');
-        const isJob = opp.type === 'job' || opp.type === 'biotech_job';
-        if (!isJob || !isBiotech) return false;
-      } else if (selectedTab === 'internship') {
-        if (opp.type !== 'internship') return false;
-      } else if (selectedTab === 'workshop') {
-        if (opp.type !== 'workshop') return false;
-      } else if (selectedTab === 'course') {
-        if (opp.type !== 'course') return false;
-      }
-
-      // Branch filter
-      if (selectedBranch !== 'all') {
-        if (!opp.branches.includes(selectedBranch)) return false;
-      }
-
-      // Work mode filter
-      if (workMode !== 'all') {
-        const normOppMode = (opp.workMode || '').toLowerCase().replace(/[^a-z]/g, '');
-        const normFilter = String(workMode).toLowerCase().replace(/[^a-z]/g, '');
-        if (normOppMode !== normFilter) return false;
-      }
-
-      // Experience filter
-      if (experience !== 'all') {
-        if (experience === 'freshers') {
-          const expText = (opp.experience || '').toLowerCase();
-          if (!expText.includes('fresh') && !expText.includes('0-') && !expText.includes('none')) return false;
-        } else if (experience === 'experienced') {
-          const expText = (opp.experience || '').toLowerCase();
-          if (expText.includes('fresh') && !expText.includes('2') && !expText.includes('3')) return false;
-        }
-      }
-
-      // Verified filter
-      if (showOnlyVerified && !opp.isVerified) return false;
-
-      // City filter
-      if (cityFilter.trim() && !opp.location.toLowerCase().includes(cityFilter.toLowerCase().trim())) {
-        return false;
-      }
-
-      // Search Query
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase();
-        const matchTitle = opp.title.toLowerCase().includes(query);
-        const matchOrg = opp.organization.toLowerCase().includes(query);
-        const matchLoc = opp.location.toLowerCase().includes(query);
-        const matchDesc = opp.description.toLowerCase().includes(query);
-        const matchSkills = (opp.skills || opp.requirements || []).some((r: string) => r.toLowerCase().includes(query));
-        const matchBranches = opp.branches.some(b => b.toLowerCase().includes(query));
-
-        if (!matchTitle && !matchOrg && !matchLoc && !matchDesc && !matchSkills && !matchBranches) {
-          return false;
-        }
-      }
-
-      return true;
-    }).sort((a, b) => {
-      if (sortBy === 'deadline') {
-        if (!a.deadline) return 1;
-        if (!b.deadline) return -1;
-        return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
-      }
-      if (sortBy === 'title') {
-        return a.title.localeCompare(b.title);
-      }
-      // default: recent
-      const dateB = new Date(b.createdAt || b.postedDate || 0).getTime();
-      const dateA = new Date(a.createdAt || a.postedDate || 0).getTime();
-      return dateB - dateA;
+    return filterPortalOpportunities(mergedOpportunities, {
+      selectedTab,
+      selectedBranch,
+      searchQuery,
+      selectedCity: cityFilter.trim() || 'all',
+      workMode: String(workMode),
+      experience,
+      salaryTier: 'all',
+      showOnlyVerified,
+      showBookmarksOnly,
+      bookmarks,
+      sortBy,
+      includeExpired: showExpired,
     });
   }, [
     mergedOpportunities,
@@ -261,24 +210,89 @@ export const OpportunitiesPortal: React.FC<OpportunitiesPortalProps> = ({
     workMode,
     experience,
     showOnlyVerified,
+    showExpired,
     cityFilter,
     searchQuery,
     sortBy,
   ]);
 
-  // Counts by tab
+  useEffect(() => {
+    setVisibleCount(PORTAL_PAGE_SIZE);
+  }, [
+    selectedTab,
+    selectedBranch,
+    workMode,
+    experience,
+    showOnlyVerified,
+    showBookmarksOnly,
+    showExpired,
+    cityFilter,
+    searchQuery,
+    sortBy,
+  ]);
+
+  const displayedOpportunities = useMemo(
+    () => filteredOpportunities.slice(0, visibleCount),
+    [filteredOpportunities, visibleCount]
+  );
+
+  const expiredCount = useMemo(() => {
+    return mergedOpportunities.filter(
+      (o) =>
+        o.isApproved &&
+        (o.status === 'expired' ||
+          o.status === 'Expired' ||
+          o.verificationStatus === 'Expired' ||
+          isOpportunityExpired(o.deadline || o.applicationDeadline))
+    ).length;
+  }, [mergedOpportunities]);
+
+  // Counts by tab (reflect active non-expired approved records unless showExpired is enabled)
   const counts = useMemo(() => {
-    const approved = mergedOpportunities.filter(o => o.isApproved);
+    const pool = mergedOpportunities.filter((o) => {
+      if (!o.isApproved) return false;
+      if (o.verificationStatus === 'Rejected' || String(o.status || '').toLowerCase() === 'rejected') {
+        return false;
+      }
+      if (!showExpired) {
+        const exp =
+          o.status === 'expired' ||
+          o.status === 'Expired' ||
+          o.verificationStatus === 'Expired' ||
+          isOpportunityExpired(o.deadline || o.applicationDeadline);
+        if (exp) return false;
+      }
+      return true;
+    });
+    const activeLive = mergedOpportunities.filter((o) => {
+      if (!o.isApproved) return false;
+      if (o.verificationStatus === 'Rejected' || String(o.status || '').toLowerCase() === 'rejected') {
+        return false;
+      }
+      const exp =
+        o.status === 'expired' ||
+        o.status === 'Expired' ||
+        o.status === 'closed' ||
+        o.status === 'Closed' ||
+        o.verificationStatus === 'Expired' ||
+        isOpportunityExpired(o.deadline || o.applicationDeadline);
+      return !exp;
+    }).length;
     return {
-      all: approved.length,
-      job: approved.filter(o => o.type === 'job' || o.type === 'biotech_job').length,
-      biotech_jobs: approved.filter(o => (o.type === 'job' || o.type === 'biotech_job') && o.branches.some(b => b === 'biotechnology' || b === 'biotech')).length,
-      internship: approved.filter(o => o.type === 'internship').length,
-      workshop: approved.filter(o => o.type === 'workshop').length,
-      course: approved.filter(o => o.type === 'course').length,
+      activeLive,
+      all: pool.length,
+      job: pool.filter((o) => o.type === 'job' || o.type === 'biotech_job').length,
+      biotech_jobs: pool.filter(
+        (o) =>
+          (o.type === 'job' || o.type === 'biotech_job') &&
+          o.branches.some((b) => b === 'biotechnology' || b === 'biotech')
+      ).length,
+      internship: pool.filter((o) => o.type === 'internship').length,
+      workshop: pool.filter((o) => o.type === 'workshop').length,
+      course: pool.filter((o) => o.type === 'course').length,
       saved: bookmarks.length,
     };
-  }, [mergedOpportunities, bookmarks]);
+  }, [mergedOpportunities, bookmarks, showExpired]);
 
   // External search URLs for fallback
   const externalUrls = useMemo(() => {
@@ -290,12 +304,16 @@ export const OpportunitiesPortal: React.FC<OpportunitiesPortalProps> = ({
 
   const resetFilters = () => {
     setSearchQuery('');
+    setSelectedTab('all');
     setSelectedBranch('all');
     setWorkMode('all');
     setExperience('all');
     setCityFilter('');
     setShowOnlyVerified(false);
     setShowBookmarksOnly(false);
+    setShowExpired(false);
+    setSortBy('recent');
+    setVisibleCount(PORTAL_PAGE_SIZE);
   };
 
   return (
@@ -327,8 +345,8 @@ export const OpportunitiesPortal: React.FC<OpportunitiesPortalProps> = ({
             {/* Quick Metrics Bar */}
             <div className="pt-2 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-medium">
               <div className="bg-white/10 backdrop-blur-xs p-3 rounded-2xl border border-white/10">
-                <div className="text-2xl font-black text-white">{counts.all}</div>
-                <div className="text-sky-200 text-[11px] uppercase tracking-wider">Live Vacancies</div>
+                <div className="text-2xl font-black text-white">{counts.activeLive}</div>
+                <div className="text-sky-200 text-[11px] uppercase tracking-wider">Active Listings</div>
               </div>
               <div className="bg-white/10 backdrop-blur-xs p-3 rounded-2xl border border-white/10">
                 <div className="text-2xl font-black text-white">13</div>
@@ -539,11 +557,24 @@ export const OpportunitiesPortal: React.FC<OpportunitiesPortalProps> = ({
                 />
                 <span>Bookmarked Listings ({bookmarks.length})</span>
               </label>
+
+              {expiredCount > 0 && (
+                <label className="inline-flex items-center gap-1.5 cursor-pointer text-slate-600 dark:text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={showExpired}
+                    onChange={(e) => setShowExpired(e.target.checked)}
+                    className="rounded border-slate-300 text-sky-600 focus:ring-sky-500"
+                  />
+                  <span>Include Expired ({expiredCount})</span>
+                </label>
+              )}
             </div>
 
             <button
+              type="button"
               onClick={resetFilters}
-              className="inline-flex items-center gap-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+              className="inline-flex items-center gap-1 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 font-semibold cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset All Filters</span>
@@ -614,26 +645,50 @@ export const OpportunitiesPortal: React.FC<OpportunitiesPortalProps> = ({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              Showing {filteredOpportunities.length} {filteredOpportunities.length === 1 ? 'Opportunity' : 'Opportunities'}
+              Showing {displayedOpportunities.length} of {filteredOpportunities.length}{' '}
+              {filteredOpportunities.length === 1 ? 'Opportunity' : 'Opportunities'}
             </h2>
             <div className="text-xs text-slate-500">
-              Updated from verified gazettes & organizers
+              Updated from verified gazettes &amp; organizers
             </div>
           </div>
 
-          {filteredOpportunities.length === 0 ? (
+          {portalLoading && mergedOpportunities.length === 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3, 4, 5, 6].map((idx) => (
+                <div key={idx} className="h-64 rounded-2xl bg-slate-200/70 dark:bg-slate-800 animate-pulse" />
+              ))}
+            </div>
+          ) : portalError && mergedOpportunities.length === 0 ? (
+            <div className="p-10 text-center bg-white dark:bg-slate-900 rounded-3xl border border-rose-200 dark:border-rose-800 space-y-3">
+              <AlertCircle className="w-9 h-9 mx-auto text-rose-500" />
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Unable to load opportunities right now
+              </h3>
+              <p className="text-xs text-slate-500 max-w-md mx-auto">{portalError}</p>
+              <button
+                type="button"
+                onClick={loadPortalData}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#0B2A5B] hover:bg-blue-900 rounded-xl cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Retry</span>
+              </button>
+            </div>
+          ) : filteredOpportunities.length === 0 ? (
             <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-4">
               <div className="w-16 h-16 mx-auto rounded-full bg-sky-50 dark:bg-sky-950/50 flex items-center justify-center text-sky-600">
                 <Briefcase className="w-8 h-8" />
               </div>
               <h3 className="text-lg font-bold text-slate-900 dark:text-white">No Matching Opportunities Found</h3>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
-                No vacancies currently match all applied filters. Try selecting "All Branches", widening your search terms, or checking pre-filtered external job search portals.
+                No listings currently match all applied filters. Try resetting filters, widening your search terms, or checking pre-filtered external job search portals.
               </p>
               <div className="pt-2 flex items-center justify-center gap-3">
                 <button
+                  type="button"
                   onClick={resetFilters}
-                  className="px-4 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 rounded-xl"
+                  className="px-4 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 rounded-xl cursor-pointer"
                 >
                   Reset All Filters
                 </button>
@@ -649,39 +704,60 @@ export const OpportunitiesPortal: React.FC<OpportunitiesPortalProps> = ({
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredOpportunities.map(opportunity => {
-                if (opportunity.type === 'workshop') {
-                  const matchedWs = dbWorkshops.find((w) => w.id === opportunity.id);
-                  if (matchedWs) {
-                    return (
-                      <WorkshopCard
-                        key={matchedWs.id}
-                        workshop={matchedWs}
-                        onSelectDetails={(ws) => setSelectedWorkshop(ws)}
-                        isBookmarked={bookmarks.includes(matchedWs.id)}
-                        onToggleBookmark={(id) => toggleBookmark(id)}
-                      />
-                    );
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {displayedOpportunities.map((opportunity) => {
+                  if (opportunity.type === 'workshop') {
+                    const matchedWs = dbWorkshops.find((w) => w.id === opportunity.id);
+                    if (matchedWs) {
+                      return (
+                        <WorkshopCard
+                          key={matchedWs.id}
+                          workshop={matchedWs}
+                          onSelectDetails={(ws) => setSelectedWorkshop(ws)}
+                          isBookmarked={bookmarks.includes(matchedWs.id)}
+                          onToggleBookmark={(id) => toggleBookmark(id)}
+                        />
+                      );
+                    }
                   }
-                }
-                return (
-                  <OpportunityCard
-                    key={opportunity.id}
-                    opportunity={opportunity}
-                    onSelect={(opp) => {
-                      if (opp.type === 'job' || opp.type === 'biotech_job') {
-                        navigate(`/jobs/${opp.id}`);
-                      } else {
-                        setSelectedOpportunity(opp);
-                      }
-                    }}
-                    isBookmarked={bookmarks.includes(opportunity.id)}
-                    onToggleBookmark={toggleBookmark}
-                  />
-                );
-              })}
-            </div>
+                  return (
+                    <OpportunityCard
+                      key={opportunity.id}
+                      opportunity={opportunity}
+                      onSelect={(opp) => {
+                        if (opp.type === 'job' || opp.type === 'biotech_job') {
+                          navigate(`/jobs/${opp.id}`);
+                        } else if (opp.type === 'course') {
+                          const matchedCourse = dbCourses.find((c) => c.id === opp.id);
+                          if (matchedCourse) {
+                            setSelectedCourse(matchedCourse);
+                          } else {
+                            setSelectedOpportunity(opp);
+                          }
+                        } else {
+                          setSelectedOpportunity(opp);
+                        }
+                      }}
+                      isBookmarked={bookmarks.includes(opportunity.id)}
+                      onToggleBookmark={toggleBookmark}
+                    />
+                  );
+                })}
+              </div>
+
+              {filteredOpportunities.length > visibleCount && (
+                <div className="pt-4 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((prev) => prev + PORTAL_PAGE_SIZE)}
+                    className="px-5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-[#0B2A5B] text-xs font-bold text-slate-800 dark:text-slate-100 shadow-xs transition-colors cursor-pointer"
+                  >
+                    Load More Opportunities ({filteredOpportunities.length - visibleCount} remaining)
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
 
@@ -697,6 +773,12 @@ export const OpportunitiesPortal: React.FC<OpportunitiesPortalProps> = ({
         <WorkshopDetailModal
           workshop={selectedWorkshop}
           onClose={() => setSelectedWorkshop(null)}
+        />
+
+        {/* Detailed Course Modal */}
+        <CourseDetailModal
+          course={selectedCourse}
+          onClose={() => setSelectedCourse(null)}
         />
 
         {/* Submit Opportunity Modal */}

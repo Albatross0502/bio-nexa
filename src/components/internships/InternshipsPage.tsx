@@ -68,7 +68,7 @@ function mapPublicInternship(item: PublicInternship): Internship {
     mode,
     stipend: item.stipend,
     duration: item.duration,
-    deadline: item.deadline || 'Rolling',
+    deadline: item.deadline || 'Not Specified',
     category,
     eligibility: item.eligibility,
     description: item.description,
@@ -142,6 +142,8 @@ export const InternshipsPage: React.FC = () => {
   const [selectedCompensation, setSelectedCompensation] = useState<InternshipCompensationFilter>('all');
   const [selectedMode, setSelectedMode] = useState<string>('all');
   const [showExpired, setShowExpired] = useState<boolean>(false);
+  const INTERNSHIPS_PAGE_SIZE = 12;
+  const [visibleCount, setVisibleCount] = useState<number>(INTERNSHIPS_PAGE_SIZE);
 
   const [selectedIntern, setSelectedIntern] = useState<Internship | null>(null);
 
@@ -199,6 +201,15 @@ export const InternshipsPage: React.FC = () => {
     return sortInternshipsByUpcomingDeadline(filtered);
   }, [records, searchTerm, selectedCategory, selectedLocation, selectedCompensation, selectedMode, showExpired]);
 
+  useEffect(() => {
+    setVisibleCount(INTERNSHIPS_PAGE_SIZE);
+  }, [searchTerm, selectedCategory, selectedLocation, selectedCompensation, selectedMode, showExpired]);
+
+  const displayedInternships = useMemo(
+    () => filteredInternships.slice(0, visibleCount),
+    [filteredInternships, visibleCount]
+  );
+
   // Keep selectedIntern synchronized with currently filtered list
   useEffect(() => {
     if (filteredInternships.length === 0) {
@@ -225,6 +236,7 @@ export const InternshipsPage: React.FC = () => {
     setSelectedCompensation('all');
     setSelectedMode('all');
     setShowExpired(false);
+    setVisibleCount(INTERNSHIPS_PAGE_SIZE);
   };
 
   const handleShare = (intern: Internship) => {
@@ -342,9 +354,10 @@ export const InternshipsPage: React.FC = () => {
     }
     const daysLeft = getInternshipDaysRemaining(intern.deadline);
     if (daysLeft === null) {
+      const isExplicitRolling = /rolling/i.test(intern.deadline || '');
       return {
-        label: 'Rolling Applications Open',
-        tone: 'text-emerald-700 dark:text-emerald-400',
+        label: isExplicitRolling ? 'Rolling Applications Open' : 'Deadline Not Specified',
+        tone: isExplicitRolling ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400',
         isClosed: false
       };
     }
@@ -530,7 +543,8 @@ export const InternshipsPage: React.FC = () => {
         <div className="lg:col-span-5 space-y-3">
           <div className="flex items-center justify-between text-xs text-slate-500 pb-1">
             <span>
-              Showing <strong className="text-slate-900 dark:text-slate-100 font-mono">{filteredInternships.length}</strong>{' '}
+              Showing <strong className="text-slate-900 dark:text-slate-100 font-mono">{displayedInternships.length}</strong> of{' '}
+              <strong className="text-slate-900 dark:text-slate-100 font-mono">{filteredInternships.length}</strong>{' '}
               {filteredInternships.length === 1 ? 'opportunity' : 'opportunities'}
             </span>
             <span>Sorted by Upcoming Deadline</span>
@@ -572,7 +586,8 @@ export const InternshipsPage: React.FC = () => {
               )}
             </div>
           ) : (
-            filteredInternships.map((intern) => {
+            <>
+              {displayedInternships.map((intern) => {
               const isSelected = selectedIntern?.id === intern.id;
               const compType = intern.compensationType || classifyInternshipCompensation(intern.stipend);
               const urlCheck = validateInternshipApplicationUrl(intern.applicationUrl || intern.source.url);
@@ -675,7 +690,19 @@ export const InternshipsPage: React.FC = () => {
                   </div>
                 </article>
               );
-            })
+            })}
+              {filteredInternships.length > visibleCount && (
+                <div className="pt-2 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((prev) => prev + INTERNSHIPS_PAGE_SIZE)}
+                    className="px-4 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                  >
+                    Load more internships ({filteredInternships.length - visibleCount} remaining)
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
 
