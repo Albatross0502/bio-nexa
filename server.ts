@@ -574,15 +574,15 @@ app.get('/api/jobs/:id', (req: Request, res: Response) => {
     const { id } = req.params;
     const job = bionexaDb.getJobById(id);
 
-    if (!job) {
-      res.status(404).json({ error: 'Not Found', message: 'Job opening not found.' });
+    if (!job || !job.isApproved || job.verificationStatus === 'Rejected') {
+      res.status(404).json({ error: 'Not Found', code: 'JOB_NOT_FOUND', message: 'Job opening not found.' });
       return;
     }
 
     const verificationRecords = bionexaDb.getVerificationRecords(id);
     res.json({ success: true, job, verifications: verificationRecords });
   } catch (err: any) {
-    res.status(500).json({ error: 'Internal Server Error', message: err.message });
+    res.status(500).json({ error: 'Internal Server Error', message: 'Failed to load job details.' });
   }
 });
 
@@ -1266,7 +1266,7 @@ app.get('/api/opportunities', (req: Request, res: Response) => {
         organization: intern.organization,
         type: 'internship',
         subCategory: intern.category || 'Biotech Internships',
-        branches: branches.length > 0 ? branches : ['biotech'],
+        branches: branches.length > 0 ? branches : ['biotechnology'],
         qualifications: [intern.eligibility || 'Life Sciences Students'],
         qualification: intern.eligibility,
         skills: intern.skillsRequired || [],
@@ -1303,19 +1303,8 @@ app.get('/api/opportunities', (req: Request, res: Response) => {
       attributionRequirements: 'Verified direct submission to BIO-INEXA'
     }));
 
-    // 6. Remaining curated seed opportunities (non-workshop/internship extras not yet in DB)
-    const seenIds = new Set<string>([
-      ...dbJobs.map((j) => j.id),
-      ...dbInternships.map((i) => i.id),
-      ...dbWorkshops.map((w) => w.id),
-      ...dbCourses.map((c) => c.id),
-      ...dbSubmitted.map((s) => s.id)
-    ]);
-    const curatedExtras = SEED_OPPORTUNITIES.filter(
-      (opp) => opp.isApproved && opp.type !== 'workshop' && opp.type !== 'internship' && !seenIds.has(opp.id)
-    );
-
-    const unified = [...dbJobs, ...dbInternships, ...dbWorkshops, ...dbCourses, ...dbSubmitted, ...curatedExtras];
+    // Serve authoritative database records directly without injecting static seed entries into live responses
+    const unified = [...dbJobs, ...dbInternships, ...dbWorkshops, ...dbCourses, ...dbSubmitted];
 
     const filtered = unified.filter((opp: any) => {
       if (!opp.isApproved) return false;
@@ -1452,7 +1441,7 @@ app.post('/api/opportunities', (req: Request, res: Response) => {
       workMode: sanitizeString(body.workMode) || 'On-site',
       experience: sanitizeString(body.experience) || 'Not Specified',
       qualification: sanitizeString(body.qualification) || '',
-      branches: branches.length > 0 ? branches : ['biotech'],
+      branches: branches.length > 0 ? branches : ['biotechnology'],
       skills: Array.isArray(body.skills) ? body.skills.map((s: unknown) => sanitizeString(s)).filter(Boolean) : [],
       salaryOrStipend: sanitizeString(body.salaryOrStipend) || 'Not Disclosed',
       salaryTier: sanitizeString(body.salaryTier) || 'not_disclosed',
@@ -1565,8 +1554,8 @@ app.get('/api/certificates/verify', (req: Request, res: Response) => {
   }
 });
 
-// POST /api/certificates (Issue & Persist Academy Certificate)
-app.post('/api/certificates', (req: Request, res: Response) => {
+// POST /api/certificates (Admin-authorized Academy Certificate Issuance)
+app.post('/api/certificates', requireAdminPermission('courses:write'), (req: Request, res: Response) => {
   try {
     const body = req.body || {};
     const recipientName = sanitizeString(body.recipientName);
@@ -1587,18 +1576,23 @@ app.post('/api/certificates', (req: Request, res: Response) => {
       verificationCode: sanitizeString(body.verificationCode) || undefined
     });
 
+    auditAdminAction(req, 'CERTIFICATE_ISSUED', 'certificate', cert.certificateNumber, {
+      recipientName,
+      courseTitle,
+    });
+
     res.status(201).json({
       success: true,
       certificate: cert,
       message: `Certificate #${cert.certificateNumber} issued and recorded.`
     });
   } catch (err: any) {
-    sendApiError(res, 500, 'Internal Server Error', 'CERTIFICATE_ISSUE_FAILED', err.message || 'Failed to issue certificate.');
+    sendApiError(res, 500, 'Internal Server Error', 'CERTIFICATE_ISSUE_FAILED', 'Failed to issue certificate.');
   }
 });
 
 // GET/POST /api/applications & PATCH /api/applications/:id/status
-app.get('/api/applications', (req: Request, res: Response) => {
+app.get('/api/applications', requireAdminPermission('dashboard:read'), (req: Request, res: Response) => {
   try {
     const allApps = bionexaDb.getJobApplications();
     const { page, limit } = parsePaginationParams(req.query as Record<string, unknown>, { defaultLimit: 100, maxLimit: 100 });
@@ -1611,7 +1605,7 @@ app.get('/api/applications', (req: Request, res: Response) => {
       applications: paginated.items
     });
   } catch (err: any) {
-    sendApiError(res, 500, 'Internal Server Error', 'APPLICATIONS_FETCH_FAILED', err.message || 'Failed to load applications.');
+    sendApiError(res, 500, 'Internal Server Error', 'APPLICATIONS_FETCH_FAILED', 'Failed to load applications.');
   }
 });
 
@@ -1679,7 +1673,7 @@ app.post('/api/applications', (req: Request, res: Response) => {
   }
 });
 
-app.patch('/api/applications/:id/status', (req: Request, res: Response) => {
+app.patch('/api/applications/:id/status', requireAdminPermission('jobs:write'), (req: Request, res: Response) => {
   try {
     const status = sanitizeString(req.body?.status) as any;
     const allowed = ['Under Review', 'Shortlisted', 'Interview Scheduled', 'Rejected'];
@@ -1694,9 +1688,10 @@ app.patch('/api/applications/:id/status', (req: Request, res: Response) => {
       return;
     }
 
+    auditAdminAction(req, 'APPLICATION_STATUS_UPDATED', 'job_application', req.params.id, { status });
     res.json({ success: true, application: updated });
   } catch (err: any) {
-    sendApiError(res, 500, 'Internal Server Error', 'APPLICATION_UPDATE_FAILED', err.message || 'Failed to update application status.');
+    sendApiError(res, 500, 'Internal Server Error', 'APPLICATION_UPDATE_FAILED', 'Failed to update application status.');
   }
 });
 

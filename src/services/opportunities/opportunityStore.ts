@@ -47,10 +47,9 @@ class OpportunityStore {
       if (saved) {
         try {
           const parsed: Opportunity[] = JSON.parse(saved);
-          // Merge with any seed opportunities that might not be in saved
-          const existingIds = new Set(parsed.map(p => p.id));
-          const missingSeeds = SEED_OPPORTUNITIES.filter(s => !existingIds.has(s.id));
-          this.opportunities = refreshOpportunityStatuses([...parsed, ...missingSeeds]);
+          this.opportunities = Array.isArray(parsed)
+            ? refreshOpportunityStatuses(parsed)
+            : refreshOpportunityStatuses([...SEED_OPPORTUNITIES]);
         } catch {
           this.opportunities = refreshOpportunityStatuses([...SEED_OPPORTUNITIES]);
         }
@@ -100,7 +99,7 @@ class OpportunityStore {
       limit: 100
     });
 
-    if (Array.isArray(res.opportunities) && res.opportunities.length > 0) {
+    if (Array.isArray(res.opportunities)) {
       // Preserve any locally created unapproved drafts so pending items stay inspectable in store if created via sync helper
       const unapprovedDrafts = this.opportunities.filter((o) => !o.isApproved && o.isDirectSubmission);
       const serverIds = new Set(res.opportunities.map((o) => o.id));
@@ -135,7 +134,7 @@ class OpportunityStore {
 
     try {
       const res = await googleSheetsSync.fetchOpportunities();
-      if (res.success && Array.isArray(res.opportunities) && res.opportunities.length > 0) {
+      if (res.success && Array.isArray(res.opportunities)) {
         const beforeIds = new Set(this.opportunities.map((o) => o.id));
         const unapprovedDrafts = this.opportunities.filter((o) => !o.isApproved && o.isDirectSubmission);
         const serverIds = new Set(res.opportunities.map((o) => o.id));

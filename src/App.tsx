@@ -96,6 +96,9 @@ const TermsPage = lazy(() =>
 const LegalCompliancePage = lazy(() =>
   import('./components/legal/LegalPages').then((m) => ({ default: m.LegalCompliancePage }))
 );
+const UnsubscribePage = lazy(() =>
+  import('./components/legal/UnsubscribePage').then((m) => ({ default: m.UnsubscribePage }))
+);
 const NotFoundPage = lazy(() =>
   import('./components/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
 );
@@ -239,6 +242,8 @@ const MainContent: React.FC = () => {
         return <LegalCompliancePage initialSection="report-job" />;
       case 'content-removal':
         return <LegalCompliancePage initialSection="content-removal" />;
+      case 'unsubscribe':
+        return <UnsubscribePage initialToken={parsed.queryParams.token || ''} />;
       case 'not-found':
       default:
         return (

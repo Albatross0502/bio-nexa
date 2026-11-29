@@ -6,6 +6,7 @@
  */
 
 import { SEED_OPPORTUNITIES } from '../../src/services/opportunities/seedOpportunities';
+import { matchBranchesForOpportunity } from '../../src/config/branches';
 import {
   errorResponse,
   handleCorsPreflight,
@@ -23,6 +24,24 @@ import { paginateArray, parsePaginationParams } from '../../src/utils/apiPaginat
 
 const ALLOWED_METHODS = ['GET', 'POST'];
 
+function normalizeOpportunityWorkMode(raw?: string | null): 'Remote' | 'Hybrid' | 'On-site' {
+  const lower = String(raw || '').toLowerCase();
+  if (lower.includes('remote') || lower.includes('online') || lower.includes('dry')) {
+    return 'Remote';
+  }
+  if (lower.includes('hybrid')) {
+    return 'Hybrid';
+  }
+  return 'On-site';
+}
+
+function normalizeOpportunityStatus(raw?: string | null): 'Active' | 'Closed' | 'Expired' {
+  const lower = String(raw || '').toLowerCase();
+  if (lower === 'expired') return 'Expired';
+  if (lower === 'closed' || lower === 'completed') return 'Closed';
+  return 'Active';
+}
+
 export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => {
   const preflight = handleCorsPreflight(event, ALLOWED_METHODS);
   if (preflight) return preflight;
@@ -38,7 +57,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
     const status = (params.status || '').trim().toLowerCase();
     const search = (params.search || '').trim().toLowerCase();
 
-    let allOpportunities = [...SEED_OPPORTUNITIES];
+    let allOpportunities: any[] = [];
     if (repo) {
       const [dbJobs, dbInternships, dbWorkshops, dbCourses, approvedSubmissions] = await Promise.all([
         repo.getJobs({ onlyActive: true, onlyApproved: true }),
@@ -56,37 +75,41 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
           if (j.expiryDate && /^\d{4}-\d{2}-\d{2}$/.test(j.expiryDate) && j.expiryDate < todayStr) return false;
           return true;
         })
-        .map((j) => ({
-          id: j.id,
-          title: j.title,
-          organization: j.employer,
-          type: 'biotech_job' as any,
-          subCategory: j.sector || 'Biotechnology Jobs',
-          description: j.description,
-          location: j.location,
-          workMode: (j.location?.toLowerCase().includes('remote')
-            ? 'Remote'
-            : j.location?.toLowerCase().includes('hybrid')
-            ? 'Hybrid'
-            : 'On-site') as any,
-          experience: 'Mid-level (2-5 yrs)',
-          qualification: j.qualification || 'M.Sc / B.Tech',
-          branches: ['biotechnology'] as any[],
-          skills: j.skills || [],
-          salaryOrStipend: j.salary || 'Not Disclosed',
-          salaryTier: 'paid' as any,
-          deadline: j.expiryDate || undefined,
-          postedDate: j.publicationDate,
-          sourceName: j.source || 'BIO-INEXA Verified',
-          sourceUrl: j.originalJobUrl || j.applicationUrl,
-          sourcePortal: 'BIO-INEXA Database' as any,
-          applicationUrl: j.applicationUrl,
-          isVerified: j.verificationStatus === 'Verified',
-          isApproved: j.isApproved,
-          featured: j.featured,
-          status: 'Active' as any,
-          createdAt: j.createdAt,
-        }));
+        .map((j) => {
+          const matchedBranches = matchBranchesForOpportunity(
+            j.title,
+            j.description,
+            j.qualification ? [j.qualification] : [],
+            j.skills || []
+          );
+          return {
+            id: j.id,
+            title: j.title,
+            organization: j.employer,
+            type: 'biotech_job' as any,
+            subCategory: j.sector || 'Biotechnology Jobs',
+            description: j.description,
+            location: j.location,
+            workMode: normalizeOpportunityWorkMode(j.location),
+            experience: 'Mid-level (2-5 yrs)',
+            qualification: j.qualification || 'M.Sc / B.Tech',
+            branches: matchedBranches.length > 0 ? matchedBranches : ['biotechnology'],
+            skills: j.skills || [],
+            salaryOrStipend: j.salary || 'Not Disclosed',
+            salaryTier: 'paid' as any,
+            deadline: j.expiryDate || undefined,
+            postedDate: j.publicationDate,
+            sourceName: j.source || 'BIO-INEXA Verified',
+            sourceUrl: j.originalJobUrl || j.applicationUrl,
+            sourcePortal: 'BIO-INEXA Database' as any,
+            applicationUrl: j.applicationUrl,
+            isVerified: j.verificationStatus === 'Verified',
+            isApproved: j.isApproved,
+            featured: j.featured,
+            status: 'Active' as const,
+            createdAt: j.createdAt,
+          };
+        });
 
       const mappedWorkshops = dbWorkshops.map((w) => {
         const isClosed =
@@ -94,6 +117,12 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
           (w.status || '').toLowerCase() === 'completed' ||
           (w.availability || '').toLowerCase() === 'closed';
         const hostName = w.organizer || w.instructor || '';
+        const matchedBranches = matchBranchesForOpportunity(
+          w.name,
+          w.description,
+          [],
+          w.skillsCovered || []
+        );
         return {
           id: w.id,
           title: w.name,
@@ -102,10 +131,10 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
           subCategory: w.category || 'Biotechnology Workshops',
           description: w.description,
           location: w.venue,
-          workMode: (w.format === 'Offline' ? 'On-site' : w.format) as any,
+          workMode: normalizeOpportunityWorkMode(w.format),
           experience: 'Open to All',
           qualification: 'Life Sciences Students & Researchers',
-          branches: ['biotechnology'] as any[],
+          branches: matchedBranches.length > 0 ? matchedBranches : ['biotechnology'],
           skills: w.skillsCovered || [],
           salaryOrStipend: w.fees || '',
           salaryTier: 'not_disclosed' as any,
@@ -118,143 +147,162 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
           isVerified: Boolean(w.isApproved),
           isApproved: Boolean(w.isApproved),
           featured: w.featured,
-          status: (isClosed ? 'Closed' : 'Active') as any,
+          status: (isClosed ? 'Closed' : 'Active') as 'Active' | 'Closed' | 'Expired',
           createdAt: w.createdAt,
         };
       });
 
-      const mappedCourses = dbCourses.map((c) => ({
-        id: c.id,
-        title: c.name,
-        organization: c.provider || '',
-        type: 'course' as any,
-        subCategory: c.category || 'Biotechnology',
-        description: c.description,
-        location: c.deliveryMode || 'Online (Self-Paced)',
-        workMode: ((c.deliveryMode || '').toLowerCase().includes('hybrid') ? 'Hybrid' : 'Remote') as any,
-        experience: c.level || '',
-        qualification: c.eligibility || '',
-        branches: ['biotechnology'] as any[],
-        skills: c.curriculum || [],
-        salaryOrStipend: c.fees || '',
-        salaryTier: (c.pricingType === 'free' ? 'free' : 'paid') as any,
-        deadline: c.registrationDeadline || '',
-        postedDate: (c.createdAt || '').split('T')[0],
-        sourceName: c.providerType === 'bionexa' ? (c.provider || 'BIO-INEXA') : (c.provider || 'Third-Party Course Provider'),
-        sourceUrl: c.registrationLink,
-        sourcePortal: (c.providerType === 'bionexa' ? 'BIO-INEXA Course Portal' : 'Official Course Portal') as any,
-        applicationUrl: c.registrationLink,
-        isVerified: c.isApproved,
-        isApproved: c.isApproved,
-        featured: c.featured,
-        status: (c.isExpired ? 'Expired' : c.status === 'closed' ? 'Closed' : 'Active') as any,
-        createdAt: c.createdAt,
-        courseDetails: {
-          provider: c.provider,
-          providerType: c.providerType,
-          pricingType: c.pricingType,
-          duration: c.duration,
-          deliveryMode: c.deliveryMode,
-          fees: c.fees,
-          eligibility: c.eligibility,
-          registrationDeadline: c.registrationDeadline,
-          certificateAvailable: Boolean(c.certificateInfo),
-          certificateInfo: c.certificateInfo,
-          syllabus: c.curriculum,
-        },
-      }));
+      const mappedCourses = dbCourses.map((c) => {
+        const matchedBranches = matchBranchesForOpportunity(
+          c.name,
+          c.description,
+          c.eligibility ? [c.eligibility] : [],
+          c.curriculum || []
+        );
+        return {
+          id: c.id,
+          title: c.name,
+          organization: c.provider || '',
+          type: 'course' as any,
+          subCategory: c.category || 'Biotechnology',
+          description: c.description,
+          location: c.deliveryMode || 'Online (Self-Paced)',
+          workMode: normalizeOpportunityWorkMode(c.deliveryMode || 'Online'),
+          experience: c.level || '',
+          qualification: c.eligibility || '',
+          branches: matchedBranches.length > 0 ? matchedBranches : ['biotechnology'],
+          skills: c.curriculum || [],
+          salaryOrStipend: c.fees || '',
+          salaryTier: (c.pricingType === 'free' ? 'free' : 'paid') as any,
+          deadline: c.registrationDeadline || '',
+          postedDate: (c.createdAt || '').split('T')[0],
+          sourceName: c.providerType === 'bionexa' ? (c.provider || 'BIO-INEXA') : (c.provider || 'Third-Party Course Provider'),
+          sourceUrl: c.registrationLink,
+          sourcePortal: (c.providerType === 'bionexa' ? 'BIO-INEXA Course Portal' : 'Official Course Portal') as any,
+          applicationUrl: c.registrationLink,
+          isVerified: c.isApproved,
+          isApproved: c.isApproved,
+          featured: c.featured,
+          status: (c.isExpired ? 'Expired' : c.status === 'closed' ? 'Closed' : 'Active') as 'Active' | 'Closed' | 'Expired',
+          createdAt: c.createdAt,
+          courseDetails: {
+            provider: c.provider,
+            providerType: c.providerType,
+            pricingType: c.pricingType,
+            duration: c.duration,
+            deliveryMode: c.deliveryMode,
+            fees: c.fees,
+            eligibility: c.eligibility,
+            registrationDeadline: c.registrationDeadline,
+            certificateAvailable: Boolean(c.certificateInfo),
+            certificateInfo: c.certificateInfo,
+            syllabus: c.curriculum,
+          },
+        };
+      });
 
-      const mappedSubmissions = approvedSubmissions.map((sub) => ({
-        id: sub.id,
-        title: sub.title,
-        organization: sub.organization,
-        type: (sub.type || 'job') as any,
-        subCategory: sub.subCategory,
-        description: sub.description,
-        location: sub.location,
-        workMode: (sub.workMode?.toLowerCase() === 'remote'
-          ? 'remote'
-          : sub.workMode?.toLowerCase() === 'hybrid'
-          ? 'hybrid'
-          : 'onsite') as any,
-        experience: sub.experience,
-        qualification: sub.qualification,
-        branches: sub.branches as any[],
-        skills: sub.skills,
-        salaryOrStipend: sub.salaryOrStipend,
-        salaryTier: (sub.salaryTier || 'not_disclosed') as any,
-        deadline: sub.deadline,
-        postedDate: sub.postedDate,
-        sourceName: sub.sourceName,
-        sourceUrl: sub.sourceUrl,
-        sourcePortal: 'Approved Direct Submission' as any,
-        applicationUrl: sub.applicationUrl,
-        isVerified: Boolean((sub as any).isVerified),
-        isApproved: true,
-        status: 'active' as any,
-      }));
-      const mappedInternships = dbInternships.map((intern) => ({
-        id: intern.id,
-        title: intern.title,
-        organization: intern.organization,
-        type: 'internship' as any,
-        subCategory: intern.category || 'Biotech Internships',
-        description: intern.description,
-        location: intern.location,
-        workMode: (intern.workMode?.toLowerCase().includes('remote')
-          ? 'remote'
-          : intern.workMode?.toLowerCase().includes('hybrid')
-          ? 'hybrid'
-          : 'onsite') as any,
-        experience: 'Students / Freshers',
-        qualification: intern.eligibility,
-        branches: ['Biotechnology'] as any[],
-        skills: intern.skillsRequired,
-        salaryOrStipend: intern.stipend,
-        salaryTier: 'paid' as any,
-        deadline: intern.deadline,
-        postedDate: (intern.createdAt || '').split('T')[0],
-        sourceName: intern.sourceName,
-        sourceUrl: intern.sourceUrl,
-        sourcePortal: 'Verified Host Portal' as any,
-        applicationUrl: intern.applicationUrl,
-        isVerified: intern.verificationStatus === 'Verified',
-        isApproved: intern.isApproved,
-        status: 'active' as any,
-      }));
-      const existingIds = new Set([
-        ...mappedJobs.map((m) => m.id),
-        ...mappedInternships.map((m) => m.id),
-        ...mappedWorkshops.map((m) => m.id),
-        ...mappedCourses.map((m) => m.id),
-        ...mappedSubmissions.map((m) => m.id),
-      ]);
+      const mappedSubmissions = approvedSubmissions.map((sub) => {
+        const rawBranches = Array.isArray(sub.branches) && sub.branches.length > 0
+          ? sub.branches.map((b: string) => String(b).toLowerCase())
+          : matchBranchesForOpportunity(sub.title, sub.description, sub.qualification ? [sub.qualification] : [], sub.skills || []);
+        return {
+          id: sub.id,
+          title: sub.title,
+          organization: sub.organization,
+          type: (sub.type || 'job') as any,
+          subCategory: sub.subCategory,
+          description: sub.description,
+          location: sub.location,
+          workMode: normalizeOpportunityWorkMode(sub.workMode),
+          experience: sub.experience,
+          qualification: sub.qualification,
+          branches: rawBranches.length > 0 ? rawBranches : ['biotechnology'],
+          skills: sub.skills,
+          salaryOrStipend: sub.salaryOrStipend,
+          salaryTier: (sub.salaryTier || 'not_disclosed') as any,
+          deadline: sub.deadline,
+          postedDate: sub.postedDate,
+          sourceName: sub.sourceName,
+          sourceUrl: sub.sourceUrl,
+          sourcePortal: 'Approved Direct Submission' as any,
+          applicationUrl: sub.applicationUrl,
+          isVerified: Boolean((sub as any).isVerified ?? sub.isApproved),
+          isApproved: true,
+          status: normalizeOpportunityStatus((sub as any).status),
+        };
+      });
+
+      const mappedInternships = dbInternships.map((intern) => {
+        const matchedBranches = matchBranchesForOpportunity(
+          intern.title,
+          intern.description,
+          intern.eligibility ? [intern.eligibility] : [],
+          intern.skillsRequired || []
+        );
+        return {
+          id: intern.id,
+          title: intern.title,
+          organization: intern.organization,
+          type: 'internship' as any,
+          subCategory: intern.category || 'Biotech Internships',
+          description: intern.description,
+          location: intern.location,
+          workMode: normalizeOpportunityWorkMode(intern.workMode),
+          experience: 'Students / Freshers',
+          qualification: intern.eligibility,
+          branches: matchedBranches.length > 0 ? matchedBranches : ['biotechnology'],
+          skills: intern.skillsRequired,
+          salaryOrStipend: intern.stipend,
+          salaryTier: 'paid' as any,
+          deadline: intern.deadline,
+          postedDate: (intern.createdAt || '').split('T')[0],
+          sourceName: intern.sourceName,
+          sourceUrl: intern.sourceUrl,
+          sourcePortal: 'Verified Host Portal' as any,
+          applicationUrl: intern.applicationUrl,
+          isVerified: intern.verificationStatus === 'Verified',
+          isApproved: intern.isApproved,
+          status: (intern.isActive ? 'Active' : 'Closed') as 'Active' | 'Closed' | 'Expired',
+        };
+      });
+
+      // Production safety: when Supabase is connected, serve authoritative DB records only (never mix static seed records)
       allOpportunities = [
         ...mappedJobs,
         ...mappedInternships,
         ...mappedWorkshops,
         ...mappedCourses,
         ...mappedSubmissions,
-        ...SEED_OPPORTUNITIES.filter(
-          (s) => s.isApproved && s.type !== 'workshop' && s.type !== 'internship' && !existingIds.has(s.id)
-        ),
       ];
+    } else {
+      // Unconfigured fallback mode: transparently label sample catalog records
+      allOpportunities = SEED_OPPORTUNITIES.map((item) => ({
+        ...item,
+        isSampleData: true,
+      }));
     }
 
     const filtered = allOpportunities
       .filter((opp) => {
         if (!opp.isApproved) return false;
         if (branch && branch !== 'all') {
-          const hasBranch = opp.branches.some((b) => b.toLowerCase() === branch);
+          const hasBranch = Array.isArray(opp.branches) && opp.branches.some((b: string) => b.toLowerCase() === branch);
           if (!hasBranch) return false;
         }
-        if (type && type !== 'all' && opp.type.toLowerCase() !== type) {
-          return false;
+        if (type && type !== 'all') {
+          const oppType = String(opp.type || '').toLowerCase();
+          if (type === 'job') {
+            if (oppType !== 'job' && oppType !== 'biotech_job') return false;
+          } else if (oppType !== type) {
+            return false;
+          }
         }
-        if (workMode && workMode !== 'all' && opp.workMode.toLowerCase() !== workMode) {
-          return false;
+        if (workMode && workMode !== 'all') {
+          const normOpp = String(opp.workMode || '').toLowerCase().replace(/[^a-z]/g, '');
+          const normReq = workMode.replace(/[^a-z]/g, '');
+          if (normOpp !== normReq) return false;
         }
-        if (status && status !== 'all' && opp.status.toLowerCase() !== status) {
+        if (status && status !== 'all' && String(opp.status || '').toLowerCase() !== status) {
           return false;
         }
         if (search) {
@@ -293,6 +341,8 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
         totalPages: pagination.totalPages,
         pagination,
         persistentDbConfigured: Boolean(repo),
+        isSampleData: !repo,
+        dataSource: repo ? 'supabase' : 'sample_catalog',
         query: {
           branch: params.branch,
           type: params.type,
@@ -359,7 +409,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
       workMode: sanitizeString(payload.workMode) || 'On-site',
       experience: sanitizeString(payload.experience) || 'Not Specified',
       qualification: sanitizeString(payload.qualification),
-      branches: Array.isArray(payload.branches) && payload.branches.length > 0 ? payload.branches : ['Biotechnology'],
+      branches: Array.isArray(payload.branches) && payload.branches.length > 0 ? payload.branches : ['biotechnology'],
       skills: Array.isArray(payload.skills) ? payload.skills : [],
       salaryOrStipend: sanitizeString(payload.salaryOrStipend) || 'Not Disclosed',
       salaryTier: sanitizeString(payload.salaryTier) || 'not_disclosed',

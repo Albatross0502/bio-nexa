@@ -269,32 +269,53 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Discussions
   const [discussions, setDiscussions] = useState<DiscussionTopic[]>(() => {
-    const saved = localStorage.getItem('bionexa_discussions');
-    return saved ? JSON.parse(saved) : SEED_DISCUSSIONS;
+    try {
+      const saved = localStorage.getItem('bionexa_discussions');
+      return saved ? JSON.parse(saved) : SEED_DISCUSSIONS;
+    } catch {
+      return SEED_DISCUSSIONS;
+    }
   });
 
   // External Sync
   const [externalSyncLogs, setExternalSyncLogs] = useState<ExternalSyncLog[]>(() => {
-    const saved = localStorage.getItem('bionexa_sync_logs');
-    return saved ? JSON.parse(saved) : SEED_SYNC_LOGS;
+    try {
+      const saved = localStorage.getItem('bionexa_sync_logs');
+      return saved ? JSON.parse(saved) : SEED_SYNC_LOGS;
+    } catch {
+      return SEED_SYNC_LOGS;
+    }
   });
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
 
   // Reports
   const [reports, setReports] = useState<ReportItem[]>(() => {
-    const saved = localStorage.getItem('bionexa_reports');
-    return saved ? JSON.parse(saved) : SEED_REPORTS;
+    try {
+      const saved = localStorage.getItem('bionexa_reports');
+      return saved ? JSON.parse(saved) : SEED_REPORTS;
+    } catch {
+      return SEED_REPORTS;
+    }
   });
 
   // Contact messages & Newsletter
   const [contactMessages, setContactMessages] = useState<any[]>(() => {
-    const saved = localStorage.getItem('bionexa_contact_msgs');
-    return saved ? JSON.parse(saved) : [];
+    try {
+      const saved = localStorage.getItem('bionexa_contact_msgs');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
   });
 
   const [newsletterEmails, setNewsletterEmails] = useState<string[]>(() => {
-    const saved = localStorage.getItem('bionexa_newsletter');
-    return saved ? JSON.parse(saved) : ['researcher@iisc.ac.in'];
+    try {
+      const saved = localStorage.getItem('bionexa_newsletter');
+      const parsed: string[] = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed.filter((email) => email !== 'researcher@iisc.ac.in') : [];
+    } catch {
+      return [];
+    }
   });
 
   // UI state
@@ -406,7 +427,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
       if (!isMounted) return;
 
-      if (jobsResult.status === 'fulfilled' && Array.isArray(jobsResult.value) && jobsResult.value.length > 0) {
+      if (jobsResult.status === 'fulfilled' && Array.isArray(jobsResult.value)) {
         const mappedJobs: Job[] = jobsResult.value.map((j: any) => ({
           id: j.id,
           slug: j.id,
@@ -503,9 +524,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
   }, []);
 
-  // Route-scoped hydration: fetch discussions only when visiting /community and applications only when needed
+  // Route-scoped hydration: fetch discussions only when visiting /community
   const [discussionsHydrated, setDiscussionsHydrated] = useState(false);
-  const [applicationsHydrated, setApplicationsHydrated] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -516,26 +536,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       bionexaApi
         .getDiscussions()
         .then((dbDiscussions) => {
-          if (active && Array.isArray(dbDiscussions) && dbDiscussions.length > 0) {
+          if (active && Array.isArray(dbDiscussions)) {
             setDiscussions(dbDiscussions);
-          }
-        })
-        .catch(() => {});
-    }
-
-    const needsApplications =
-      isStudentAuthenticated ||
-      isCompanyAuthenticated ||
-      cleanPath.startsWith('/dashboard-student') ||
-      cleanPath.startsWith('/dashboard-company');
-
-    if (!applicationsHydrated && needsApplications) {
-      setApplicationsHydrated(true);
-      bionexaApi
-        .getApplications()
-        .then((dbApps) => {
-          if (active && Array.isArray(dbApps) && dbApps.length > 0) {
-            setApplications(dbApps);
           }
         })
         .catch(() => {});
@@ -544,7 +546,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return () => {
       active = false;
     };
-  }, [currentPath, isStudentAuthenticated, isCompanyAuthenticated, discussionsHydrated, applicationsHydrated]);
+  }, [currentPath, discussionsHydrated]);
 
   // Listen to browser Back and Forward events
   useEffect(() => {

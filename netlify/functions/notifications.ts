@@ -266,11 +266,12 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
       { code: 'NOTIFICATION_ROUTE_NOT_FOUND', allowedMethods: ALLOWED_METHODS }
     );
   } catch (err: any) {
+    console.error('[notifications] Unexpected handler error:', err);
     return errorResponse(
       event,
       500,
       'Internal Server Error',
-      err?.message || 'Unexpected error.',
+      'Unable to process notification request right now.',
       { code: 'NOTIFICATIONS_FUNCTION_FAILED', allowedMethods: ALLOWED_METHODS }
     );
   }

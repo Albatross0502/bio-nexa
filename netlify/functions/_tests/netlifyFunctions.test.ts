@@ -38,6 +38,7 @@ import {
   runServerlessOpportunitySync,
 } from '../_shared/supabaseSyncRunner';
 import { SyncInProgressError } from '../../../src/services/jobs/opportunitySyncEngine';
+import { requireServerlessAdminAuthAsync } from '../_shared/serverlessAuth';
 import type { NetlifyEvent } from '../_shared/http';
 
 const WORKSPACE_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
@@ -1372,6 +1373,140 @@ test('Phase 16: student and company dashboard serverless endpoints require stric
     );
     assert.equal(res.statusCode, 401, `Expected 401 for ${route.method} ${route.path}`);
     assert.equal(JSON.parse(res.body).code, 'COMPANY_AUTH_REQUIRED');
+  }
+});
+
+test('Security Hardening: sync-opportunities blocks spoofed x-netlify-event header on HTTP requests', async () => {
+  await withAdminEnv(async () => {
+    const spoofed = await syncOpportunitiesHandler(
+      makeEvent({
+        httpMethod: 'POST',
+        path: '/api/sync-opportunities',
+        headers: {
+          origin: 'https://bio-inexa-0.netlify.app',
+          'x-netlify-event': 'schedule',
+        },
+      })
+    );
+    assert.equal(spoofed.statusCode, 401, 'Spoofed x-netlify-event HTTP header must not bypass admin auth');
+  });
+});
+
+test('Security Hardening: admin session revocation check fails closed (503) on lookup error and rejects revoked sessions (403)', async () => {
+  resetServerlessAdminRateLimiterForTest();
+  await withAdminEnv(async () => {
+    const loginRes = await adminAuthHandler(
+      makeEvent({
+        httpMethod: 'POST',
+        path: '/api/admin/login',
+        headers: { origin: 'https://bio-inexa-0.netlify.app', 'x-forwarded-for': '10.0.1.55' },
+        body: JSON.stringify({
+          username: 'admin@bio-inexa.org',
+          password: 'TestAdminPassword!2026',
+        }),
+      })
+    );
+    assert.equal(loginRes.statusCode, 200);
+    const cookie = extractCookiePair(loginRes.headers?.['Set-Cookie']);
+
+    const failClosedResult = await requireServerlessAdminAuthAsync(
+      makeEvent({
+        httpMethod: 'GET',
+        path: '/api/admin/me',
+        headers: { origin: 'https://bio-inexa-0.netlify.app', cookie },
+      }),
+      ['GET'],
+      {
+        sessionRevocationChecker: {
+          isAdminSessionRevoked: async () => {
+            throw new Error('Simulated Supabase network failure');
+          },
+        },
+      }
+    );
+    assert.equal(failClosedResult.authorized, false);
+    if (failClosedResult.authorized === false) {
+      assert.equal(failClosedResult.response.statusCode, 503);
+      assert.equal(JSON.parse(failClosedResult.response.body).code, 'SESSION_VERIFICATION_UNAVAILABLE');
+    }
+
+    const revokedResult = await requireServerlessAdminAuthAsync(
+      makeEvent({
+        httpMethod: 'GET',
+        path: '/api/admin/me',
+        headers: { origin: 'https://bio-inexa-0.netlify.app', cookie },
+      }),
+      ['GET'],
+      {
+        sessionRevocationChecker: {
+          isAdminSessionRevoked: async () => true,
+        },
+      }
+    );
+    assert.equal(revokedResult.authorized, false);
+    if (revokedResult.authorized === false) {
+      assert.equal(revokedResult.response.statusCode, 403);
+      assert.equal(JSON.parse(revokedResult.response.body).code, 'SESSION_REVOKED');
+    }
+  });
+});
+
+test('Security Hardening: community certificates issuance and global applications routes require admin auth', async () => {
+  await withAdminEnv(async () => {
+    const unauthApps = await communityHandler(
+      makeEvent({ httpMethod: 'GET', path: '/api/applications' })
+    );
+    assert.equal(unauthApps.statusCode, 401);
+
+    const unauthPatchApp = await communityHandler(
+      makeEvent({
+        httpMethod: 'PATCH',
+        path: '/api/applications/app-1/status',
+        body: JSON.stringify({ status: 'Shortlisted' }),
+      })
+    );
+    assert.equal(unauthPatchApp.statusCode, 401);
+
+    const unauthCert = await communityHandler(
+      makeEvent({
+        httpMethod: 'POST',
+        path: '/api/certificates',
+        body: JSON.stringify({
+          recipientName: 'Unauthorized User',
+          courseTitle: 'Forged Certificate',
+        }),
+      })
+    );
+    assert.equal(unauthCert.statusCode, 401);
+
+    const studentForbiddenApps = await communityHandler(
+      makeEvent({
+        httpMethod: 'GET',
+        path: '/api/applications',
+        headers: {
+          origin: 'https://bio-inexa-0.netlify.app',
+          cookie: 'bionexa_student_session=fake-student-token',
+        },
+      })
+    );
+    assert.equal(studentForbiddenApps.statusCode, 403);
+    assert.equal(JSON.parse(studentForbiddenApps.body).code, 'ROLE_FORBIDDEN');
+  });
+});
+
+test('Opportunities API transparently labels sample catalog when unconfigured and normalizes workMode & job types', async () => {
+  const res = await opportunitiesHandler(
+    makeEvent({ path: '/api/opportunities', queryStringParameters: { type: 'job', limit: '50' } })
+  );
+  assert.equal(res.statusCode, 200);
+  const body = JSON.parse(res.body);
+  assert.equal(body.isSampleData, true);
+  assert.equal(body.dataSource, 'sample_catalog');
+  assert.ok(Array.isArray(body.opportunities));
+  assert.ok(body.opportunities.length >= 1);
+  for (const opp of body.opportunities) {
+    assert.ok(opp.type === 'job' || opp.type === 'biotech_job');
+    assert.ok(['Remote', 'Hybrid', 'On-site'].includes(opp.workMode), `Unexpected workMode: ${opp.workMode}`);
   }
 });
 

@@ -1,0 +1,91 @@
+PROMPT 1 — WEBSITE PROBLEM FIXES, BUGS, BACKEND, SECURITY AND STABILITY
+======================================================================
+
+ROLE
+You are the senior full-stack engineer, production-debugging specialist, security reviewer and QA engineer responsible for fixing the existing BIO-INEXA website. Your assignment is a targeted repair and stabilization project—not a redesign or rebuild.
+
+PRIMARY OBJECTIVE
+Find and fix the real problems in the current website: broken functionality, errors, incorrect data behavior, routing failures, backend/API problems, database persistence issues, authentication/session problems, deployment configuration, security weaknesses, responsive defects and build/test failures. Make the website reliable while preserving its existing appearance and working features.
+
+STRICT SCOPE BOUNDARY
+This prompt is ONLY for existing-site problems and technical stability.
+- Do not redesign the homepage.
+- Do not build the new Biotechnology Career Directory, research PDF or expanded employer/role/location database; those belong to Prompt 3.
+- Do not independently redesign or replace the Jobs, Internships, Workshops or Courses content/management experience; those belong to Prompt 2.
+- You may repair technical defects inside those modules when the defect is clearly a bug, but do not add new module features or change their content model beyond what is necessary for a verified technical fix.
+- Do not change a working design merely because you prefer another design.
+- Do not implement any requirement assigned to Prompt 2 or Prompt 3.
+
+PHASE 1 — SAFE PROJECT INTAKE AND BASELINE
+1. Inspect the complete project and repository before editing.
+2. Review package.json, lock files, React/TypeScript/Vite configuration, routes, components, services, API/serverless functions, Netlify configuration, Supabase configuration, environment-variable usage, authentication, database schema/migrations, Google Sheets integrations, SEO configuration, assets and reusable design components.
+3. Identify the actual current project state, framework, build commands, deployment target and backend architecture. Do not assume that a component is functional just because it exists.
+4. Record a baseline: current build result, available tests, existing runtime errors, broken routes, failed API requests and known configuration gaps.
+5. Create a concise issue register with severity (Critical/High/Medium/Low), exact file/route/service, observed behavior, expected behavior, root cause and proposed minimal fix.
+6. Preserve a recoverable working state. Do not overwrite or delete source files without understanding their role.
+7. After the audit, continue to implement verified fixes. Do not stop at recommendations.
+
+PHASE 2 — FRONTEND FUNCTIONALITY AND UI BUGS
+1. Inspect every existing route and user flow that is within the current website's technical operation.
+2. Fix broken buttons, links, forms, modal behavior, dropdowns, search, pagination, loading states, empty states, error states and navigation only where a real defect is confirmed.
+3. Fix refresh behavior, route direct-entry failures, incorrect redirects, missing pages and 404s without causing unrelated route changes.
+4. Fix data not appearing after refresh, state not updating, stale state, duplicate submissions, unexpected resets and browser-console errors.
+5. Fix responsive issues at desktop, laptop, tablet and mobile breakpoints: overflow, clipped content, unusable menus, layout breakage, touch target issues and text wrapping.
+6. Keep current component order, colors, typography, spacing, animations, layout and visual identity unless a specific defect requires a minimal adjustment.
+7. Do not create decorative controls that do nothing. Do not replace real data with sample data to hide a problem.
+
+PHASE 3 — BACKEND, API AND DATABASE RELIABILITY
+1. Trace each important frontend action to its actual API/service and authoritative data source.
+2. Confirm reads, creates, updates and deletes (where currently authorized) use the intended backend and return understandable errors.
+3. Fix API endpoint, HTTP method, payload, response parsing, CORS, timeout, retry and environment configuration problems where verified.
+4. Ensure important shared data is not dependent on browser localStorage as its authoritative source. Use the existing backend/database architecture.
+5. Fix database connection errors, schema mismatches, missing migrations, invalid queries, unsafe writes, duplicate records and data consistency issues.
+6. If Supabase is already used, inspect its schema, policies, RLS, auth integration and client/server separation. Do not expose the service-role key. Use safe, additive migrations; preserve existing records and provide rollback instructions.
+7. If Google Sheets integration exists, verify the actual integration and permissions. Do not claim sync works merely because a button or URL exists. Do not replace it with a mock integration.
+8. Ensure server errors are visible in logs and useful to the user without exposing secrets or stack traces publicly.
+
+PHASE 4 — ADMINISTRATOR AUTHENTICATION AND AUTHORIZATION
+1. Inspect existing administrator login, password validation, session creation, session refresh, logout, revocation and authorization checks.
+2. Fix any confirmed password hash validation mismatch.
+3. Ensure administrator access is checked server-side for every protected operation—not only by hiding frontend routes.
+4. Ensure sessions expire appropriately, logout invalidates the session, and session revocation fails closed rather than allowing access.
+5. Fix production rate limiting if it currently relies only on isolated serverless in-memory state. Use an appropriate shared persistence mechanism if the project architecture supports it; do not claim effective global rate limiting otherwise.
+6. Ensure secrets and credentials are loaded from secure environment configuration and never committed, embedded in client code or returned in responses.
+7. Preserve existing administrator accounts and records. Do not reset credentials or create new admin users without explicit authorization.
+
+PHASE 5 — DATA QUALITY AND PRODUCTION SAFETY
+1. Check whether production seed/sample data is being displayed as verified real opportunities or records. Correct misleading labels and separate sample data from production data.
+2. Do not delete legitimate historical records. Use non-destructive corrections and report any cleanup that requires approval.
+3. Check duplicate creation, missing required fields, invalid dates, incorrect status transitions and inconsistent record IDs.
+4. Ensure frontend success messages reflect confirmed server responses. Never show success after a failed or unknown operation.
+5. Do not use opaque/no-cors behavior as proof that a write succeeded. If a response cannot be verified, show a truthful pending/unknown/error state and provide a way to confirm the record.
+6. Validate user inputs on both client and server. Sanitize display output and prevent unauthorized updates.
+
+PHASE 6 — ROUTING, NETLIFY AND DEPLOYMENT CONFIGURATION
+1. Inspect Netlify build settings, redirects/rewrites, functions, publish directory, SPA fallback, headers, environment variables and deploy configuration.
+2. Fix direct URL access and refresh for supported routes without masking genuine missing pages.
+3. Inspect missing or inconsistent production configuration and missing lock files. Create/update a lock file only in a way consistent with the actual package manager and project.
+4. Verify production build settings and serverless function paths.
+5. Do not change the official BIO-INEXA domain or create a new domain.
+6. Do not claim a production deployment has been completed unless you have access and have actually deployed it. If deployment is user-controlled, provide exact deployment steps and required environment variables by name, never their secret values.
+
+PHASE 7 — SECURITY, PRIVACY AND TECHNICAL QUALITY
+1. Review dependency vulnerabilities and outdated packages; make only compatible, necessary updates and avoid unrelated package upgrades.
+2. Review unsafe HTML rendering, input validation, authorization, public/private data exposure, API abuse, file uploads (if present), CORS and security headers.
+3. Review legal/privacy pages for broken links or technical display errors only. Do not rewrite the legal content in this prompt; content/legal improvement belongs to the relevant later scope.
+4. Check SEO technical errors such as broken canonical URLs, missing page titles, sitemap errors and robots configuration only when they are genuine existing defects. New Career Directory SEO routes belong to Prompt 3.
+5. Keep Google Jobs or external job-search functionality honest: do not describe external search as a native API integration or scrape protected sources.
+
+PHASE 8 — REGRESSION TESTING AND HANDOVER
+1. Run dependency installation using the correct package manager.
+2. Run available linting, type checking, unit/integration tests and production build.
+3. Test the repaired flows manually where possible: navigation, forms, login/logout, protected admin actions, database reads/writes, refresh, mobile layout and backend errors.
+4. Test relevant existing Jobs/Courses/Workshop pages only for regressions caused by the fixes; do not redesign them.
+5. Record exact test commands and results. Separate Passed, Failed, Not Run and Blocked by credentials/external services.
+6. Do not claim “fully tested” if any required build/test fails or cannot be run.
+7. Provide a final report: issues found, root causes, fixes made, files changed, migrations, security changes, tests/build results, deployment instructions and remaining problems requiring my action.
+
+DEFINITION OF DONE
+The verified technical defects in scope are fixed; existing working features and visual identity remain intact; no historical data is deleted; security is not weakened; successful actions are backed by real server confirmation; and all test/build results are honestly reported.
+
+======================================================================

@@ -2442,6 +2442,75 @@ export class SupabaseRepository {
     }));
   }
 
+  /**
+   * Evaluates shared cross-instance login / reset rate limits using persisted
+   * admin_login_attempts rows in Supabase PostgreSQL.
+   */
+  public async checkPersistentLoginRateLimit(
+    identifier: string,
+    options: { maxAttempts?: number; windowMs?: number; lockoutMs?: number } = {}
+  ): Promise<{ allowed: boolean; remainingAttempts: number; retryAfterSec?: number }> {
+    const maxAttempts = options.maxAttempts ?? 5;
+    const windowMs = options.windowMs ?? 15 * 60 * 1000;
+    const lockoutMs = options.lockoutMs ?? 15 * 60 * 1000;
+    const now = Date.now();
+    const cutoffIso = new Date(now - windowMs).toISOString();
+
+    const { data, error } = await this.client
+      .from('admin_login_attempts')
+      .select('success, locked_until, created_at')
+      .eq('identifier', identifier)
+      .gte('created_at', cutoffIso)
+      .order('created_at', { ascending: false })
+      .limit(Math.max(maxAttempts * 3, 20));
+
+    if (error) {
+      throw new Error(`Supabase rate-limit lookup failed: ${error.message}`);
+    }
+
+    const attempts = Array.isArray(data) ? data : [];
+    let consecutiveFailures = 0;
+    let latestLockUntilMs = 0;
+
+    for (const row of attempts) {
+      if (row.locked_until) {
+        const lockMs = Date.parse(row.locked_until);
+        if (Number.isFinite(lockMs) && lockMs > latestLockUntilMs) {
+          latestLockUntilMs = lockMs;
+        }
+      }
+      if (row.success) {
+        break;
+      }
+      consecutiveFailures += 1;
+    }
+
+    if (latestLockUntilMs > now) {
+      return {
+        allowed: false,
+        remainingAttempts: 0,
+        retryAfterSec: Math.max(1, Math.ceil((latestLockUntilMs - now) / 1000)),
+      };
+    }
+
+    if (consecutiveFailures >= maxAttempts) {
+      const latestFailTime = attempts[0]?.created_at ? Date.parse(attempts[0].created_at) : now;
+      const unlockAt = (Number.isFinite(latestFailTime) ? latestFailTime : now) + lockoutMs;
+      if (unlockAt > now) {
+        return {
+          allowed: false,
+          remainingAttempts: 0,
+          retryAfterSec: Math.max(1, Math.ceil((unlockAt - now) / 1000)),
+        };
+      }
+    }
+
+    return {
+      allowed: true,
+      remainingAttempts: Math.max(0, maxAttempts - consecutiveFailures),
+    };
+  }
+
   public async recordAdminAuditLog(input: {
     adminUserId?: string;
     actorUsername: string;

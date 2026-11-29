@@ -214,6 +214,21 @@ test('4. Error handling returns structured JSON 401/400/404 without HTML leaks',
   const unauthCompanyDash = await apiFetch('/api/company/dashboard');
   assert.equal(unauthCompanyDash.res.status, 401);
 
+  const unauthGlobalApps = await apiFetch('/api/applications');
+  assert.equal(unauthGlobalApps.res.status, 401);
+
+  const unauthPatchApp = await apiFetch('/api/applications/app-1/status', {
+    method: 'PATCH',
+    body: { status: 'Shortlisted' },
+  });
+  assert.equal(unauthPatchApp.res.status, 401);
+
+  const unauthIssueCert = await apiFetch('/api/certificates', {
+    method: 'POST',
+    body: { recipientName: 'Unauth User', courseTitle: 'Forged Cert' },
+  });
+  assert.equal(unauthIssueCert.res.status, 401);
+
   const unknownApi = await apiFetch('/api/nonexistent-phase20-route');
   assert.equal(unknownApi.res.status, 404);
   assert.equal(unknownApi.json?.success, false);
@@ -339,9 +354,28 @@ test('5. Administrator authentication, RBAC session cookie, dashboard ops, CRUD 
   assert.equal(expireScan.res.status, 200);
   assert.ok((expireScan.json?.expiredCount ?? 0) >= 1);
 
+  // 5f-2. Unapproved public job submission must NOT be accessible via GET /api/jobs/:id
+  const pendingSubmission = await apiFetch('/api/jobs/submit', {
+    method: 'POST',
+    body: {
+      title: 'Pending Moderation Role',
+      company: 'CSIR-IGIB',
+      location: 'New Delhi',
+      description: 'Submitted via public intake queue awaiting administrator verification.',
+      applicationUrl: 'https://www.igib.res.in/careers',
+      expiryDate: '2026-12-31',
+    },
+  });
+  assert.equal(pendingSubmission.res.status, 201);
+  const pendingJobId = pendingSubmission.json?.jobId || pendingSubmission.json?.id || pendingSubmission.json?.job?.id;
+  assert.ok(pendingJobId);
+  const hiddenPendingLookup = await apiFetch(`/api/jobs/${pendingJobId}`);
+  assert.equal(hiddenPendingLookup.res.status, 404, 'Unapproved job must return 404 on public /api/jobs/:id');
+
   // Clean up test jobs
   await apiFetch(`/api/admin/jobs/${jobId}`, { method: 'DELETE', cookie: adminCookie });
   await apiFetch(`/api/admin/jobs/${expiredJob.json?.job?.id}`, { method: 'DELETE', cookie: adminCookie });
+  await apiFetch(`/api/admin/jobs/${pendingJobId}`, { method: 'DELETE', cookie: adminCookie });
 
   // 5g. Internship CRUD & Expiry scan
   const createdIntern = await apiFetch('/api/admin/internships', {

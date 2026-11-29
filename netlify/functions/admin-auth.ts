@@ -93,9 +93,30 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
     }
 
     const ip = getClientIp(event);
-    const rateCheck = rateLimiter.check(ip);
-    if (!rateCheck.allowed) {
-      const retryAfterSec = rateCheck.retryAfterSec || 900;
+    const localRateCheck = rateLimiter.check(ip);
+    let persistentRateCheck: { allowed: boolean; remainingAttempts: number; retryAfterSec?: number } = {
+      allowed: true,
+      remainingAttempts: 5,
+    };
+    if (repo) {
+      try {
+        persistentRateCheck = await repo.checkPersistentLoginRateLimit(ip);
+      } catch (err) {
+        console.error('[admin-auth] Persistent rate-limit lookup failed:', err);
+        return serviceUnavailableResponse(
+          event,
+          'Unable to verify login rate-limit status against persistent storage. Please try again shortly.',
+          'RATE_LIMIT_CHECK_UNAVAILABLE',
+          ['POST']
+        );
+      }
+    }
+    if (!localRateCheck.allowed || !persistentRateCheck.allowed) {
+      const retryAfterSec = Math.max(
+        localRateCheck.retryAfterSec || 0,
+        persistentRateCheck.retryAfterSec || 0,
+        60
+      );
       return errorResponse(
         event,
         429,
@@ -381,6 +402,9 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
 
     const auth = await requireServerlessAdminAuthAsync(event, ['GET']);
     if (auth.authorized === false) {
+      if (auth.response.statusCode === 503) {
+        return auth.response;
+      }
       return jsonResponse(
         event,
         401,
@@ -609,14 +633,45 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
     }
 
     const ip = getClientIp(event);
-    const rateCheck = rateLimiter.check(`reset:${ip}`);
-    if (!rateCheck.allowed) {
+    const resetIdentifier = `reset:${ip}`;
+    const localResetCheck = rateLimiter.check(resetIdentifier);
+    let persistentResetCheck: { allowed: boolean; remainingAttempts: number; retryAfterSec?: number } = {
+      allowed: true,
+      remainingAttempts: 5,
+    };
+    try {
+      persistentResetCheck = await repo.checkPersistentLoginRateLimit(resetIdentifier);
+    } catch (err) {
+      console.error('[admin-auth] Persistent password-reset rate-limit check failed:', err);
+      return serviceUnavailableResponse(
+        event,
+        'Unable to verify password-reset rate-limit status right now. Please retry shortly.',
+        'RATE_LIMIT_CHECK_UNAVAILABLE',
+        ['POST']
+      );
+    }
+    if (!localResetCheck.allowed || !persistentResetCheck.allowed) {
       return errorResponse(event, 429, 'Too Many Requests', 'Too many password reset requests. Try again later.', {
         code: 'RATE_LIMITED',
         allowedMethods: ['POST'],
       });
     }
-    rateLimiter.recordFailure(`reset:${ip}`, Date.now(), { reason: 'PASSWORD_RESET_REQUEST' });
+    const resetFailure = rateLimiter.recordFailure(resetIdentifier, Date.now(), {
+      reason: 'PASSWORD_RESET_REQUEST',
+    });
+    await repo
+      .recordLoginAttempt({
+        identifier: resetIdentifier,
+        ipAddress: ip,
+        attemptedUsername: 'password-reset',
+        success: false,
+        failureReason: 'PASSWORD_RESET_REQUEST',
+        lockedUntilIso:
+          resetFailure.isLocked && resetFailure.retryAfterSec
+            ? new Date(Date.now() + resetFailure.retryAfterSec * 1000).toISOString()
+            : null,
+      })
+      .catch(() => {});
 
     const parsed = parseJsonBody(event);
     if (!parsed.ok) {

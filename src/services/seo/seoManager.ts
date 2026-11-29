@@ -291,6 +291,12 @@ const ROUTE_SEO_PRESETS: Record<string, RouteSeoPreset> = {
     canonicalPath: '/admin',
     robots: 'noindex, nofollow',
   },
+  unsubscribe: {
+    title: 'Email Preferences & Unsubscribe | BIO-INEXA',
+    description: 'Manage your BIO-INEXA email notification preferences or unsubscribe from optional alerts.',
+    canonicalPath: '/unsubscribe',
+    robots: 'noindex, nofollow',
+  },
   'not-found': {
     title: 'Page Not Found | BIO-INEXA',
     description: 'The requested page could not be found on BIO-INEXA.',

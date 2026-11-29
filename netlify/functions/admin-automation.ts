@@ -18,6 +18,7 @@ import {
   getGoogleSheetsConfigSummary,
   GoogleSheetsSyncStatusRecord,
 } from '../../src/services/opportunities/serverGoogleSheetsService';
+import { validateApplicationUrl } from '../../src/services/jobs/jobVerification';
 import {
   errorResponse,
   extractSubPath,
@@ -226,7 +227,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
         event,
         500,
         'Google Sheets Sync Failed',
-        err?.message || 'Google Sheets synchronization failed.',
+        'Google Sheets synchronization failed due to an internal error.',
         { code: 'GOOGLE_SHEETS_SYNC_FAILED', allowedMethods: ['POST'] }
       );
     }
@@ -287,10 +288,21 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
       const targets = jobs.filter((j) => j.isActive).slice(0, 15);
       const broken: { jobId: string; title: string; employer: string; url: string; error: string }[] = [];
       for (const job of targets) {
+        const urlValidation = validateApplicationUrl(job.applicationUrl);
+        if (!urlValidation.valid) {
+          broken.push({
+            jobId: job.id,
+            title: job.title,
+            employer: job.employer,
+            url: job.applicationUrl,
+            error: urlValidation.reason || 'Disallowed or unsafe URL skipped',
+          });
+          continue;
+        }
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 4000);
         try {
-          const res = await fetch(job.applicationUrl, { method: 'HEAD', signal: controller.signal });
+          const res = await fetch(job.applicationUrl, { method: 'HEAD', redirect: 'manual', signal: controller.signal });
           if (res.status === 404 || res.status === 410) {
             broken.push({
               jobId: job.id,
@@ -379,7 +391,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
         event,
         500,
         'Automated Sync Failed',
-        err?.message || 'Automated synchronization failed.',
+        'Automated synchronization failed due to an internal error.',
         { code: 'SYNC_FAILED', allowedMethods: ['POST'] }
       );
     }

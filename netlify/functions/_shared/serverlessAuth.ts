@@ -281,6 +281,9 @@ export type ServerlessAuthResult =
 
 export interface RequireAdminAuthOptions {
   requiredPermission?: AdminPermission;
+  sessionRevocationChecker?: {
+    isAdminSessionRevoked(jti: string): Promise<boolean>;
+  };
 }
 
 export function requireServerlessAdminAuth(
@@ -408,7 +411,7 @@ export async function requireServerlessAdminAuthAsync(
     return baseResult;
   }
 
-  const repo = getSupabaseRepository(env);
+  const repo = options?.sessionRevocationChecker ?? getSupabaseRepository(env);
   if (repo && baseResult.jti) {
     try {
       const revoked = await repo.isAdminSessionRevoked(baseResult.jti);
@@ -427,7 +430,17 @@ export async function requireServerlessAdminAuthAsync(
         };
       }
     } catch {
-      // Fail open on transient lookup only if local JTI revocation didn't flag it
+      // Fail closed: never allow an admin request when persistent revocation status cannot be verified
+      return {
+        authorized: false,
+        response: serviceUnavailableResponse(
+          event,
+          'Unable to verify administrative session revocation status against persistent storage. Access denied safely.',
+          'SESSION_VERIFICATION_UNAVAILABLE',
+          allowedMethods,
+          env
+        ),
+      };
     }
   }
 

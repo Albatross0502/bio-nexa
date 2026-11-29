@@ -54,6 +54,8 @@ test('Private portals, auth flows, admin console, and 404 routes are marked noin
     '/student/register',
     '/company/login',
     '/company/register',
+    '/unsubscribe',
+    '/email-preferences',
     '/non-existent-route-xyz'
   ];
 
@@ -61,6 +63,15 @@ test('Private portals, auth flows, admin console, and 404 routes are marked noin
     const meta = getRouteSeoMetadata(p);
     assert.equal(meta.robots, 'noindex, nofollow', `${p} must be noindex, nofollow`);
   }
+
+  const unsubMeta = getRouteSeoMetadata('/unsubscribe');
+  assert.equal(unsubMeta.routeKey, 'unsubscribe');
+  assert.equal(unsubMeta.canonicalUrl, `${CANONICAL_SITE_URL}/unsubscribe`);
+  assert.ok(unsubMeta.title.includes('Unsubscribe'));
+
+  const prefsAliasMeta = getRouteSeoMetadata('/email-preferences?token=abc');
+  assert.equal(prefsAliasMeta.routeKey, 'unsubscribe');
+  assert.equal(prefsAliasMeta.canonicalUrl, `${CANONICAL_SITE_URL}/unsubscribe`);
 });
 
 test('index.html contains standardized BIO-INEXA metadata, absolute OG image, and valid Organization + WebSite JSON-LD', () => {

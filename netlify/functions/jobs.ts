@@ -92,6 +92,8 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
           totalPages: pagination.totalPages,
           pagination,
           persistentDbConfigured: Boolean(repo),
+          isSampleData: !repo,
+          dataSource: repo ? 'supabase' : 'sample_catalog',
           jobs: paginatedJobs,
         },
         ALLOWED_METHODS
@@ -101,7 +103,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
     if (!subPath.includes('/')) {
       const id = decodeURIComponent(subPath);
       const job = repo ? await repo.getJobById(id) : SERVERLESS_JOBS.find((j) => j.id === id) || null;
-      if (!job) {
+      if (!job || !job.isApproved || job.verificationStatus === 'Rejected') {
         return errorResponse(event, 404, 'Not Found', 'Job opening not found.', {
           code: 'JOB_NOT_FOUND',
           allowedMethods: ALLOWED_METHODS,

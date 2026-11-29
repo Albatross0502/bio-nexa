@@ -26,6 +26,7 @@ import {
   sanitizeString,
   serviceUnavailableResponse,
 } from './_shared/http';
+import { requireServerlessAdminAuthAsync } from './_shared/serverlessAuth';
 import { getSupabaseRepository } from './_shared/supabaseDb';
 
 const ALLOWED_METHODS = ['GET', 'POST', 'PATCH'];
@@ -155,6 +156,11 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
 
   if (subPath === 'certificates') {
     if (method !== 'POST') return methodNotAllowedResponse(event, ['POST']);
+    const auth = await requireServerlessAdminAuthAsync(event, ['POST'], {
+      requiredPermission: 'courses:write',
+    });
+    if (auth.authorized === false) return auth.response;
+
     const parsed = parseJsonBody(event);
     if (!parsed.ok) {
       return errorResponse(event, 400, 'Validation Error', parsed.message, { code: 'INVALID_JSON' });
@@ -193,6 +199,11 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
   // --- /api/applications* ---
   if (subPath === 'applications') {
     if (method === 'GET') {
+      const auth = await requireServerlessAdminAuthAsync(event, ['GET', 'POST'], {
+        requiredPermission: 'dashboard:read',
+      });
+      if (auth.authorized === false) return auth.response;
+
       if (!repo) {
         return jsonResponse(event, 200, { success: true, count: 0, applications: [], persistentDbConfigured: false }, ['GET', 'POST']);
       }
@@ -244,6 +255,11 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
 
   if (subPath.startsWith('applications/') && subPath.endsWith('/status')) {
     if (method !== 'PATCH') return methodNotAllowedResponse(event, ['PATCH']);
+    const auth = await requireServerlessAdminAuthAsync(event, ['PATCH'], {
+      requiredPermission: 'jobs:write',
+    });
+    if (auth.authorized === false) return auth.response;
+
     const id = decodeURIComponent(subPath.slice('applications/'.length, -'/status'.length));
     const parsed = parseJsonBody(event);
     if (!parsed.ok) {

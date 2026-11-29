@@ -17,7 +17,6 @@ import {
 } from '../../src/services/jobs/opportunitySyncEngine';
 import {
   errorResponse,
-  getHeader,
   handleCorsPreflight,
   jsonResponse,
   methodNotAllowedResponse,
@@ -32,9 +31,10 @@ import { runServerlessOpportunitySync } from './_shared/supabaseSyncRunner';
 const ALLOWED_METHODS = ['GET', 'POST'];
 
 export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => {
-  const isScheduledEvent =
-    !event.httpMethod ||
-    getHeader(event.headers, 'x-netlify-event') === 'schedule';
+  // Genuine Netlify scheduled cron invocations have no HTTP method.
+  // Never trust spoofable client HTTP headers such as x-netlify-event on HTTP requests.
+  const hasHttpMethod = typeof event.httpMethod === 'string' && event.httpMethod.trim().length > 0;
+  const isScheduledEvent = !hasHttpMethod;
 
   if (!isScheduledEvent) {
     const preflight = handleCorsPreflight(event, ALLOWED_METHODS);
@@ -100,11 +100,12 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
         { code: 'SYNC_IN_PROGRESS', allowedMethods: ALLOWED_METHODS }
       );
     }
+    console.error('[sync-opportunities] Unexpected sync error:', err);
     return errorResponse(
       event,
       500,
       'Sync Error',
-      err?.message || 'Opportunity synchronization encountered an unexpected error.',
+      'Opportunity synchronization encountered an unexpected internal error.',
       { code: 'SYNC_FAILED', allowedMethods: ALLOWED_METHODS }
     );
   }

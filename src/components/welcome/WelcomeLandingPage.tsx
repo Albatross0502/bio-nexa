@@ -420,7 +420,7 @@ export const WelcomeLandingPage: React.FC<WelcomeLandingPageProps> = ({ onEnter 
       {/* Subtle Privacy & Session Notice */}
       <footer className="relative z-10 pb-4 px-4 text-center text-[11px] text-slate-600">
         <p>
-          Informational Life Sciences Discovery Portal · Clicking ENTER logs an optional session count unless declined in{' '}
+          Informational Life Sciences Discovery Portal · Optional visit telemetry stays off by default unless enabled in{' '}
           <a href="/cookies" className="font-semibold text-[#0B2A5B] underline hover:text-teal-700">
             Cookies &amp; Tracking
           </a>{' '}

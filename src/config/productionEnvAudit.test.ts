@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {
   auditProductionEnvironment,
   buildContentSecurityPolicy,
+  isValidAdminPasswordHash,
 } from './productionEnvAudit.js';
+import { hashPassword } from '../services/admin/adminAuthService.js';
 
 test('auditProductionEnvironment flags missing required production variables cleanly', () => {
   const report = auditProductionEnvironment({});
@@ -22,7 +24,7 @@ test('auditProductionEnvironment passes when complete secure production environm
     SUPABASE_URL: 'https://bionexa-prod.supabase.co',
     SUPABASE_SERVICE_ROLE_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.prod-service-role-key',
     ADMIN_USERNAME: 'bionexa_root',
-    ADMIN_PASSWORD_HASH: 'scrypt$0123456789abcdef0123456789abcdef$abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789',
+    ADMIN_PASSWORD_HASH: hashPassword('StrongProd!Admin2026'),
     ADMIN_SESSION_SECRET: 'a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8',
     ADMIN_TOTP_SECRET: 'JBSWY3DPEHPK3PXP',
     EMAIL_PROVIDER: 'resend',
@@ -60,6 +62,22 @@ test('auditProductionEnvironment rejects wildcard CORS and malformed ADMIN_PASSW
   assert.ok(failedKeys.includes('ADMIN_PASSWORD_HASH'));
   assert.ok(failedKeys.includes('SUPABASE_URL'));
   assert.ok(failedKeys.includes('APP_BASE_URL'));
+});
+
+test('isValidAdminPasswordHash accepts versioned 4-part scrypt hashes and rejects broken 3-part or weak-cost formats', () => {
+  const realHash = hashPassword('BioInexa#Admin2026!');
+  assert.equal(isValidAdminPasswordHash(realHash), true);
+  // Broken 3-part format without N,r,p parameters must fail validation
+  assert.equal(
+    isValidAdminPasswordHash('scrypt$0123456789abcdef0123456789abcdef$abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789'),
+    false
+  );
+  // Weak cost factor N < 16384 must fail validation
+  assert.equal(
+    isValidAdminPasswordHash('scrypt$N=1024,r=8,p=1$0123456789abcdef0123456789abcdef$abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789'),
+    false
+  );
+  assert.equal(isValidAdminPasswordHash(''), false);
 });
 
 test('buildContentSecurityPolicy generates strict CSP directives with optional Supabase origin', () => {

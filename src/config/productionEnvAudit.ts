@@ -25,6 +25,36 @@ export interface ProductionEnvAuditReport {
   items: EnvAuditItem[];
 }
 
+/**
+ * Validates versioned RFC 7914 scrypt hashes produced by hashPassword() and
+ * scripts/admin-password-reset.ts: scrypt$N=32768,r=8,p=1$<saltHex>$<keyHex>.
+ */
+export function isValidAdminPasswordHash(value: string): boolean {
+  const trimmed = (value || '').trim();
+  if (!trimmed.startsWith('scrypt$')) return false;
+  const parts = trimmed.split('$');
+  if (parts.length !== 4) return false;
+  const [, paramStr, saltHex, keyHex] = parts;
+  if (!/^[a-f0-9]{16,}$/i.test(saltHex) || !/^[a-f0-9]{64,}$/i.test(keyHex)) {
+    return false;
+  }
+  const params: Record<string, number> = {};
+  for (const pair of paramStr.split(',')) {
+    const [k, v] = pair.split('=');
+    if (!k || !v || !/^\d+$/.test(v)) return false;
+    params[k] = Number(v);
+  }
+  const { N, r, p } = params;
+  return (
+    Number.isInteger(N) &&
+    Number.isInteger(r) &&
+    Number.isInteger(p) &&
+    N >= 16384 &&
+    r >= 8 &&
+    p >= 1
+  );
+}
+
 export function buildContentSecurityPolicy(options?: {
   isDevelopment?: boolean;
   supabaseUrl?: string;
@@ -153,19 +183,20 @@ export function auditProductionEnvironment(
   }
 
   if (adminPasswordHash) {
-    if (/^scrypt\$[a-f0-9]+\$[a-f0-9]+$/i.test(adminPasswordHash)) {
+    if (isValidAdminPasswordHash(adminPasswordHash)) {
       items.push({
         key: 'ADMIN_PASSWORD_HASH',
         category: 'admin_auth',
         severity: 'pass',
-        message: 'Salted scrypt ADMIN_PASSWORD_HASH configured (recommended).',
+        message: 'Salted versioned scrypt ADMIN_PASSWORD_HASH configured (recommended).',
       });
     } else {
       items.push({
         key: 'ADMIN_PASSWORD_HASH',
         category: 'admin_auth',
         severity: 'fail',
-        message: 'ADMIN_PASSWORD_HASH is not in valid scrypt$<salt>$<hash> format.',
+        message:
+          'ADMIN_PASSWORD_HASH is not in valid versioned scrypt$N=<N>,r=<r>,p=<p>$<saltHex>$<keyHex> format (N>=16384, r>=8, p>=1). Generate one via scripts/admin-password-reset.ts.',
       });
     }
   } else if (adminPassword) {
