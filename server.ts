@@ -156,6 +156,7 @@ import {
 } from './src/services/notifications/emailNotificationService.js';
 
 import crypto from 'node:crypto';
+import { createCareerDirectoryRouter } from './src/routes/careerDirectoryRoutes.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const app = express();
@@ -239,6 +240,7 @@ if (!fs.existsSync(courseUploadsDir)) {
   fs.mkdirSync(courseUploadsDir, { recursive: true });
 }
 app.use('/uploads', express.static(path.resolve(process.cwd(), 'public', 'uploads')));
+app.use('/research', express.static(path.resolve(process.cwd(), 'public', 'research')));
 
 // Initialize Rate Limiter & Session Manager
 const rateLimiter = new LoginRateLimiter();
@@ -544,6 +546,29 @@ app.get('/api/health', (_req: Request, res: Response) => {
     timestamp: new Date().toISOString(),
   });
 });
+
+// Mount Career Directory & Career Explorer APIs (Public + RBAC-protected Admin routes)
+app.use(
+  '/api',
+  createCareerDirectoryRouter({
+    requireAdminPermission,
+    logAuditEvent: (actor, action, entityType, entityId, details, ipAddress) => {
+      try {
+        bionexaDb.recordAdminAuditLog({
+          adminUserId: '',
+          actorUsername: actor,
+          action,
+          entityType,
+          entityId,
+          ipAddress: ipAddress || 'unknown',
+          details: { summary: details },
+        });
+      } catch (err) {
+        console.error('[AUDIT LOG ERROR]', err);
+      }
+    },
+  }),
+);
 
 // GET /api/jobs (supports search, sector, location, verificationStatus, page, limit)
 app.get('/api/jobs', (req: Request, res: Response) => {

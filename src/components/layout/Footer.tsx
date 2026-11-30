@@ -100,37 +100,101 @@ export const Footer: React.FC = () => {
             </div>
           </div>
 
-          {/* Col 3: Opportunities */}
-          <nav aria-label="Careers and fellowships">
+          {/* Col 3: Career Directory & Research */}
+          <nav aria-label="Career Directory and Research">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200 mb-3">
-              Careers & Fellowships
+              Career Directory
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
                 <a
-                  href="/opportunities"
-                  onClick={(e) => handleLinkClick(e, '/opportunities')}
+                  href="/career-directory"
+                  onClick={(e) => handleLinkClick(e, '/career-directory')}
                   className="hover:text-teal-400 transition-colors font-semibold text-teal-300"
                 >
-                  Opportunities Portal (13 Branches)
+                  India Biotech Directory
                 </a>
               </li>
               <li>
                 <a
-                  href="/workshops"
-                  onClick={(e) => handleLinkClick(e, '/workshops')}
+                  href="/career-explorer"
+                  onClick={(e) => handleLinkClick(e, '/career-explorer')}
                   className="hover:text-teal-400 transition-colors"
                 >
-                  Biotech Workshops & Training
+                  Career Explorer Matcher
                 </a>
               </li>
+              <li>
+                <a
+                  href="/career-directory/sectors"
+                  onClick={(e) => handleLinkClick(e, '/career-directory/sectors')}
+                  className="hover:text-teal-400 transition-colors"
+                >
+                  16 Biotech Sectors
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/career-directory/employers"
+                  onClick={(e) => handleLinkClick(e, '/career-directory/employers')}
+                  className="hover:text-teal-400 transition-colors"
+                >
+                  Employers &amp; Institutes
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/career-directory/roles"
+                  onClick={(e) => handleLinkClick(e, '/career-directory/roles')}
+                  className="hover:text-teal-400 transition-colors"
+                >
+                  200+ Career Roles
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/career-directory/salary-guide"
+                  onClick={(e) => handleLinkClick(e, '/career-directory/salary-guide')}
+                  className="hover:text-teal-400 transition-colors"
+                >
+                  Indicative Salary Guide
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/research/India_Biotechnology_Industry_Employment_Research_Master_Directory.pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-teal-400 transition-colors"
+                >
+                  Master Research PDF
+                </a>
+              </li>
+            </ul>
+          </nav>
+
+          {/* Col 4: Live Portals & Prep */}
+          <nav aria-label="Live portals and exam preparation">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200 mb-3">
+              Live Portals &amp; Prep
+            </h4>
+            <ul className="space-y-2 text-xs">
               <li>
                 <a
                   href="/jobs"
                   onClick={(e) => handleLinkClick(e, '/jobs')}
                   className="hover:text-teal-400 transition-colors"
                 >
-                  Biotech Jobs (R&D / QC)
+                  Biotech Jobs (R&amp;D / QC)
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/opportunities"
+                  onClick={(e) => handleLinkClick(e, '/opportunities')}
+                  className="hover:text-teal-400 transition-colors"
+                >
+                  Opportunities Portal (13 Branches)
                 </a>
               </li>
               <li>
@@ -139,70 +203,34 @@ export const Footer: React.FC = () => {
                   onClick={(e) => handleLinkClick(e, '/internships')}
                   className="hover:text-teal-400 transition-colors"
                 >
-                  Summer Research Fellowships
+                  Internships &amp; Fellowships
                 </a>
               </li>
               <li>
                 <a
-                  href="/scholarships"
-                  onClick={(e) => handleLinkClick(e, '/scholarships')}
+                  href="/workshops"
+                  onClick={(e) => handleLinkClick(e, '/workshops')}
                   className="hover:text-teal-400 transition-colors"
                 >
-                  DBT-JRF & PMRF Grants
+                  Workshops &amp; Training
                 </a>
               </li>
-              <li>
-                <a
-                  href="/dashboard-company"
-                  onClick={(e) => handleLinkClick(e, '/dashboard-company')}
-                  className="hover:text-teal-400 transition-colors"
-                >
-                  Post a Job / Internship
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/career-guidance"
-                  onClick={(e) => handleLinkClick(e, '/career-guidance')}
-                  className="hover:text-teal-400 transition-colors"
-                >
-                  Biotech CV Builder & SOP
-                </a>
-              </li>
-            </ul>
-          </nav>
-
-          {/* Col 4: Education & Exams */}
-          <nav aria-label="Education and exam preparation">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200 mb-3">
-              Education & Prep
-            </h4>
-            <ul className="space-y-2 text-xs">
               <li>
                 <a
                   href="/courses"
                   onClick={(e) => handleLinkClick(e, '/courses')}
                   className="hover:text-teal-400 transition-colors"
                 >
-                  Hands-on Biotech Courses
+                  Biotech Courses &amp; Guides
                 </a>
               </li>
               <li>
                 <a
-                  href="/exams?slug=csir-net-life-sciences"
-                  onClick={(e) => handleLinkClick(e, '/exams?slug=csir-net-life-sciences')}
+                  href="/exams"
+                  onClick={(e) => handleLinkClick(e, '/exams')}
                   className="hover:text-teal-400 transition-colors"
                 >
-                  CSIR NET Life Sciences
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/exams?slug=gate-biotechnology-bt"
-                  onClick={(e) => handleLinkClick(e, '/exams?slug=gate-biotechnology-bt')}
-                  className="hover:text-teal-400 transition-colors"
-                >
-                  GATE Biotechnology (BT)
+                  CSIR NET &amp; GATE BT
                 </a>
               </li>
               <li>
@@ -350,18 +378,11 @@ export const Footer: React.FC = () => {
           </div>
           <div className="flex items-center gap-6">
             <a
-              href="/privacy"
-              onClick={(e) => handleLinkClick(e, '/privacy')}
-              className="hover:text-slate-300 transition-colors"
+              href="/career-directory/sources"
+              onClick={(e) => handleLinkClick(e, '/career-directory/sources')}
+              className="hover:text-slate-300 transition-colors text-slate-400"
             >
-              Privacy Policy
-            </a>
-            <a
-              href="/terms"
-              onClick={(e) => handleLinkClick(e, '/terms')}
-              className="hover:text-slate-300 transition-colors"
-            >
-              Terms of Service
+              Research Sources
             </a>
             <button
               type="button"
@@ -377,7 +398,7 @@ export const Footer: React.FC = () => {
             <a
               href="/admin"
               onClick={(e) => handleLinkClick(e, '/admin')}
-              className="hover:text-slate-300 transition-colors text-slate-600"
+              className="hover:text-slate-300 transition-colors text-slate-500"
             >
               Staff Portal
             </a>

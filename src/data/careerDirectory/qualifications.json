@@ -1,0 +1,659 @@
+[
+  {
+    "id": "qual-bsc-biotech",
+    "name": "B.Sc. Biotechnology",
+    "level": "Undergraduate",
+    "discipline": "Biotechnology",
+    "typicalDuration": "3 years (4 years Honours / Research under NEP 2020)",
+    "commonEntryRoles": [
+      "Junior QC Laboratory Technician",
+      "Molecular Diagnostics Lab Technician",
+      "Clinical Data Entry / Trial Assistant",
+      "Medical Coding Trainee",
+      "Scientific Sales Trainee",
+      "Tissue Culture Lab Assistant"
+    ],
+    "alignedJobFamilies": [
+      "Quality, Analytical & Regulatory",
+      "Diagnostics & Genomics",
+      "Clinical Research & Pharmacovigilance",
+      "Agriculture, Food & Environment",
+      "Technical, Commercial & Scientific Support"
+    ],
+    "alignedSectorIds": [
+      "sec-diagnostics-genomics",
+      "sec-clinical-pv-medwriting",
+      "sec-qa-qc-regulatory",
+      "sec-food-dairy-probiotics",
+      "sec-agri-plant-biotech"
+    ],
+    "higherStudyAndExams": [
+      "IIT JAM Biotechnology (BT)",
+      "GAT-B (DBT Graduate Aptitude Test)",
+      "CUET-PG Life Sciences",
+      "JGEEBILS",
+      "M.Sc. Biotechnology / Bioinformatics / Microbiology"
+    ],
+    "practicalPreparation": [
+      "Complete at least one 6–8 week wet-lab internship",
+      "Master pipetting accuracy, buffer preparation, gel electrophoresis, and basic microbiology",
+      "Most core R&D scientist roles in India expect an M.Sc., M.Tech., or Ph.D."
+    ],
+    "eligibilityNote": "Entry-level industry R&D scientist positions usually require a Master’s or B.Tech.; B.Sc. graduates commonly start in lab support, diagnostics, QC testing, clinical operations, or pursue M.Sc. via GAT-B/IIT-JAM.",
+    "sourceIds": [
+      "SRC-034",
+      "SRC-035"
+    ]
+  },
+  {
+    "id": "qual-btech-biotech",
+    "name": "B.Tech. / B.E. Biotechnology & Biochemical Engineering",
+    "level": "Undergraduate",
+    "discipline": "Biotechnology / Bioprocess Engineering",
+    "typicalDuration": "4 years",
+    "commonEntryRoles": [
+      "Upstream / Downstream Bioprocess Engineer",
+      "Fermentation Executive",
+      "Junior Bioinformatics Analyst",
+      "QA / Validation Executive",
+      "Research Associate (CRO)",
+      "Technical Sales / Application Trainee"
+    ],
+    "alignedJobFamilies": [
+      "Bioprocess & Manufacturing",
+      "Research & R&D",
+      "Quality, Analytical & Regulatory",
+      "Bioinformatics & Data Science",
+      "Technical, Commercial & Scientific Support"
+    ],
+    "alignedSectorIds": [
+      "sec-biopharma-biologics",
+      "sec-vaccines-immunology",
+      "sec-industrial-fermentation",
+      "sec-cro-cdmo",
+      "sec-bioinformatics-compbio",
+      "sec-env-bioenergy"
+    ],
+    "higherStudyAndExams": [
+      "GATE Biotechnology (BT) / Life Sciences (XL)",
+      "Direct PhD (PMRF / IITs / IISc)",
+      "M.Tech. Bioprocess / Bioinformatics",
+      "MBA Pharma & Healthcare Management"
+    ],
+    "practicalPreparation": [
+      "Build strong command of bioreactor design, mass transfer, downstream unit operations, and GMP documentation",
+      "Pick up Python/R or DoE statistics to stand out in bioprocess analytics and bioinformatics"
+    ],
+    "eligibilityNote": "Engineering rigor enables direct entry into biomanufacturing, fermentation, validation, and data roles immediately after graduation, though specialized discovery R&D often prefers M.Tech. or Ph.D.",
+    "sourceIds": [
+      "SRC-034",
+      "SRC-035"
+    ]
+  },
+  {
+    "id": "qual-msc-biotech",
+    "name": "M.Sc. Biotechnology",
+    "level": "Postgraduate",
+    "discipline": "Biotechnology",
+    "typicalDuration": "2 years",
+    "commonEntryRoles": [
+      "Research Associate (Discovery / CRO)",
+      "Biologics Upstream / Downstream Associate",
+      "NGS Wet-Lab Scientist",
+      "QC Analyst / QA Officer",
+      "Pharmacovigilance Associate",
+      "Project Associate / JRF (CSIR/DBT labs)"
+    ],
+    "alignedJobFamilies": [
+      "Research & R&D",
+      "Bioprocess & Manufacturing",
+      "Quality, Analytical & Regulatory",
+      "Diagnostics & Genomics",
+      "Clinical Research & Pharmacovigilance",
+      "Technical, Commercial & Scientific Support"
+    ],
+    "alignedSectorIds": [
+      "sec-biopharma-biologics",
+      "sec-vaccines-immunology",
+      "sec-cro-cdmo",
+      "sec-diagnostics-genomics",
+      "sec-public-research",
+      "sec-clinical-pv-medwriting"
+    ],
+    "higherStudyAndExams": [
+      "CSIR-UGC NET (JRF/LS)",
+      "DBT-BET JRF",
+      "GATE (BT/XL)",
+      "ICMR-JRF",
+      "Ph.D. in India or abroad"
+    ],
+    "practicalPreparation": [
+      "Deliver a rigorous 6-month M.Sc. thesis project in an industry or national institute lab",
+      "Acquire direct bench competence in mammalian cell culture, qPCR, ELISA, HPLC, or NGS library prep"
+    ],
+    "eligibilityNote": "One of the broadest gateways into India’s biotech industry and public research; final eligibility depends on dissertation specialization, hands-on technique depth, and specific employer job descriptions.",
+    "sourceIds": [
+      "SRC-001",
+      "SRC-008",
+      "SRC-034",
+      "SRC-035"
+    ]
+  },
+  {
+    "id": "qual-mtech-biotech",
+    "name": "M.Tech. Biotechnology / Bioprocess Technology",
+    "level": "Postgraduate",
+    "discipline": "Bioprocess & Applied Biotechnology",
+    "typicalDuration": "2 years",
+    "commonEntryRoles": [
+      "Bioprocess Development Scientist",
+      "MSAT (Manufacturing Science & Technology) Engineer",
+      "Downstream Purification Scientist",
+      "Industrial Fermentation Lead",
+      "Computational Biology Engineer"
+    ],
+    "alignedJobFamilies": [
+      "Bioprocess & Manufacturing",
+      "Research & R&D",
+      "Bioinformatics & Data Science",
+      "Quality, Analytical & Regulatory"
+    ],
+    "alignedSectorIds": [
+      "sec-biopharma-biologics",
+      "sec-vaccines-immunology",
+      "sec-industrial-fermentation",
+      "sec-cro-cdmo",
+      "sec-env-bioenergy"
+    ],
+    "higherStudyAndExams": [
+      "Ph.D. via GATE / Institute Fellowships",
+      "International Ph.D. in Biochemical Engineering"
+    ],
+    "practicalPreparation": [
+      "Focus thesis on process scale-up, QbD/DoE optimization, perfusion/fed-batch reactors, or process analytical technology (PAT)"
+    ],
+    "eligibilityNote": "Highly valued in biologics process development, MSAT, industrial enzyme scaling, and biomanufacturing engineering across India.",
+    "sourceIds": [
+      "SRC-001",
+      "SRC-035"
+    ]
+  },
+  {
+    "id": "qual-phd-lifesci",
+    "name": "Ph.D. in Biotechnology / Life Sciences / Allied Disciplines",
+    "level": "Doctoral",
+    "discipline": "Life Sciences & Biotechnology Research",
+    "typicalDuration": "4–6 years",
+    "commonEntryRoles": [
+      "Senior Research Scientist (Discovery / Biologics)",
+      "Principal Bioinformatician",
+      "Medical Science Liaison (MSL)",
+      "Scientist-B/C (CSIR/DBT/ICMR/ICAR)",
+      "Assistant Professor",
+      "Patent / Scientific Consultant"
+    ],
+    "alignedJobFamilies": [
+      "Research & R&D",
+      "Bioinformatics & Data Science",
+      "Diagnostics & Genomics",
+      "Clinical Research & Pharmacovigilance",
+      "Technical, Commercial & Scientific Support"
+    ],
+    "alignedSectorIds": [
+      "sec-biopharma-biologics",
+      "sec-cro-cdmo",
+      "sec-public-research",
+      "sec-academic-incubators",
+      "sec-bioinformatics-compbio",
+      "sec-diagnostics-genomics"
+    ],
+    "higherStudyAndExams": [
+      "Postdoctoral Fellowships (DBT-RA, SERB-NPDF, international postdocs)",
+      "Indian Patent Agent Examination"
+    ],
+    "practicalPreparation": [
+      "Translate doctoral expertise into industry problem-solving language (assay robustness, project milestones, cross-functional collaboration, IP awareness)"
+    ],
+    "eligibilityNote": "Required for independent Principal Investigator, university faculty, and senior discovery leadership tracks; industry hiring evaluates applied technical transferability beyond thesis topic.",
+    "sourceIds": [
+      "SRC-001",
+      "SRC-003",
+      "SRC-008",
+      "SRC-035"
+    ]
+  },
+  {
+    "id": "qual-msc-micro",
+    "name": "M.Sc. / B.Sc. Microbiology",
+    "level": "Postgraduate",
+    "discipline": "Microbiology",
+    "typicalDuration": "2 years (M.Sc.) / 3–4 years (B.Sc.)",
+    "commonEntryRoles": [
+      "QC Microbiologist (Pharma / Biopharma)",
+      "Environmental Monitoring & Sterility Officer",
+      "Food Safety Microbiologist",
+      "Fermentation Microbiologist",
+      "Vaccine Seed-Lot Associate"
+    ],
+    "alignedJobFamilies": [
+      "Quality, Analytical & Regulatory",
+      "Bioprocess & Manufacturing",
+      "Agriculture, Food & Environment",
+      "Diagnostics & Genomics"
+    ],
+    "alignedSectorIds": [
+      "sec-pharma-api-formulation",
+      "sec-vaccines-immunology",
+      "sec-food-dairy-probiotics",
+      "sec-industrial-fermentation",
+      "sec-qa-qc-regulatory"
+    ],
+    "higherStudyAndExams": [
+      "CSIR-NET Life Sciences",
+      "GATE XL",
+      "ICMR-JRF",
+      "FSSAI Food Analyst Exam"
+    ],
+    "practicalPreparation": [
+      "Master cleanroom EM (settle plates, air sampling), BET/LAL endotoxin testing, sterility testing, microbial identification, and pharmacopoeial chapters (USP <61>/<62>/<71>)"
+    ],
+    "eligibilityNote": "One of the highest-demand specializations for sterile pharmaceutical, vaccine, probiotic, and food manufacturing plants across India.",
+    "sourceIds": [
+      "SRC-009",
+      "SRC-034",
+      "SRC-035"
+    ]
+  },
+  {
+    "id": "qual-msc-biochem",
+    "name": "M.Sc. / B.Sc. Biochemistry",
+    "level": "Postgraduate",
+    "discipline": "Biochemistry",
+    "typicalDuration": "2 years (M.Sc.) / 3–4 years (B.Sc.)",
+    "commonEntryRoles": [
+      "Analytical Development Scientist (Protein/HPLC)",
+      "Assay Biology Research Associate",
+      "Bioanalytical LC-MS/MS Analyst",
+      "Clinical Biochemistry Lab Scientist",
+      "Enzyme Characterization Associate"
+    ],
+    "alignedJobFamilies": [
+      "Research & R&D",
+      "Quality, Analytical & Regulatory",
+      "Diagnostics & Genomics",
+      "Bioprocess & Manufacturing"
+    ],
+    "alignedSectorIds": [
+      "sec-biopharma-biologics",
+      "sec-cro-cdmo",
+      "sec-pharma-api-formulation",
+      "sec-diagnostics-genomics",
+      "sec-industrial-fermentation"
+    ],
+    "higherStudyAndExams": [
+      "CSIR-NET Life Sciences",
+      "GATE XL",
+      "DBT-BET",
+      "NIPER Ph.D."
+    ],
+    "practicalPreparation": [
+      "Strengthen protein purification, enzyme kinetics, spectroscopy, HPLC/LC-MS method development, and immunoassay validation"
+    ],
+    "eligibilityNote": "Strongly suited to analytical characterization, bioanalysis, enzymology, and clinical chemistry workflows.",
+    "sourceIds": [
+      "SRC-034",
+      "SRC-035"
+    ]
+  },
+  {
+    "id": "qual-msc-lifesci",
+    "name": "M.Sc. / B.Sc. Life Sciences (Zoology, Botany, Molecular Biology)",
+    "level": "Postgraduate",
+    "discipline": "General Life Sciences",
+    "typicalDuration": "2 years (M.Sc.) / 3–4 years (B.Sc.)",
+    "commonEntryRoles": [
+      "Pharmacovigilance Drug Safety Associate",
+      "Clinical Trial Coordinator / CRA Trainee",
+      "Scientific / Medical Writer",
+      "Project Associate (Public Institutes)",
+      "Preclinical In-Vivo Biology Associate"
+    ],
+    "alignedJobFamilies": [
+      "Clinical Research & Pharmacovigilance",
+      "Research & R&D",
+      "Agriculture, Food & Environment",
+      "Technical, Commercial & Scientific Support"
+    ],
+    "alignedSectorIds": [
+      "sec-clinical-pv-medwriting",
+      "sec-public-research",
+      "sec-cro-cdmo",
+      "sec-academic-incubators"
+    ],
+    "higherStudyAndExams": [
+      "CSIR-NET Life Sciences",
+      "GATE XL",
+      "JGEEBILS",
+      "ICMR-JRF",
+      "PG Diploma in Clinical Research / Patent Law"
+    ],
+    "practicalPreparation": [
+      "Specialize via thesis or short practical training in molecular techniques, preclinical biology, clinical documentation, or bioinformatics"
+    ],
+    "eligibilityNote": "Broad foundational degrees; combining them with targeted domain skills (clinical GCP, molecular lab techniques, or coding) dramatically improves industry role clarity.",
+    "sourceIds": [
+      "SRC-034",
+      "SRC-035"
+    ]
+  },
+  {
+    "id": "qual-bpharm",
+    "name": "B.Pharm (Bachelor of Pharmacy)",
+    "level": "Undergraduate",
+    "discipline": "Pharmaceutical Sciences",
+    "typicalDuration": "4 years",
+    "commonEntryRoles": [
+      "QC Analytical Chemist",
+      "IPQA / QA Officer",
+      "Regulatory Affairs Associate",
+      "Pharmacovigilance Associate",
+      "Production Executive (Formulations)",
+      "Clinical Research Associate (Entry)"
+    ],
+    "alignedJobFamilies": [
+      "Quality, Analytical & Regulatory",
+      "Clinical Research & Pharmacovigilance",
+      "Bioprocess & Manufacturing",
+      "Technical, Commercial & Scientific Support"
+    ],
+    "alignedSectorIds": [
+      "sec-pharma-api-formulation",
+      "sec-qa-qc-regulatory",
+      "sec-clinical-pv-medwriting",
+      "sec-cro-cdmo"
+    ],
+    "higherStudyAndExams": [
+      "GPAT",
+      "NIPER JEE (M.Pharm / M.S. Pharm / MBA Pharm)",
+      "State Pharmacy Council Registration"
+    ],
+    "practicalPreparation": [
+      "Build HPLC/dissolution proficiency, cGMP documentation fluency, and regulatory/pharmacovigilance fundamentals"
+    ],
+    "eligibilityNote": "Regulated by the Pharmacy Council of India (PCI); statutory pharmacist/manufacturing chemist roles require PCI-compliant degree and registration.",
+    "sourceIds": [
+      "SRC-007",
+      "SRC-021",
+      "SRC-036"
+    ]
+  },
+  {
+    "id": "qual-mpharm",
+    "name": "M.Pharm / M.S. (Pharm) — Pharmaceutics, Pharmacology, Biotech, Regulatory",
+    "level": "Postgraduate",
+    "discipline": "Pharmaceutical Sciences",
+    "typicalDuration": "2 years",
+    "commonEntryRoles": [
+      "Formulation R&D Scientist",
+      "Regulatory Affairs Specialist",
+      "DMPK / Preclinical Toxicology Scientist",
+      "Bioanalytical Scientist",
+      "Analytical R&D Scientist",
+      "Medical Writer"
+    ],
+    "alignedJobFamilies": [
+      "Research & R&D",
+      "Quality, Analytical & Regulatory",
+      "Clinical Research & Pharmacovigilance",
+      "Bioprocess & Manufacturing"
+    ],
+    "alignedSectorIds": [
+      "sec-pharma-api-formulation",
+      "sec-biopharma-biologics",
+      "sec-cro-cdmo",
+      "sec-qa-qc-regulatory",
+      "sec-clinical-pv-medwriting"
+    ],
+    "higherStudyAndExams": [
+      "Ph.D. (NIPER / ICT / CSIR-CDRI)",
+      "Indian Patent Agent Exam"
+    ],
+    "practicalPreparation": [
+      "Align thesis with high-demand functions: parenteral/biologics formulation, regulatory eCTD dossiers, or GLP toxicology"
+    ],
+    "eligibilityNote": "NIPER and PCI-recognized M.Pharm programs are heavily recruited across pharma R&D, CROs, regulatory affairs, and medical affairs.",
+    "sourceIds": [
+      "SRC-007",
+      "SRC-021",
+      "SRC-036"
+    ]
+  },
+  {
+    "id": "qual-pharmd",
+    "name": "Pharm.D (Doctor of Pharmacy)",
+    "level": "Professional / Specialized",
+    "discipline": "Clinical Pharmacy",
+    "typicalDuration": "6 years (or 3 years Post-Baccalaureate)",
+    "commonEntryRoles": [
+      "Pharmacovigilance Medical Reviewer / Safety Scientist",
+      "Clinical Research Associate (CRA)",
+      "Medical Science Liaison (MSL) Associate",
+      "HEOR / Real-World Evidence Analyst",
+      "Hospital Clinical Pharmacist"
+    ],
+    "alignedJobFamilies": [
+      "Clinical Research & Pharmacovigilance",
+      "Technical, Commercial & Scientific Support",
+      "Quality, Analytical & Regulatory"
+    ],
+    "alignedSectorIds": [
+      "sec-clinical-pv-medwriting",
+      "sec-pharma-api-formulation",
+      "sec-cro-cdmo"
+    ],
+    "higherStudyAndExams": [
+      "State Pharmacy Council Registration",
+      "Clinical Research / HEOR Certifications"
+    ],
+    "practicalPreparation": [
+      "Leverage hospital ward-round clinical exposure for drug safety signal detection, protocol design, and medical affairs communication"
+    ],
+    "eligibilityNote": "Strong clinical pharmacology training well-aligned with pharmacovigilance, clinical trials, and medical affairs; statutory hospital/prescribing limits are governed by Indian medical & pharmacy laws.",
+    "sourceIds": [
+      "SRC-011",
+      "SRC-036"
+    ]
+  },
+  {
+    "id": "qual-food-tech",
+    "name": "B.Tech. / B.Sc. / M.Sc. / M.Tech. Food Technology & Dairy Technology",
+    "level": "Undergraduate",
+    "discipline": "Food & Dairy Science",
+    "typicalDuration": "3–4 years (UG) / 2 years (PG)",
+    "commonEntryRoles": [
+      "Food QA / QC Executive",
+      "HACCP & Food Safety Officer",
+      "Food Product Development (NPD) Technologist",
+      "Dairy Processing & Starter Culture Technologist",
+      "Nutraceutical Formulation Associate"
+    ],
+    "alignedJobFamilies": [
+      "Agriculture, Food & Environment",
+      "Quality, Analytical & Regulatory",
+      "Bioprocess & Manufacturing"
+    ],
+    "alignedSectorIds": [
+      "sec-food-dairy-probiotics",
+      "sec-qa-qc-regulatory",
+      "sec-industrial-fermentation"
+    ],
+    "higherStudyAndExams": [
+      "GATE Life Sciences / Food Tech (XE)",
+      "CFTRI M.Sc. Food Technology Entrance",
+      "FSSAI Junior Food Analyst Exam"
+    ],
+    "practicalPreparation": [
+      "Get certified awareness in HACCP, ISO 22000, FSSC 22000, and complete a dairy/food plant QA internship"
+    ],
+    "eligibilityNote": "Government Food Safety Officer roles require state/central public service exams and statutory eligibility as notified under FSSAI rules.",
+    "sourceIds": [
+      "SRC-009",
+      "SRC-032",
+      "SRC-035"
+    ]
+  },
+  {
+    "id": "qual-bsc-agri",
+    "name": "B.Sc. (Hons.) / M.Sc. Agriculture, Genetics & Plant Breeding",
+    "level": "Undergraduate",
+    "discipline": "Agricultural Sciences",
+    "typicalDuration": "4 years (B.Sc. Hons.) / 2 years (M.Sc.)",
+    "commonEntryRoles": [
+      "Assistant Plant Breeder",
+      "Molecular Breeding / Marker Lab Associate",
+      "Seed Quality & Germination Officer",
+      "Agri-Biologicals Field Trial Officer",
+      "ICAR Research Fellow"
+    ],
+    "alignedJobFamilies": [
+      "Agriculture, Food & Environment",
+      "Research & R&D",
+      "Quality, Analytical & Regulatory"
+    ],
+    "alignedSectorIds": [
+      "sec-agri-plant-biotech",
+      "sec-public-research"
+    ],
+    "higherStudyAndExams": [
+      "ICAR AIEEA (PG) / JRF",
+      "ASRB NET (Agricultural Scientists Recruitment Board)",
+      "ICAR ARS Scientist Exam"
+    ],
+    "practicalPreparation": [
+      "Combine field agronomy trials with molecular marker screening (PCR/KASP) and statistical trial design (R/SAS)"
+    ],
+    "eligibilityNote": "ICAR-accredited B.Sc. (Hons.) Agriculture and M.Sc. Plant Breeding / Agri-Biotech are preferred for ICAR ARS, state agriculture boards, and commercial seed R&D.",
+    "sourceIds": [
+      "SRC-005",
+      "SRC-030"
+    ]
+  },
+  {
+    "id": "qual-env-sci",
+    "name": "M.Sc. / B.Tech. Environmental Science & Environmental Biotechnology",
+    "level": "Postgraduate",
+    "discipline": "Environmental Science & Engineering",
+    "typicalDuration": "2 years (M.Sc.) / 4 years (B.Tech.)",
+    "commonEntryRoles": [
+      "ETP / Wastewater Process Biologist",
+      "Bioremediation & Bioenergy Analyst",
+      "Environmental Monitoring Lab Analyst",
+      "EHS & Sustainability Specialist"
+    ],
+    "alignedJobFamilies": [
+      "Agriculture, Food & Environment",
+      "Bioprocess & Manufacturing",
+      "Quality, Analytical & Regulatory"
+    ],
+    "alignedSectorIds": [
+      "sec-env-bioenergy",
+      "sec-public-research",
+      "sec-industrial-fermentation"
+    ],
+    "higherStudyAndExams": [
+      "UGC-NET Environmental Sciences",
+      "GATE Environmental Science & Engineering (ES)",
+      "CSIR-NEERI Project Fellowships"
+    ],
+    "practicalPreparation": [
+      "Gain hands-on water/soil physicochemical & microbial testing skills (BOD/COD/GC/ICP-MS) and familiarity with CPCB/SPCB compliance"
+    ],
+    "eligibilityNote": "Engineering design sign-off for large effluent plants often requires environmental/chemical engineering degrees alongside environmental biologists.",
+    "sourceIds": [
+      "SRC-003",
+      "SRC-031",
+      "SRC-035"
+    ]
+  },
+  {
+    "id": "qual-msc-bioinfo",
+    "name": "M.Sc. / B.Tech. / PG Diploma Bioinformatics & Computational Biology",
+    "level": "Postgraduate",
+    "discipline": "Bioinformatics & Computational Biology",
+    "typicalDuration": "2 years (M.Sc.) / 4 years (B.Tech.) / 1 year (PGD)",
+    "commonEntryRoles": [
+      "NGS Bioinformatics Analyst",
+      "Computational Biologist",
+      "Biomedical Data Scientist",
+      "Clinical Variant Curator",
+      "Cheminformatics / Molecular Modeling Scientist"
+    ],
+    "alignedJobFamilies": [
+      "Bioinformatics & Data Science",
+      "Diagnostics & Genomics",
+      "Research & R&D"
+    ],
+    "alignedSectorIds": [
+      "sec-bioinformatics-compbio",
+      "sec-diagnostics-genomics",
+      "sec-cro-cdmo",
+      "sec-biopharma-biologics"
+    ],
+    "higherStudyAndExams": [
+      "GAT-B Bioinformatics",
+      "GATE (BT/XL/DA)",
+      "CSIR-NET",
+      "Ph.D. in Computational Biology"
+    ],
+    "practicalPreparation": [
+      "Demonstrate clean GitHub repositories, Linux/Nextflow/Docker proficiency, Python & R statistical rigor, and biological domain fluency"
+    ],
+    "eligibilityNote": "Strongly skills-driven field; life-science graduates from Biotech/Microbiology/CS can also enter by proving solid programming and omics pipeline portfolios.",
+    "sourceIds": [
+      "SRC-002",
+      "SRC-029",
+      "SRC-035"
+    ]
+  },
+  {
+    "id": "qual-msc-genetics",
+    "name": "M.Sc. Genetics / Molecular Biology / Biomedical Sciences & BS-MS",
+    "level": "Postgraduate",
+    "discipline": "Genetics & Biomedical Sciences",
+    "typicalDuration": "2 years (M.Sc.) / 5 years (Integrated BS-MS)",
+    "commonEntryRoles": [
+      "Clinical Genomics / NGS Associate",
+      "Genetic Counseling Trainee (with specialized training)",
+      "Molecular Biology Research Associate",
+      "Assay Development Scientist",
+      "Ph.D. Research Scholar"
+    ],
+    "alignedJobFamilies": [
+      "Diagnostics & Genomics",
+      "Research & R&D",
+      "Bioinformatics & Data Science",
+      "Clinical Research & Pharmacovigilance"
+    ],
+    "alignedSectorIds": [
+      "sec-diagnostics-genomics",
+      "sec-public-research",
+      "sec-academic-incubators",
+      "sec-cro-cdmo"
+    ],
+    "higherStudyAndExams": [
+      "CSIR-NET",
+      "DBT-BET",
+      "JGEEBILS",
+      "BGCI Genetic Counseling Certification"
+    ],
+    "practicalPreparation": [
+      "Gain competency in Sanger/NGS workflows, ACMG variant interpretation guidelines, cytogenetics/FISH, and CRISPR/molecular cloning"
+    ],
+    "eligibilityNote": "Independent clinical genetic counseling typically requires specialized certification/training (e.g., BGCI-aligned programs), and diagnostic sign-off follows clinical pathology regulations.",
+    "sourceIds": [
+      "SRC-022",
+      "SRC-029",
+      "SRC-037"
+    ]
+  }
+]

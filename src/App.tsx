@@ -17,6 +17,31 @@ import {
 const GlobalSearchModal = lazy(() =>
   import('./components/common/GlobalSearchModal').then((m) => ({ default: m.GlobalSearchModal }))
 );
+const CareerDirectoryPage = lazy(() =>
+  import('./components/careerDirectory/CareerDirectoryPage').then((m) => ({
+    default: m.CareerDirectoryPage
+  }))
+);
+const CareerExplorerPage = lazy(() =>
+  import('./components/careerDirectory/CareerExplorerPage').then((m) => ({
+    default: m.CareerExplorerPage
+  }))
+);
+const EmployerDetailView = lazy(() =>
+  import('./components/careerDirectory/CareerDirectoryDetailViews').then((m) => ({
+    default: m.EmployerDetailView
+  }))
+);
+const SectorDetailView = lazy(() =>
+  import('./components/careerDirectory/CareerDirectoryDetailViews').then((m) => ({
+    default: m.SectorDetailView
+  }))
+);
+const RoleDetailView = lazy(() =>
+  import('./components/careerDirectory/CareerDirectoryDetailViews').then((m) => ({
+    default: m.RoleDetailView
+  }))
+);
 const JobsPage = lazy(() =>
   import('./components/jobs/JobsPage').then((m) => ({ default: m.JobsPage }))
 );
@@ -170,6 +195,32 @@ const MainContent: React.FC = () => {
     switch (parsed.route) {
       case 'home':
         return <HomePage />;
+      case 'career-directory':
+        return <CareerDirectoryPage initialSection="overview" />;
+      case 'career-directory-employers':
+        return <CareerDirectoryPage initialSection="employers" />;
+      case 'career-directory-sectors':
+        return <CareerDirectoryPage initialSection="sectors" />;
+      case 'career-directory-roles':
+        return <CareerDirectoryPage initialSection="roles" />;
+      case 'career-directory-locations':
+        return <CareerDirectoryPage initialSection="locations" />;
+      case 'career-directory-salary-guide':
+        return <CareerDirectoryPage initialSection="salary-guide" />;
+      case 'career-directory-qualifications':
+        return <CareerDirectoryPage initialSection="qualifications" />;
+      case 'career-directory-skills':
+        return <CareerDirectoryPage initialSection="skills" />;
+      case 'career-directory-sources':
+        return <CareerDirectoryPage initialSection="sources" />;
+      case 'career-directory-employer-detail':
+        return <EmployerDetailView employerId={parsed.params.id || ''} />;
+      case 'career-directory-sector-detail':
+        return <SectorDetailView sectorId={parsed.params.id || ''} />;
+      case 'career-directory-role-detail':
+        return <RoleDetailView roleId={parsed.params.id || ''} />;
+      case 'career-explorer':
+        return <CareerExplorerPage />;
       case 'job-detail':
         return <JobDetailPage jobId={parsed.params.id || ''} />;
       case 'jobs':

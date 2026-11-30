@@ -1237,6 +1237,76 @@ class AdminApiClient {
     });
     return parseJsonResponse(res, 'Failed to reinstate employer account');
   }
+
+  public async getCareerDirectorySuggestions(status: string = 'all'): Promise<{
+    success: boolean;
+    suggestions: Array<{
+      id: string;
+      organizationName: string;
+      category: string;
+      sectorId: string;
+      headquarters: string;
+      headquartersState: string;
+      officialWebsite: string;
+      officialCareersUrl?: string;
+      description: string;
+      biotechActivities?: string;
+      submitterName: string;
+      submitterEmail: string;
+      sourceReferenceUrl?: string;
+      notes?: string;
+      status: 'pending' | 'approved' | 'rejected';
+      adminNotes: string;
+      reviewedBy: string;
+      reviewedAt: string;
+      createdAt: string;
+    }>;
+    counts: { total: number; pending: number; approved: number; rejected: number };
+  }> {
+    const qs = status ? `?status=${encodeURIComponent(status)}` : '';
+    const res = await fetch(`/api/admin/career-directory/suggestions${qs}`, {
+      credentials: 'include',
+      headers: this.getHeaders(),
+    });
+    return parseJsonResponse(res, 'Failed to load Career Directory suggestions');
+  }
+
+  public async reviewCareerDirectorySuggestion(
+    id: string,
+    decision: 'approved' | 'rejected',
+    adminNotes: string = '',
+    promoteToDirectory: boolean = true
+  ): Promise<{ success: boolean; message: string }> {
+    const res = await fetch(`/api/admin/career-directory/suggestions/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: this.getHeaders(),
+      body: JSON.stringify({ decision, adminNotes, promoteToDirectory }),
+    });
+    return parseJsonResponse(res, 'Failed to review suggestion');
+  }
+
+  public async saveCareerDirectoryEmployer(payload: Record<string, unknown>): Promise<{
+    success: boolean;
+    employer: Record<string, unknown>;
+  }> {
+    const res = await fetch('/api/admin/career-directory/employers', {
+      method: 'POST',
+      credentials: 'include',
+      headers: this.getHeaders(),
+      body: JSON.stringify(payload),
+    });
+    return parseJsonResponse(res, 'Failed to save directory employer');
+  }
+
+  public async deleteCareerDirectoryEmployer(id: string): Promise<{ success: boolean; deletedId: string }> {
+    const res = await fetch(`/api/admin/career-directory/employers/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: this.getHeaders(),
+    });
+    return parseJsonResponse(res, 'Failed to delete directory employer');
+  }
 }
 
 export const adminApi = new AdminApiClient();

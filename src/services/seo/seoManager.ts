@@ -38,6 +38,16 @@ export interface SitemapRouteEntry {
 
 export const PUBLIC_SITEMAP_ROUTES: SitemapRouteEntry[] = [
   { path: '/', changefreq: 'daily', priority: '1.0' },
+  { path: '/career-directory', changefreq: 'weekly', priority: '0.95' },
+  { path: '/career-explorer', changefreq: 'weekly', priority: '0.95' },
+  { path: '/career-directory/employers', changefreq: 'weekly', priority: '0.9' },
+  { path: '/career-directory/sectors', changefreq: 'weekly', priority: '0.9' },
+  { path: '/career-directory/roles', changefreq: 'weekly', priority: '0.9' },
+  { path: '/career-directory/locations', changefreq: 'weekly', priority: '0.85' },
+  { path: '/career-directory/salary-guide', changefreq: 'monthly', priority: '0.85' },
+  { path: '/career-directory/qualifications', changefreq: 'monthly', priority: '0.8' },
+  { path: '/career-directory/skills', changefreq: 'monthly', priority: '0.8' },
+  { path: '/career-directory/sources', changefreq: 'monthly', priority: '0.7' },
   { path: '/opportunities', changefreq: 'daily', priority: '0.9' },
   { path: '/jobs', changefreq: 'daily', priority: '0.9' },
   { path: '/biotech-jobs', changefreq: 'daily', priority: '0.8' },
@@ -82,10 +92,70 @@ interface RouteSeoPreset {
 
 const ROUTE_SEO_PRESETS: Record<string, RouteSeoPreset> = {
   home: {
-    title: 'BIO-INEXA — Biotech Jobs, Internships & Life Sciences Portal',
+    title: 'BIO-INEXA — India Biotechnology Career Directory & Jobs Portal',
     description:
-      'Discover verified biotechnology jobs, research internships, workshops, courses, CSIR/GATE prep, fellowships, and life science literature on BIO-INEXA.',
+      'Explore India’s verified biotechnology directory of 300+ employers, 200+ career roles, 16 sectors, Career Explorer, and live biotech jobs on BIO-INEXA.',
     canonicalPath: '/',
+  },
+  'career-directory': {
+    title: 'India Biotechnology Career Directory | BIO-INEXA',
+    description:
+      'Browse 300+ verified Indian biotechnology employers, 16 sectors, 200+ career roles, 300+ cluster locations, salary bands, and Master Research PDF.',
+    canonicalPath: '/career-directory',
+  },
+  'career-directory-employers': {
+    title: 'India Biotechnology Employers & Institutes Directory | BIO-INEXA',
+    description:
+      'Search 300+ verified Indian biopharma companies, vaccine manufacturers, CROs, diagnostics firms, CSIR/DBT/ICMR labs, and BioNEST incubators.',
+    canonicalPath: '/career-directory/employers',
+  },
+  'career-directory-sectors': {
+    title: '16 Biotechnology & Life Sciences Sectors in India | BIO-INEXA',
+    description:
+      'Explore 16 core biotechnology and adjacent life-sciences sectors in India with activities, qualifications, skills, hubs, and verified employers.',
+    canonicalPath: '/career-directory/sectors',
+  },
+  'career-directory-roles': {
+    title: '200+ Biotechnology Career Roles & Job Families | BIO-INEXA',
+    description:
+      'Explore 200+ biotechnology roles across wet lab, bioprocess, QA/regulatory, genomics, bioinformatics, clinical research, agri-biotech, and support.',
+    canonicalPath: '/career-directory/roles',
+  },
+  'career-directory-locations': {
+    title: 'India Biotechnology Hubs, Clusters & Locations | BIO-INEXA',
+    description:
+      'Explore 300+ Indian biotechnology hubs including Genome Valley, Bengaluru BioCluster, Pune, NCR, Gujarat, and regional research facilities.',
+    canonicalPath: '/career-directory/locations',
+  },
+  'career-directory-salary-guide': {
+    title: 'Indicative Biotechnology Salary Guide (India) | BIO-INEXA',
+    description:
+      'Reference indicative annual CTC ranges across biotechnology job families in India from entry-level to senior roles, with transparent disclaimers.',
+    canonicalPath: '/career-directory/salary-guide',
+  },
+  'career-directory-qualifications': {
+    title: 'Biotechnology Qualifications & Degree Pathways | BIO-INEXA',
+    description:
+      'Compare career pathways for B.Sc., B.Tech., M.Sc., M.Tech., M.Pharm., and Ph.D. biotechnology graduates across Indian industry and academia.',
+    canonicalPath: '/career-directory/qualifications',
+  },
+  'career-directory-skills': {
+    title: 'Biotechnology Technical & Professional Skills Matrix | BIO-INEXA',
+    description:
+      'Explore wet-lab, bioprocessing, analytical QC, regulatory GMP, bioinformatics, and clinical research skills across India’s bioeconomy.',
+    canonicalPath: '/career-directory/skills',
+  },
+  'career-directory-sources': {
+    title: 'Research Methodology, Sources & Data Downloads | BIO-INEXA',
+    description:
+      'Review primary government and institutional sources, scope notes, Master PDF report, and CSV/JSON datasets for BIO-INEXA Career Directory.',
+    canonicalPath: '/career-directory/sources',
+  },
+  'career-explorer': {
+    title: 'Career Explorer — What Work Can I Do in Biotech? | BIO-INEXA',
+    description:
+      'Match your biotechnology degree, work interests, and skills to real Indian industry and research roles with employers and indicative salaries.',
+    canonicalPath: '/career-explorer',
   },
   opportunities: {
     title: 'Life Science Opportunities Across 13 Branches | BIO-INEXA',
@@ -316,6 +386,57 @@ export function getRouteSeoMetadata(rawPath: string, siteUrl: string = CANONICAL
       title: 'Biotechnology Vacancy Details | BIO-INEXA',
       description:
         'View verified job requirements, employer details, application deadline, and official application link on BIO-INEXA.',
+      canonicalPath,
+      canonicalUrl: resolveCanonicalUrl(canonicalPath, siteUrl),
+      robots: 'index, follow',
+      ogType: 'article',
+      ogImage: DEFAULT_OG_IMAGE_URL,
+      ogImageAlt: DEFAULT_OG_IMAGE_ALT,
+    };
+  }
+
+  if (parsed.route === 'career-directory-employer-detail') {
+    const cleanId = encodeURIComponent((parsed.params.id || '').trim());
+    const canonicalPath = cleanId ? `/career-directory/employers/${cleanId}` : '/career-directory/employers';
+    return {
+      routeKey: 'career-directory-employer-detail',
+      title: 'Biotechnology Employer Profile | BIO-INEXA Career Directory',
+      description:
+        'Explore verified organization profile, biotechnology activities, locations, common roles, and official careers link on BIO-INEXA.',
+      canonicalPath,
+      canonicalUrl: resolveCanonicalUrl(canonicalPath, siteUrl),
+      robots: 'index, follow',
+      ogType: 'article',
+      ogImage: DEFAULT_OG_IMAGE_URL,
+      ogImageAlt: DEFAULT_OG_IMAGE_ALT,
+    };
+  }
+
+  if (parsed.route === 'career-directory-sector-detail') {
+    const cleanId = encodeURIComponent((parsed.params.id || '').trim());
+    const canonicalPath = cleanId ? `/career-directory/sectors/${cleanId}` : '/career-directory/sectors';
+    return {
+      routeKey: 'career-directory-sector-detail',
+      title: 'Biotechnology Sector Profile | BIO-INEXA Career Directory',
+      description:
+        'Explore sector overview, products, verified Indian employers, common career roles, qualifications, and skills on BIO-INEXA.',
+      canonicalPath,
+      canonicalUrl: resolveCanonicalUrl(canonicalPath, siteUrl),
+      robots: 'index, follow',
+      ogType: 'article',
+      ogImage: DEFAULT_OG_IMAGE_URL,
+      ogImageAlt: DEFAULT_OG_IMAGE_ALT,
+    };
+  }
+
+  if (parsed.route === 'career-directory-role-detail') {
+    const cleanId = encodeURIComponent((parsed.params.id || '').trim());
+    const canonicalPath = cleanId ? `/career-directory/roles/${cleanId}` : '/career-directory/roles';
+    return {
+      routeKey: 'career-directory-role-detail',
+      title: 'Biotechnology Role Profile & Career Path | BIO-INEXA',
+      description:
+        'Detailed biotechnology role description, typical responsibilities, qualifications, skills, example Indian employers, and indicative salary band.',
       canonicalPath,
       canonicalUrl: resolveCanonicalUrl(canonicalPath, siteUrl),
       robots: 'index, follow',

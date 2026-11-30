@@ -1,0 +1,25 @@
+{
+  "counts": {
+    "employers": 301,
+    "verifiedEmployers": 301,
+    "partiallyVerifiedEmployers": 0,
+    "roles": 204,
+    "locations": 308,
+    "sectors": 16,
+    "skills": 49,
+    "qualifications": 16,
+    "statistics": 24,
+    "sources": 40,
+    "salaryRanges": 27
+  },
+  "dataDate": "2026-11-29",
+  "masterPdfUrl": "/research/India_Biotechnology_Industry_Employment_Research_Master_Directory.pdf",
+  "limitations": [
+    "This Career Directory is an independent, evergreen industry reference compiled from primary Indian government, institutional, corporate, and reputable secondary publications; it is not an official government census and is not exhaustive.",
+    "Inclusion of an employer, laboratory, or research institute in this directory does NOT indicate an active hiring vacancy. Check official employer career portals or BIO-INEXA’s separate verified Jobs module for live openings.",
+    "Career role titles represent industry-standard functional profiles and job families; actual titles, grades, and eligibility rules vary by employer, official job description, and statutory professional regulations.",
+    "Listed employer locations reflect only supported headquarters, campuses, clusters, or known facilities; laboratories or manufacturing plants are never inferred solely from a corporate headquarters.",
+    "Salary figures are broad, indicative CTC ranges in INR (Lakhs Per Annum) compiled from public market guidance and institutional fellowship norms — never guaranteed offers or net in-hand pay calculations.",
+    "Holding a listed qualification (such as BSc, BTech, MSc, MTech, BPharm, or PhD) does not guarantee employment or statutory licensure where regulated (e.g., Pharmacy Council of India registration or clinical lab sign-off rules)."
+  ]
+}

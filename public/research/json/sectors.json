@@ -1,0 +1,1236 @@
+[
+  {
+    "id": "sec-biopharma-biologics",
+    "slug": "biopharmaceuticals-biologics",
+    "name": "Biopharmaceuticals & Biologics",
+    "shortName": "Biopharma & Biologics",
+    "ecosystemScope": "Core Biotechnology",
+    "overview": "Develops and manufactures complex biological therapeutics including monoclonal antibodies (mAbs), biosimilars, recombinant insulins, peptides, and cell & gene therapies.",
+    "whatItDoes": "Uses living expression systems (CHO cells, E. coli, Pichia pastoris) to engineer, express, purify, characterize, and formulate large-molecule drugs under strict cGMP compliance.",
+    "productsAndServices": [
+      "Monoclonal antibodies (mAbs) & biosimilars (oncology, autoimmune)",
+      "Recombinant insulins, insulin analogs & GLP-1 peptides",
+      "Recombinant erythropoietin, filgrastim & therapeutic proteins",
+      "Emerging CAR-T cell therapies & viral vector platforms"
+    ],
+    "employerTypes": [
+      "Integrated Indian biopharma companies",
+      "Biologics divisions of large pharma",
+      "Biosimilar specialists",
+      "Cell & gene therapy ventures"
+    ],
+    "commonRoleIds": [
+      "ROLE-0001",
+      "ROLE-0002",
+      "ROLE-0003",
+      "ROLE-0004",
+      "ROLE-0005",
+      "ROLE-0006",
+      "ROLE-0007",
+      "ROLE-0008",
+      "ROLE-0009",
+      "ROLE-0011",
+      "ROLE-0012",
+      "ROLE-0017",
+      "ROLE-0018",
+      "ROLE-0019"
+    ],
+    "typicalResponsibilities": [
+      "Mammalian and microbial cell line development and upstream bioreactor scaling",
+      "Downstream protein purification (chromatography, TFF, viral clearance)",
+      "Analytical comparability (HPLC, LC-MS, SEC, bioassays) for biosimilar dossiers",
+      "cGMP cleanroom operations, sterile fill-finish, and batch record compliance"
+    ],
+    "commonQualificationIds": [
+      "qual-msc-biotech",
+      "qual-btech-biotech",
+      "qual-mtech-biotech",
+      "qual-mpharm",
+      "qual-phd-lifesci"
+    ],
+    "keySkillIds": [
+      "sk-mammalian-cell",
+      "sk-bioreactor",
+      "sk-chromatography",
+      "sk-hplc",
+      "sk-gmp",
+      "sk-elisa"
+    ],
+    "supportedLocations": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "Ahmedabad",
+      "Navi Mumbai"
+    ],
+    "indicativeSalarySummary": "₹3.2 – ₹7.5 LPA entry-level; ₹7 – ₹18 LPA early-to-mid career (indicative CTC — varies widely by employer and city).",
+    "preparationGuidance": [
+      "Gain hands-on exposure to mammalian cell culture, bioreactor principles, and AKTA/HPLC workflows through academic labs or industrial training.",
+      "Learn ICH Q5/Q6B biologics guidelines, cGMP documentation, and QbD (Quality by Design) fundamentals.",
+      "Build clarity on upstream vs. downstream vs. analytical characterization tracks before applying."
+    ],
+    "sourceIds": [
+      "SRC-001",
+      "SRC-002",
+      "SRC-012",
+      "SRC-024"
+    ],
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29"
+  },
+  {
+    "id": "sec-vaccines-immunology",
+    "slug": "vaccines-immunobiologicals",
+    "name": "Vaccines & Immunobiologicals",
+    "shortName": "Vaccines & Immunology",
+    "ecosystemScope": "Core Biotechnology",
+    "overview": "India is a global manufacturing anchor for routine immunization and novel vaccines, supplying roughly 60% of global vaccine volumes by doses.",
+    "whatItDoes": "Researches, scales, tests, and produces viral, bacterial, subunit, conjugate, and mRNA vaccines along with antisera and immunoglobulins under WHO-prequalification and CDSCO oversight.",
+    "productsAndServices": [
+      "Pediatric routine vaccines (DTP, pentavalent, rotavirus, pneumococcal, HPV)",
+      "Viral & mRNA vaccines, inactivated and recombinant subunit vaccines",
+      "Veterinary vaccines & therapeutic antisera / immunoglobulins"
+    ],
+    "employerTypes": [
+      "Global-scale Indian vaccine manufacturers",
+      "Public vaccine institutes",
+      "Veterinary immunobiological companies"
+    ],
+    "commonRoleIds": [
+      "ROLE-0002",
+      "ROLE-0007",
+      "ROLE-0010",
+      "ROLE-0023",
+      "ROLE-0034",
+      "ROLE-0035",
+      "ROLE-0037",
+      "ROLE-0038",
+      "ROLE-0039",
+      "ROLE-0041",
+      "ROLE-0052",
+      "ROLE-0055",
+      "ROLE-0056",
+      "ROLE-0057"
+    ],
+    "typicalResponsibilities": [
+      "Virology / bacteriology seed-lot propagation and BSL-2/BSL-3 containment operations",
+      "Fermentation, inactivation, conjugation, and aseptic vial filling",
+      "Potency bioassays, sterility testing, endotoxin (LAL) testing, and cold-chain stability",
+      "WHO-PQ, CDSCO, and global regulatory dossier compilation"
+    ],
+    "commonQualificationIds": [
+      "qual-msc-micro",
+      "qual-msc-biotech",
+      "qual-btech-biotech",
+      "qual-mtech-biotech",
+      "qual-phd-lifesci"
+    ],
+    "keySkillIds": [
+      "sk-aseptic",
+      "sk-bioreactor",
+      "sk-microbiology",
+      "sk-elisa",
+      "sk-gmp",
+      "sk-biosafety"
+    ],
+    "supportedLocations": [
+      "Hyderabad",
+      "Pune",
+      "Baddi",
+      "Chennai",
+      "Bengaluru"
+    ],
+    "indicativeSalarySummary": "₹3.0 – ₹6.5 LPA entry-level; ₹6.5 – ₹16 LPA early-to-mid career (indicative CTC).",
+    "preparationGuidance": [
+      "Master sterile aseptic technique, biosafety levels (BSL-2/3), and immunology assays (ELISA, neutralization, flow cytometry).",
+      "Understand WHO Good Manufacturing Practices for Biological Products and cold-chain validation."
+    ],
+    "sourceIds": [
+      "SRC-002",
+      "SRC-012",
+      "SRC-025",
+      "SRC-026"
+    ],
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29"
+  },
+  {
+    "id": "sec-pharma-api-formulation",
+    "slug": "pharmaceutical-manufacturing-apis-formulations",
+    "name": "Pharmaceutical Manufacturing, APIs & Formulations",
+    "shortName": "Pharma APIs & Formulations",
+    "ecosystemScope": "Adjacent Life Sciences",
+    "overview": "An adjacent life-sciences powerhouse distinct from core biotechnology: India supplies ~20% of global generic medicines by volume and houses the largest number of USFDA-approved plants outside the US.",
+    "whatItDoes": "Synthesizes Active Pharmaceutical Ingredients (APIs), develops oral solid/injectable formulations, conducts analytical/microbiological QC, and manages global regulatory filings.",
+    "productsAndServices": [
+      "Generic finished dosages (tablets, capsules, sterile injectables, ophthalmics)",
+      "Bulk Active Pharmaceutical Ingredients (APIs) & intermediates",
+      "Complex generics, NDDS & specialty formulations"
+    ],
+    "employerTypes": [
+      "Large Indian multinational pharma",
+      "Mid-sized API & formulation manufacturers",
+      "MNC India affiliates"
+    ],
+    "commonRoleIds": [
+      "ROLE-0006",
+      "ROLE-0013",
+      "ROLE-0014",
+      "ROLE-0015",
+      "ROLE-0016",
+      "ROLE-0024",
+      "ROLE-0025",
+      "ROLE-0026",
+      "ROLE-0034",
+      "ROLE-0039",
+      "ROLE-0049",
+      "ROLE-0051",
+      "ROLE-0057",
+      "ROLE-0058"
+    ],
+    "typicalResponsibilities": [
+      "Microbiological environmental monitoring and sterility testing in sterile injectable plants",
+      "Analytical QC testing using HPLC, GC, dissolution, KF titration, and UV-Vis",
+      "Quality Assurance (IPQA, validation, QMS, CAPA, change control, audits)",
+      "Formulation R&D (F&D) and Regulatory Affairs (ANDA, DMF, eCTD submissions)"
+    ],
+    "commonQualificationIds": [
+      "qual-bpharm",
+      "qual-mpharm",
+      "qual-msc-micro",
+      "qual-msc-biochem",
+      "qual-msc-biotech"
+    ],
+    "keySkillIds": [
+      "sk-hplc",
+      "sk-gmp",
+      "sk-microbiology",
+      "sk-qms",
+      "sk-regulatory-ctd",
+      "sk-analytical-validation"
+    ],
+    "supportedLocations": [
+      "Hyderabad",
+      "Ahmedabad",
+      "Mumbai",
+      "Pune",
+      "Baddi",
+      "Visakhapatnam",
+      "Goa",
+      "Indore"
+    ],
+    "indicativeSalarySummary": "₹2.4 – ₹5.5 LPA entry-level; ₹5.5 – ₹14 LPA early-to-mid career (indicative CTC).",
+    "preparationGuidance": [
+      "Note that B.Pharm / M.Pharm graduates are strongly preferred for formulation and statutory manufacturing supervision, while MSc Microbiology / Biotech / Chemistry graduates enter QC Microbiology, Analytical QC, QA, and Regulatory Affairs.",
+      "Study 21 CFR Part 11, ALCOA+ data integrity, ICH Q2(R1) analytical validation, and pharmacopoeial monographs (IP/USP/EP)."
+    ],
+    "sourceIds": [
+      "SRC-007",
+      "SRC-013",
+      "SRC-020",
+      "SRC-027"
+    ],
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29"
+  },
+  {
+    "id": "sec-cro-cdmo",
+    "slug": "cro-cdmo-contract-services",
+    "name": "Contract Research & Manufacturing (CRO / CDMO)",
+    "shortName": "CRO / CDMO",
+    "ecosystemScope": "Core Biotechnology",
+    "overview": "India’s rapidly expanding BioServices engine providing outsourced drug discovery biology, DMPK, preclinical toxicology, biologics process development, and GMP contract manufacturing to global innovators.",
+    "whatItDoes": "Executes fee-for-service and FTE research partnerships covering assay biology, recombinant protein production, medicinal chemistry, bioanalysis, and clinical/commercial CDMO supply.",
+    "productsAndServices": [
+      "Integrated discovery biology, screening assays & DMPK/ADME studies",
+      "GLP preclinical toxicology & bioanalytical testing",
+      "Biologics & small-molecule CDMO process scaling and GMP manufacturing"
+    ],
+    "employerTypes": [
+      "Integrated CRO/CDMO leaders",
+      "Biologics CDMOs",
+      "Preclinical & bioanalytical testing labs"
+    ],
+    "commonRoleIds": [
+      "ROLE-0001",
+      "ROLE-0002",
+      "ROLE-0003",
+      "ROLE-0004",
+      "ROLE-0005",
+      "ROLE-0006",
+      "ROLE-0013",
+      "ROLE-0014",
+      "ROLE-0015",
+      "ROLE-0016",
+      "ROLE-0017",
+      "ROLE-0018",
+      "ROLE-0020",
+      "ROLE-0021"
+    ],
+    "typicalResponsibilities": [
+      "Designing and executing cell-based assays, ELISA, flow cytometry, and western blots for client discovery programs",
+      "Running GLP-compliant preclinical bioanalysis (LC-MS/MS) and toxicology studies",
+      "Managing client timelines, technical transfer packages, and strict data documentation"
+    ],
+    "commonQualificationIds": [
+      "qual-msc-biotech",
+      "qual-msc-biochem",
+      "qual-btech-biotech",
+      "qual-mpharm",
+      "qual-phd-lifesci"
+    ],
+    "keySkillIds": [
+      "sk-mammalian-cell",
+      "sk-elisa",
+      "sk-lcms",
+      "sk-glp",
+      "sk-pcr",
+      "sk-project-docs"
+    ],
+    "supportedLocations": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "Ahmedabad",
+      "Mangaluru"
+    ],
+    "indicativeSalarySummary": "₹3.2 – ₹6.8 LPA entry-level; ₹7 – ₹18 LPA early-to-mid career (indicative CTC).",
+    "preparationGuidance": [
+      "CROs value reproducible bench discipline, assay troubleshooting, ELISA/qPCR/cell culture precision, and electronic lab notebook (ELN) habits.",
+      "Learn OECD GLP principles and basic assay statistics (IC50, Z-prime, CV%)."
+    ],
+    "sourceIds": [
+      "SRC-002",
+      "SRC-013",
+      "SRC-028"
+    ],
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29"
+  },
+  {
+    "id": "sec-diagnostics-genomics",
+    "slug": "diagnostics-molecular-testing-genomics",
+    "name": "Diagnostics, Molecular Testing & Genomics",
+    "shortName": "Diagnostics & Genomics",
+    "ecosystemScope": "Core Biotechnology",
+    "overview": "Spans clinical pathology networks, RT-PCR and point-of-care molecular assay developers, and clinical Next-Generation Sequencing (NGS) laboratories serving oncology, rare disease, and infectious disease testing.",
+    "whatItDoes": "Develops IVD assay kits, operates NABL/CAP-accredited molecular labs, performs DNA/RNA extraction, library preparation, sequencing, variant interpretation, and genetic counseling support.",
+    "productsAndServices": [
+      "Clinical NGS panels (oncology liquid biopsy, whole exome, NIPT, carrier screening)",
+      "Point-of-care & multiplex RT-PCR diagnostic kits and lateral flow IVDs",
+      "Reference laboratory molecular pathology, microbiology & biochemistry testing"
+    ],
+    "employerTypes": [
+      "Clinical genomics companies",
+      "IVD kit manufacturers",
+      "National NABL/CAP diagnostic lab chains"
+    ],
+    "commonRoleIds": [
+      "ROLE-0053",
+      "ROLE-0054",
+      "ROLE-0071",
+      "ROLE-0085",
+      "ROLE-0086",
+      "ROLE-0087",
+      "ROLE-0088",
+      "ROLE-0089",
+      "ROLE-0090",
+      "ROLE-0091",
+      "ROLE-0092",
+      "ROLE-0093",
+      "ROLE-0094",
+      "ROLE-0095"
+    ],
+    "typicalResponsibilities": [
+      "Nucleic acid extraction, RT-PCR / qPCR setup, and NGS library preparation (Illumina/ONT)",
+      "IVD assay R&D, limit-of-detection (LoD) verification, and CDSCO MD-14/MD-15 regulatory testing",
+      "Clinical variant curation (ACMG guidelines) and NABL ISO 15189 internal quality control"
+    ],
+    "commonQualificationIds": [
+      "qual-msc-biotech",
+      "qual-msc-genetics",
+      "qual-msc-micro",
+      "qual-bsc-biotech",
+      "qual-phd-lifesci"
+    ],
+    "keySkillIds": [
+      "sk-pcr",
+      "sk-ngs",
+      "sk-molecular-cloning",
+      "sk-iso15189",
+      "sk-variant-interp",
+      "sk-aseptic"
+    ],
+    "supportedLocations": [
+      "Bengaluru",
+      "Hyderabad",
+      "Mumbai",
+      "Gurugram",
+      "Pune",
+      "Goa",
+      "Chennai",
+      "Kochi"
+    ],
+    "indicativeSalarySummary": "₹2.5 – ₹5.5 LPA entry-level; ₹5.5 – ₹14 LPA early-to-mid career (indicative CTC).",
+    "preparationGuidance": [
+      "Distinguish laboratory bench roles (molecular technician, NGS wet-lab scientist, IVD R&D) from clinical report sign-off roles, which in India are statutorily regulated for MD Pathologists/Microbiologists.",
+      "Gain fluency in RT-PCR troubleshooting, contamination control (unidirectional workflow), and ISO 15189 / NABL quality control."
+    ],
+    "sourceIds": [
+      "SRC-006",
+      "SRC-010",
+      "SRC-029",
+      "SRC-037"
+    ],
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29"
+  },
+  {
+    "id": "sec-bioinformatics-compbio",
+    "slug": "bioinformatics-computational-biology",
+    "name": "Bioinformatics & Computational Biology",
+    "shortName": "Bioinformatics & Data",
+    "ecosystemScope": "Core Biotechnology",
+    "overview": "Combines molecular biology with software engineering, statistics, and machine learning to analyze genomics, transcriptomics, proteomics, structural biology, and real-world biomedical datasets.",
+    "whatItDoes": "Builds NGS pipelines, performs single-cell/RNA-Seq analysis, executes in-silico molecular docking/MD simulations, curates biomedical knowledge graphs, and develops AI-assisted drug discovery platforms.",
+    "productsAndServices": [
+      "NGS secondary & tertiary analysis pipelines (WGS, WES, RNA-Seq, metagenomics)",
+      "Multi-omics cloud platforms, biomedical data curation & knowledge graphs",
+      "Computational chemistry, protein structure modeling & AI/ML target discovery"
+    ],
+    "employerTypes": [
+      "Bioinformatics product startups",
+      "Genomics analytics firms",
+      "IT life-sciences practices",
+      "Global pharma GCCs in India"
+    ],
+    "commonRoleIds": [
+      "ROLE-0087",
+      "ROLE-0105",
+      "ROLE-0106",
+      "ROLE-0107",
+      "ROLE-0108",
+      "ROLE-0109",
+      "ROLE-0110",
+      "ROLE-0111",
+      "ROLE-0112",
+      "ROLE-0113",
+      "ROLE-0114",
+      "ROLE-0115",
+      "ROLE-0120",
+      "ROLE-0121"
+    ],
+    "typicalResponsibilities": [
+      "Writing reproducible pipelines in Python, R, Bash, Nextflow, or Snakemake on Linux/cloud clusters",
+      "Variant calling, differential gene expression, pathway enrichment, and single-cell clustering",
+      "Molecular docking, AlphaFold/structural modeling, and ML feature engineering on biological datasets"
+    ],
+    "commonQualificationIds": [
+      "qual-msc-bioinfo",
+      "qual-btech-biotech",
+      "qual-mtech-biotech",
+      "qual-msc-biotech",
+      "qual-phd-lifesci"
+    ],
+    "keySkillIds": [
+      "sk-python",
+      "sk-r-stats",
+      "sk-linux-bash",
+      "sk-ngs-pipelines",
+      "sk-ml-bio",
+      "sk-sql-data"
+    ],
+    "supportedLocations": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "New Delhi / NCR",
+      "Chennai",
+      "Mumbai"
+    ],
+    "indicativeSalarySummary": "₹4.0 – ₹9.0 LPA entry-level; ₹9 – ₹24 LPA early-to-mid career (indicative CTC).",
+    "preparationGuidance": [
+      "Build a public GitHub portfolio demonstrating real analysis on open datasets (NCBI SRA, TCGA, GEO) using Python/R and Nextflow/Snakemake.",
+      "Master Linux command line, statistics, Git version control, and cloud fundamentals (AWS/GCP) alongside biological interpretation."
+    ],
+    "sourceIds": [
+      "SRC-002",
+      "SRC-023",
+      "SRC-029",
+      "SRC-040"
+    ],
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29"
+  },
+  {
+    "id": "sec-agri-plant-biotech",
+    "slug": "agricultural-plant-seed-biotechnology",
+    "name": "Agricultural, Plant & Seed Biotechnology",
+    "shortName": "Agri & Plant Biotech",
+    "ecosystemScope": "Core Biotechnology",
+    "overview": "Advances crop productivity, climate resilience, marker-assisted breeding, plant tissue culture, biofertilizers, and biopesticides across India’s vast agricultural economy.",
+    "whatItDoes": "Combines molecular breeding, QTL/genomic selection, micropropagation, microbial consortia formulation, and multi-location field trials to develop improved seeds and biological crop inputs.",
+    "productsAndServices": [
+      "Hybrid & molecular-marker-assisted seeds (cotton, maize, rice, vegetables, millets)",
+      "Plant tissue culture micropropagated planting material (banana, ornamentals, forestry)",
+      "Biofertilizers, biostimulants, microbial biopesticides & seaweed extracts"
+    ],
+    "employerTypes": [
+      "Indian seed & agri-biotech companies",
+      "Global agriscience R&D centres in India",
+      "Agri-biologicals startups",
+      "ICAR agricultural institutes"
+    ],
+    "commonRoleIds": [
+      "ROLE-0011",
+      "ROLE-0044",
+      "ROLE-0115",
+      "ROLE-0155",
+      "ROLE-0156",
+      "ROLE-0157",
+      "ROLE-0158",
+      "ROLE-0159",
+      "ROLE-0160",
+      "ROLE-0161",
+      "ROLE-0162",
+      "ROLE-0163",
+      "ROLE-0176",
+      "ROLE-0177"
+    ],
+    "typicalResponsibilities": [
+      "Molecular marker screening (SSR, SNP, KASP genotyping) for trait introgression",
+      "Plant tissue culture media preparation, sterile subculturing, and greenhouse hardening",
+      "Microbial strain screening, fermentation of bio-inputs, and multi-season field efficacy trials"
+    ],
+    "commonQualificationIds": [
+      "qual-bsc-agri",
+      "qual-msc-agri",
+      "qual-msc-biotech",
+      "qual-msc-micro",
+      "qual-phd-lifesci"
+    ],
+    "keySkillIds": [
+      "sk-plant-tissue",
+      "sk-pcr",
+      "sk-microbiology",
+      "sk-field-trials",
+      "sk-biostatistics"
+    ],
+    "supportedLocations": [
+      "Hyderabad",
+      "Bengaluru",
+      "Jalna",
+      "Pune",
+      "Coimbatore",
+      "New Delhi / NCR",
+      "Indore"
+    ],
+    "indicativeSalarySummary": "₹2.6 – ₹5.5 LPA entry-level; ₹5.5 – ₹13 LPA early-to-mid career (indicative CTC).",
+    "preparationGuidance": [
+      "Combine laboratory skills (plant DNA extraction, KASP/PCR markers, tissue culture) with agricultural experimental design (RBD, ANOVA) and field trial readiness.",
+      "Understand CIB&RC biopesticide and FCO biofertilizer registration frameworks in India."
+    ],
+    "sourceIds": [
+      "SRC-002",
+      "SRC-005",
+      "SRC-030"
+    ],
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29"
+  },
+  {
+    "id": "sec-food-dairy-probiotics",
+    "slug": "food-dairy-probiotics-nutraceuticals",
+    "name": "Food Technology, Dairy, Probiotics & Nutraceuticals",
+    "shortName": "Food, Dairy & Probiotics",
+    "ecosystemScope": "Adjacent Life Sciences",
+    "overview": "Applies food microbiology, fermentation, probiotic strain engineering, phyto-extraction, and FSSAI quality assurance to India’s dairy, processed foods, and functional nutrition industries.",
+    "whatItDoes": "Develops starter cultures, probiotic formulations, botanical extracts, shelf-life protocols, and ensures microbiological and chemical safety across food manufacturing plants.",
+    "productsAndServices": [
+      "Dairy fermentation cultures, probiotic strains & synbiotic ingredients",
+      "Standardized nutraceuticals, botanical extracts & functional beverages",
+      "Packaged foods quality assurance, shelf-life & FSSAI testing services"
+    ],
+    "employerTypes": [
+      "Dairy cooperatives & companies",
+      "FMCG food R&D centres",
+      "Probiotic & nutraceutical manufacturers",
+      "NABL food testing labs"
+    ],
+    "commonRoleIds": [
+      "ROLE-0045",
+      "ROLE-0074",
+      "ROLE-0099",
+      "ROLE-0114",
+      "ROLE-0164",
+      "ROLE-0165",
+      "ROLE-0166",
+      "ROLE-0167",
+      "ROLE-0168",
+      "ROLE-0169",
+      "ROLE-0170",
+      "ROLE-0171",
+      "ROLE-0177",
+      "ROLE-0178"
+    ],
+    "typicalResponsibilities": [
+      "Routine food pathogen testing (Salmonella, Listeria, E. coli, yeast/mold) and water analysis",
+      "HACCP, ISO 22000, FSSC 22000, and FSSAI audit readiness on plant floors",
+      "New product development (NPD), probiotic stability studies, and sensory evaluation"
+    ],
+    "commonQualificationIds": [
+      "qual-food-tech",
+      "qual-msc-micro",
+      "qual-msc-biotech",
+      "qual-msc-biochem",
+      "qual-bsc-lifesci"
+    ],
+    "keySkillIds": [
+      "sk-microbiology",
+      "sk-haccp-fssai",
+      "sk-hplc",
+      "sk-fermentation",
+      "sk-qms"
+    ],
+    "supportedLocations": [
+      "Bengaluru",
+      "Hyderabad",
+      "Anand",
+      "Mumbai",
+      "Pune",
+      "New Delhi / NCR",
+      "Kochi",
+      "Mysuru"
+    ],
+    "indicativeSalarySummary": "₹2.5 – ₹5.5 LPA entry-level; ₹5.5 – ₹14 LPA early-to-mid career (indicative CTC).",
+    "preparationGuidance": [
+      "Familiarize yourself with FSSAI Food Safety & Standards regulations, HACCP 7 principles, and ISO 22000.",
+      "Highlight hands-on food microbiology, proximate analysis, and shelf-life stability testing experience."
+    ],
+    "sourceIds": [
+      "SRC-009",
+      "SRC-032",
+      "SRC-034"
+    ],
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29"
+  },
+  {
+    "id": "sec-industrial-fermentation",
+    "slug": "industrial-biotechnology-fermentation-enzymes",
+    "name": "Industrial Biotechnology, Fermentation & Enzymes",
+    "shortName": "Industrial Biotech & Enzymes",
+    "ecosystemScope": "Core Biotechnology",
+    "overview": "Harnesses microbial fermentation, protein engineering, and biocatalysis to produce industrial enzymes, organic acids, specialty biochemicals, and bio-based materials at metric-ton scale.",
+    "whatItDoes": "Optimizes fungal/bacterial strains, runs submerged and solid-state fermenters (10KL–100KL+), executes downstream recovery/formulation, and delivers technical enzyme application support.",
+    "productsAndServices": [
+      "Industrial enzymes (detergents, textiles, baking, animal feed, leather, biofuels)",
+      "Biocatalysts for pharmaceutical chiral synthesis & vitamin D3 / specialty molecules",
+      "Precision fermentation proteins, amino acids & specialty biochemicals"
+    ],
+    "employerTypes": [
+      "Enzyme manufacturers",
+      "Fermentation chemical companies",
+      "Precision fermentation startups",
+      "Bioprocess engineering firms"
+    ],
+    "commonRoleIds": [
+      "ROLE-0012",
+      "ROLE-0013",
+      "ROLE-0034",
+      "ROLE-0036",
+      "ROLE-0043",
+      "ROLE-0044",
+      "ROLE-0045",
+      "ROLE-0046",
+      "ROLE-0050",
+      "ROLE-0055",
+      "ROLE-0120",
+      "ROLE-0159",
+      "ROLE-0170",
+      "ROLE-0174"
+    ],
+    "typicalResponsibilities": [
+      "Strain improvement, shake-flask screening, and bench-to-pilot fermentation scale-up",
+      "Managing industrial fermenters, CIP/SIP cycles, dissolved oxygen/pH control, and contamination prevention",
+      "Enzyme activity assays, ultrafiltration, spray drying, and customer application trials"
+    ],
+    "commonQualificationIds": [
+      "qual-btech-biotech",
+      "qual-mtech-biotech",
+      "qual-msc-micro",
+      "qual-msc-biotech",
+      "qual-phd-lifesci"
+    ],
+    "keySkillIds": [
+      "sk-fermentation",
+      "sk-bioreactor",
+      "sk-microbiology",
+      "sk-chromatography",
+      "sk-doe"
+    ],
+    "supportedLocations": [
+      "Pune",
+      "Bengaluru",
+      "Mumbai / Thane",
+      "Ahmedabad",
+      "Hyderabad",
+      "Kullu",
+      "Indore"
+    ],
+    "indicativeSalarySummary": "₹3.0 – ₹6.5 LPA entry-level; ₹6.5 – ₹16 LPA early-to-mid career (indicative CTC).",
+    "preparationGuidance": [
+      "Develop strong fundamentals in biochemical engineering (kLa, mass transfer, fed-batch kinetics, sterilization math) and microbial physiology.",
+      "Learn Design of Experiments (DoE) software (Minitab/JMP) for media optimization."
+    ],
+    "sourceIds": [
+      "SRC-001",
+      "SRC-002",
+      "SRC-031"
+    ],
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29"
+  },
+  {
+    "id": "sec-clinical-pv-medwriting",
+    "slug": "clinical-research-pharmacovigilance-medical-writing",
+    "name": "Clinical Research, Pharmacovigilance & Medical Writing",
+    "shortName": "Clinical Research & PV",
+    "ecosystemScope": "Adjacent Life Sciences",
+    "overview": "One of India’s largest employment gateways for life-sciences and pharmacy graduates, supporting global Phase I–IV clinical trials, drug safety monitoring (pharmacovigilance), clinical data management, and regulatory medical writing.",
+    "whatItDoes": "Coordinates ethics approvals and trial monitoring (ICH-GCP), processes Individual Case Safety Reports (ICSRs) in Argus/ArisG, cleans clinical trial databases (Medidata Rave), and authors clinical study reports and manuscripts.",
+    "productsAndServices": [
+      "Phase I–IV clinical trial operations, site management & bioequivalence (BA/BE) studies",
+      "Pharmacovigilance (ICSR case processing, MedDRA coding, aggregate safety PSUR/PBRER)",
+      "Clinical Data Management (CDM), biostatistics (SAS) & regulatory/scientific medical writing"
+    ],
+    "employerTypes": [
+      "Global clinical CROs operating in India",
+      "Indian BA/BE & clinical CROs",
+      "Pharma Global Capability Centres (GCCs)",
+      "Medical communications agencies"
+    ],
+    "commonRoleIds": [
+      "ROLE-0076",
+      "ROLE-0098",
+      "ROLE-0116",
+      "ROLE-0117",
+      "ROLE-0118",
+      "ROLE-0124",
+      "ROLE-0129",
+      "ROLE-0130",
+      "ROLE-0131",
+      "ROLE-0132",
+      "ROLE-0133",
+      "ROLE-0134",
+      "ROLE-0135",
+      "ROLE-0136"
+    ],
+    "typicalResponsibilities": [
+      "Processing adverse event reports, MedDRA coding, narrative writing, and regulatory safety reporting",
+      "Monitoring investigator sites for ICH-GCP compliance, source data verification, and trial master file upkeep",
+      "Building eCRFs, running edit checks, and drafting clinical protocols, CSRs, and scientific publications"
+    ],
+    "commonQualificationIds": [
+      "qual-bpharm",
+      "qual-mpharm",
+      "qual-pharmd",
+      "qual-msc-biotech",
+      "qual-msc-lifesci",
+      "qual-clinical-pg"
+    ],
+    "keySkillIds": [
+      "sk-ich-gcp",
+      "sk-pv-safety",
+      "sk-cdm-edc",
+      "sk-med-writing",
+      "sk-biostatistics",
+      "sk-sas-clinical"
+    ],
+    "supportedLocations": [
+      "Bengaluru",
+      "Hyderabad",
+      "Mumbai",
+      "Pune",
+      "Ahmedabad",
+      "Chennai",
+      "New Delhi / NCR"
+    ],
+    "indicativeSalarySummary": "₹2.8 – ₹6.0 LPA entry-level; ₹6.0 – ₹16 LPA early-to-mid career (indicative CTC).",
+    "preparationGuidance": [
+      "Learn ICH-GCP E6(R2/R3), New Drugs & Clinical Trials Rules 2019, Schedule Y concepts, and MedDRA/WHO-DD terminology.",
+      "Practice structured scientific writing and attention to regulatory detail; avoid unaccredited expensive job-guarantee diplomas."
+    ],
+    "sourceIds": [
+      "SRC-006",
+      "SRC-011",
+      "SRC-028",
+      "SRC-034",
+      "SRC-040"
+    ],
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29"
+  },
+  {
+    "id": "sec-qa-qc-regulatory",
+    "slug": "quality-assurance-quality-control-regulatory",
+    "name": "Quality Assurance, Quality Control & Regulatory Affairs",
+    "shortName": "QA / QC & Regulatory",
+    "ecosystemScope": "Adjacent Life Sciences",
+    "overview": "The compliance backbone across biotechnology, biopharma, pharmaceuticals, diagnostics, and food sectors ensuring every batch, assay, and dossier satisfies Indian (CDSCO/FSSAI) and international (USFDA/EMA/WHO) standards.",
+    "whatItDoes": "Executes analytical and microbiological release testing (QC), oversees Quality Management Systems, validations, and audits (QA), and prepares product registration dossiers (Regulatory Affairs).",
+    "productsAndServices": [
+      "QC analytical & microbiological testing, stability programs & OOS/OOT investigations",
+      "QA systems: deviation, CAPA, change control, equipment qualification (IQ/OQ/PQ) & supplier audits",
+      "Regulatory dossier submissions (CTD/eCTD, CDSCO Sugam, USFDA/EMA/ROW filings)"
+    ],
+    "employerTypes": [
+      "Biopharma & pharma companies",
+      "CRO/CDMO facilities",
+      "IVD & medical device firms",
+      "Third-party NABL testing labs & regulatory consultancies"
+    ],
+    "commonRoleIds": [
+      "ROLE-0058",
+      "ROLE-0063",
+      "ROLE-0065",
+      "ROLE-0067",
+      "ROLE-0068",
+      "ROLE-0069",
+      "ROLE-0070",
+      "ROLE-0071",
+      "ROLE-0072",
+      "ROLE-0074",
+      "ROLE-0075",
+      "ROLE-0078",
+      "ROLE-0081",
+      "ROLE-0082"
+    ],
+    "typicalResponsibilities": [
+      "Performing routine HPLC, UV, pH, bioburden, endotoxin, and environmental monitoring tests",
+      "Reviewing Batch Manufacturing Records (BMR/BPR) and managing CAPA/deviations in QMS software",
+      "Preparing technical dossiers, responding to regulatory queries, and tracking post-approval variations"
+    ],
+    "commonQualificationIds": [
+      "qual-bpharm",
+      "qual-mpharm",
+      "qual-msc-micro",
+      "qual-msc-biotech",
+      "qual-msc-biochem",
+      "qual-btech-biotech"
+    ],
+    "keySkillIds": [
+      "sk-gmp",
+      "sk-qms",
+      "sk-hplc",
+      "sk-microbiology",
+      "sk-regulatory-ctd",
+      "sk-analytical-validation"
+    ],
+    "supportedLocations": [
+      "Hyderabad",
+      "Ahmedabad",
+      "Mumbai",
+      "Pune",
+      "Bengaluru",
+      "Baddi",
+      "Goa",
+      "Vadodara",
+      "Visakhapatnam"
+    ],
+    "indicativeSalarySummary": "₹2.6 – ₹5.5 LPA entry-level; ₹5.5 – ₹15 LPA early-to-mid career (indicative CTC).",
+    "preparationGuidance": [
+      "Study GMP guidelines (Schedule M, WHO TRS, EU Annex 1, 21 CFR 210/211), ALCOA+ data integrity, and ISO 9001/13485/17025.",
+      "For QC roles, sharpen chromatography (HPLC/GC) and compendial microbiology fundamentals; for QA/RA, emphasize precision documentation."
+    ],
+    "sourceIds": [
+      "SRC-006",
+      "SRC-010",
+      "SRC-034",
+      "SRC-040"
+    ],
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29"
+  },
+  {
+    "id": "sec-env-bioenergy",
+    "slug": "environmental-biotechnology-bioenergy-waste",
+    "name": "Environmental Biotechnology, Bioenergy & Waste Treatment",
+    "shortName": "Environmental & Bioenergy",
+    "ecosystemScope": "Core Biotechnology",
+    "overview": "Applies microbial consortia, anaerobic digestion, bioremediation, and green bioprocessing to produce compressed biogas (CBG), 2G ethanol, clean industrial effluent, and circular biomaterials.",
+    "whatItDoes": "Designs and operates biological effluent treatment plants (ETP/STP), lignocellulosic biofuel processes, anaerobic digesters, carbon-capture algae systems, and environmental monitoring laboratories.",
+    "productsAndServices": [
+      "2G bioethanol, Compressed Biogas (CBG) & Sustainable Aviation Fuel (SAF) R&D",
+      "Biological wastewater/effluent treatment (activated sludge, UASB, MBR) & bioremediation",
+      "Bioplastics, PHA/PLA biomaterials & environmental microbiology testing"
+    ],
+    "employerTypes": [
+      "Bioenergy & biofuel engineering firms",
+      "Water & effluent treatment specialists",
+      "Circular biomaterials startups",
+      "CSIR environmental labs"
+    ],
+    "commonRoleIds": [
+      "ROLE-0012",
+      "ROLE-0046",
+      "ROLE-0047",
+      "ROLE-0074",
+      "ROLE-0162",
+      "ROLE-0172",
+      "ROLE-0173",
+      "ROLE-0174",
+      "ROLE-0175",
+      "ROLE-0178"
+    ],
+    "typicalResponsibilities": [
+      "Analyzing BOD, COD, TSS, microbial floc health, and anaerobic digester biogas yield",
+      "Developing microbial consortia for industrial waste degradation and nutrient recovery",
+      "Supporting environmental compliance audits (CPCB/SPCB) and lifecycle sustainability assessments"
+    ],
+    "commonQualificationIds": [
+      "qual-env-sci",
+      "qual-btech-biotech",
+      "qual-mtech-biotech",
+      "qual-msc-micro",
+      "qual-msc-biotech"
+    ],
+    "keySkillIds": [
+      "sk-water-env-analysis",
+      "sk-fermentation",
+      "sk-microbiology",
+      "sk-bioreactor",
+      "sk-project-docs"
+    ],
+    "supportedLocations": [
+      "Pune",
+      "Nagpur",
+      "Mumbai",
+      "Chennai",
+      "Bengaluru",
+      "New Delhi / NCR",
+      "Ahmedabad"
+    ],
+    "indicativeSalarySummary": "₹2.8 – ₹6.0 LPA entry-level; ₹6.0 – ₹14 LPA early-to-mid career (indicative CTC).",
+    "preparationGuidance": [
+      "Learn standard wastewater testing methods (APHA standards for BOD/COD/MLSS), anaerobic digestion microbiology, and India’s National Bioenergy / SATAT policies."
+    ],
+    "sourceIds": [
+      "SRC-001",
+      "SRC-002",
+      "SRC-003",
+      "SRC-031"
+    ],
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29"
+  },
+  {
+    "id": "sec-medtech-devices",
+    "slug": "medical-devices-ivd-hardware",
+    "name": "Medical Devices & In-Vitro Diagnostic Hardware",
+    "shortName": "Medical Devices & MedTech",
+    "ecosystemScope": "Adjacent Life Sciences",
+    "overview": "Bridges biomedical engineering, biomaterials, and life sciences to build diagnostic analyzers, point-of-care devices, cardiovascular stents, surgical consumables, and digital screening hardware.",
+    "whatItDoes": "Designs, validates, and manufactures medical devices and IVD instruments under ISO 13485 and CDSCO Medical Devices Rules 2017, supported by clusters such as AMTZ Visakhapatnam and Vapi.",
+    "productsAndServices": [
+      "Point-of-care molecular & hematology analyzers and biosensors",
+      "Biocompatible implants, stents, sutures & sterile medical consumables",
+      "Biomedical testing, biocompatibility validation & regulatory compliance"
+    ],
+    "employerTypes": [
+      "Indian MedTech manufacturers",
+      "Multinational MedTech R&D centres in India",
+      "Biomedical startups at AMTZ & IIT incubators"
+    ],
+    "commonRoleIds": [
+      "ROLE-0019",
+      "ROLE-0054",
+      "ROLE-0064",
+      "ROLE-0071",
+      "ROLE-0077",
+      "ROLE-0093",
+      "ROLE-0100",
+      "ROLE-0123",
+      "ROLE-0147",
+      "ROLE-0186",
+      "ROLE-0187",
+      "ROLE-0188",
+      "ROLE-0201"
+    ],
+    "typicalResponsibilities": [
+      "Biocompatibility evaluation (ISO 10993), sterilization validation, and shelf-life testing",
+      "ISO 13485 Quality Management Systems, risk management (ISO 14971), and CDSCO device filings",
+      "Clinical evaluation reports (CER) and field clinical application training for hospital users"
+    ],
+    "commonQualificationIds": [
+      "qual-biomed-eng",
+      "qual-btech-biotech",
+      "qual-msc-biotech",
+      "qual-mpharm"
+    ],
+    "keySkillIds": [
+      "sk-iso13485",
+      "sk-qms",
+      "sk-regulatory-ctd",
+      "sk-field-app",
+      "sk-clinical-eval"
+    ],
+    "supportedLocations": [
+      "Visakhapatnam",
+      "Vapi",
+      "Bengaluru",
+      "Mumbai",
+      "Pune",
+      "New Delhi / NCR",
+      "Goa"
+    ],
+    "indicativeSalarySummary": "₹3.2 – ₹7.0 LPA entry-level; ₹7.0 – ₹17 LPA early-to-mid career (indicative CTC).",
+    "preparationGuidance": [
+      "Understand ISO 13485, ISO 14971 risk management, ISO 10993 biocompatibility, and CDSCO risk classification (Class A–D)."
+    ],
+    "sourceIds": [
+      "SRC-006",
+      "SRC-012",
+      "SRC-019",
+      "SRC-033"
+    ],
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29"
+  },
+  {
+    "id": "sec-lab-instruments-reagents",
+    "slug": "laboratory-instruments-reagents-bioprocess",
+    "name": "Laboratory Instruments, Reagents & Bioprocess Supplies",
+    "shortName": "Lab Instruments & Reagents",
+    "ecosystemScope": "Adjacent Life Sciences",
+    "overview": "Supplies the essential hardware, single-use bioreactors, chromatography resins, culture media, molecular enzymes, and analytical instruments powering every biotech lab and factory in India.",
+    "whatItDoes": "Manufactures culture media and molecular reagents in India, engineers bioprocess skids, and deploys Field Application Scientists (FAS), technical sales specialists, and service engineers nationwide.",
+    "productsAndServices": [
+      "Analytical instruments (HPLC, LC-MS, qPCR, NGS sequencers, flow cytometers)",
+      "Bioprocess single-use systems, filtration assemblies & chromatography media",
+      "Dehydrated microbiology culture media, buffers, molecular biology kits & labware"
+    ],
+    "employerTypes": [
+      "Global life-science tool leaders in India",
+      "Indian culture media & reagent manufacturers",
+      "Scientific distributors"
+    ],
+    "commonRoleIds": [
+      "ROLE-0042",
+      "ROLE-0043",
+      "ROLE-0049",
+      "ROLE-0053",
+      "ROLE-0181",
+      "ROLE-0182",
+      "ROLE-0183",
+      "ROLE-0184",
+      "ROLE-0185",
+      "ROLE-0186",
+      "ROLE-0187",
+      "ROLE-0188",
+      "ROLE-0198",
+      "ROLE-0199"
+    ],
+    "typicalResponsibilities": [
+      "Field Application Scientist (FAS): training customers, troubleshooting protocols, and running instrument demos",
+      "Technical product management, consultative B2B scientific sales, and tender support for institutes",
+      "Reagent QC manufacturing and technical customer support desks"
+    ],
+    "commonQualificationIds": [
+      "qual-msc-biotech",
+      "qual-msc-micro",
+      "qual-btech-biotech",
+      "qual-msc-biochem",
+      "qual-phd-lifesci"
+    ],
+    "keySkillIds": [
+      "sk-field-app",
+      "sk-pcr",
+      "sk-hplc",
+      "sk-chromatography",
+      "sk-sci-comm",
+      "sk-b2b-tech"
+    ],
+    "supportedLocations": [
+      "Bengaluru",
+      "Mumbai / Thane",
+      "Hyderabad",
+      "Pune",
+      "New Delhi / NCR",
+      "Chennai",
+      "Kolkata"
+    ],
+    "indicativeSalarySummary": "₹3.5 – ₹8.0 LPA entry-level (plus variable incentives in commercial roles); ₹8 – ₹20 LPA mid-career (indicative CTC).",
+    "preparationGuidance": [
+      "Field Application Scientist (FAS) and technical sales roles reward strong wet-lab credibility paired with clear communication, presentation confidence, and willingness to travel."
+    ],
+    "sourceIds": [
+      "SRC-033",
+      "SRC-040"
+    ],
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29"
+  },
+  {
+    "id": "sec-public-research",
+    "slug": "public-research-institutions",
+    "name": "Public Research Institutions (CSIR, DBT-BRIC, ICMR, ICAR)",
+    "shortName": "Public Research Institutes",
+    "ecosystemScope": "Public & Academic Ecosystem",
+    "overview": "India’s foundational network of publicly funded national laboratories conducting basic, translational, agricultural, biomedical, and environmental life-sciences research across the country.",
+    "whatItDoes": "Executes national mission research programs, PhD training, project-funded JRF/SRF/Project Associate positions, national repository curation, and technology transfers to industry.",
+    "productsAndServices": [
+      "Fundamental & translational research across genomics, infectious diseases, drug discovery & crops",
+      "National repositories, reference diagnostic centres & genomic surveillance networks",
+      "Sponsored PhD fellowships, Project Associate positions & Scientist-B/C cadres"
+    ],
+    "employerTypes": [
+      "CSIR constituent labs",
+      "DBT-BRIC autonomous institutes",
+      "ICMR biomedical institutes",
+      "ICAR agricultural & veterinary institutes"
+    ],
+    "commonRoleIds": [
+      "ROLE-0001",
+      "ROLE-0004",
+      "ROLE-0007",
+      "ROLE-0008",
+      "ROLE-0009",
+      "ROLE-0010",
+      "ROLE-0011",
+      "ROLE-0014",
+      "ROLE-0016",
+      "ROLE-0017",
+      "ROLE-0018",
+      "ROLE-0020",
+      "ROLE-0021",
+      "ROLE-0022"
+    ],
+    "typicalResponsibilities": [
+      "Hypothesis-driven bench/computational research, experimental design, and peer-reviewed publishing",
+      "Operating shared core instrumentation (confocal microscopy, mass spec, sequencing, flow cytometry)",
+      "Executing extramural grant deliverables (DBT/DST/ICMR/SERB-ANRF projects)"
+    ],
+    "commonQualificationIds": [
+      "qual-msc-biotech",
+      "qual-msc-lifesci",
+      "qual-msc-micro",
+      "qual-mtech-biotech",
+      "qual-phd-lifesci"
+    ],
+    "keySkillIds": [
+      "sk-molecular-cloning",
+      "sk-pcr",
+      "sk-mammalian-cell",
+      "sk-sci-comm",
+      "sk-biostatistics",
+      "sk-grant-writing"
+    ],
+    "supportedLocations": [
+      "New Delhi / NCR",
+      "Hyderabad",
+      "Bengaluru",
+      "Pune",
+      "Kolkata",
+      "Lucknow",
+      "Chandigarh / Mohali",
+      "Chennai",
+      "Thiruvananthapuram",
+      "Bhubaneswar"
+    ],
+    "indicativeSalarySummary": "Statutory DST/DBT/CSIR norms: JRF ₹37,000/mo + HRA (~₹5.5 LPA eq.), SRF ₹42,000/mo + HRA, RA ₹58,000–67,000/mo + HRA; permanent Scientist-B/C pay matrix per 7th CPC.",
+    "preparationGuidance": [
+      "Qualifying national exams (CSIR-UGC NET JRF, GATE, DBT-BET, ICMR-JRF, JGEEBILS) is typically essential for fellowship-funded PhD and JRF positions.",
+      "Gain 6–12 months of dissertation or summer research internship experience in a national lab to strengthen applications."
+    ],
+    "sourceIds": [
+      "SRC-001",
+      "SRC-003",
+      "SRC-004",
+      "SRC-005",
+      "SRC-008"
+    ],
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29"
+  },
+  {
+    "id": "sec-academic-incubators",
+    "slug": "academic-research-universities-incubators",
+    "name": "Academic Universities & BioNEST Incubators",
+    "shortName": "Academia & Incubators",
+    "ecosystemScope": "Public & Academic Ecosystem",
+    "overview": "Encompasses IITs, IISc, IISERs, NIPERs, central/state universities, and 95+ BIRAC BioNEST incubators where scientific training meets deep-tech biotech entrepreneurship.",
+    "whatItDoes": "Delivers undergraduate, postgraduate, and doctoral life-sciences education, hosts shared bio-incubation wet labs, mentors BIG-grant startups, and manages technology transfer offices (TTOs).",
+    "productsAndServices": [
+      "BS-MS, BTech, MSc, MPharm & PhD training and funded academic laboratories",
+      "Shared BioNEST incubation labs, analytical instrumentation access & startup mentoring",
+      "Technology transfer, patent commercialization & research administration"
+    ],
+    "employerTypes": [
+      "IISc / IITs / IISERs / NIPERs",
+      "Central & State Universities",
+      "BIRAC BioNEST incubators & science parks"
+    ],
+    "commonRoleIds": [
+      "ROLE-0009",
+      "ROLE-0019",
+      "ROLE-0021",
+      "ROLE-0027",
+      "ROLE-0028",
+      "ROLE-0029",
+      "ROLE-0031",
+      "ROLE-0032",
+      "ROLE-0077",
+      "ROLE-0190",
+      "ROLE-0191",
+      "ROLE-0194",
+      "ROLE-0196",
+      "ROLE-0197"
+    ],
+    "typicalResponsibilities": [
+      "Teaching, curriculum design, laboratory instruction, and principal investigator research",
+      "Incubation management, startup technical mentoring, and grant facilitation (BIRAC BIG/SBIRI)",
+      "Core facility engineering, tech-transfer licensing, and academic research coordination"
+    ],
+    "commonQualificationIds": [
+      "qual-phd-lifesci",
+      "qual-msc-biotech",
+      "qual-mtech-biotech",
+      "qual-mpharm",
+      "qual-bs-ms"
+    ],
+    "keySkillIds": [
+      "sk-sci-comm",
+      "sk-grant-writing",
+      "sk-ip-patents",
+      "sk-project-docs",
+      "sk-molecular-cloning"
+    ],
+    "supportedLocations": [
+      "Bengaluru",
+      "Hyderabad",
+      "Pune",
+      "Mumbai",
+      "New Delhi / NCR",
+      "Chennai",
+      "Kolkata",
+      "Mohali",
+      "Bhubaneswar",
+      "Gandhinagar"
+    ],
+    "indicativeSalarySummary": "Project staff ₹3.2 – ₹6.5 LPA; Incubator/TTO managers ₹6 – ₹16 LPA; Assistant Professor / Faculty per UGC/AICTE 7th CPC Level 10+ norms.",
+    "preparationGuidance": [
+      "For faculty tracks, prioritize CSIR-NET/UGC-NET, a strong PhD publication record, and postdoctoral experience.",
+      "For incubator/tech-transfer roles, pair an MSc/MTech/PhD with IP law awareness, grant management, or startup ecosystem internships."
+    ],
+    "sourceIds": [
+      "SRC-002",
+      "SRC-021",
+      "SRC-022",
+      "SRC-023",
+      "SRC-035"
+    ],
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29"
+  }
+]

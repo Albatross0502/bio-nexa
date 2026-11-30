@@ -1,0 +1,521 @@
+[
+  {
+    "id": "sal-rd-entry",
+    "jobFamily": "Research & R&D",
+    "roleBandTitle": "Research Associate / Discovery Biology / Lab Scientist (Entry)",
+    "experienceTier": "Entry-Level (0–2 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹3.0 – ₹6.5 LPA",
+    "minLpa": 3,
+    "maxLpa": 6.5,
+    "typicalEmployerTypes": "CROs, biopharma R&D, diagnostics R&D, public project posts (JRF ₹37k/mo + HRA)",
+    "variationFactors": [
+      "Employer tier (global GCC / listed CRO vs. small lab)",
+      "Metro hub (Bengaluru/Hyderabad) vs. Tier-2 city",
+      "M.Sc./M.Tech. thesis relevance & hands-on mammalian/analytical skills"
+    ],
+    "ctcVsInHandNote": "Annual CTC includes employer PF, gratuity, medical insurance, and sometimes annual variable bonus; monthly in-hand pay is typically 72%–85% of monthly CTC before income tax.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-008",
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-rd-early",
+    "jobFamily": "Research & R&D",
+    "roleBandTitle": "Senior Research Associate / Associate Scientist (Early Career)",
+    "experienceTier": "Early-Career (2–5 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹6.0 – ₹13.0 LPA",
+    "minLpa": 6,
+    "maxLpa": 13,
+    "typicalEmployerTypes": "Biopharma biologics R&D, integrated CROs, multinational R&D centres",
+    "variationFactors": [
+      "Specialization scarcity (biologics, cell therapy, LC-MS)",
+      "Independent assay design capability",
+      "Ph.D. vs. M.Sc. entry grade"
+    ],
+    "ctcVsInHandNote": "Often carries 5%–15% performance-linked variable pay paid annually.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-rd-mid",
+    "jobFamily": "Research & R&D",
+    "roleBandTitle": "Research Scientist / Principal Investigator (Mid Career)",
+    "experienceTier": "Mid-Career (5–10 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹12.0 – ₹26.0 LPA",
+    "minLpa": 12,
+    "maxLpa": 26,
+    "typicalEmployerTypes": "Biologics R&D, pharma discovery, global R&D hubs, CSIR/DBT Scientist-C/D",
+    "variationFactors": [
+      "Ph.D. + postdoctoral track record",
+      "Team leadership & client delivery ownership",
+      "Patent/dossier contribution"
+    ],
+    "ctcVsInHandNote": "Mid-career packages may include retention bonuses or ESOPs in startups/listed biopharma, which are illiquid or vested over 3–4 years.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-008",
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-rd-senior",
+    "jobFamily": "Research & R&D",
+    "roleBandTitle": "Principal Scientist / Group Leader / Head of R&D (Senior)",
+    "experienceTier": "Senior / Lead (10+ yrs)",
+    "indicativeAnnualCtcInrLpa": "₹24.0 – ₹55.0+ LPA",
+    "minLpa": 24,
+    "maxLpa": 55,
+    "typicalEmployerTypes": "Large biopharma, global CROs, MNC GCCs, senior public research scientists",
+    "variationFactors": [
+      "Portfolio scale & regulatory approval track record",
+      "P&L / multi-team management",
+      "Equity/LTI components"
+    ],
+    "ctcVsInHandNote": "Senior CTC frequently includes 15%–25% variable bonus plus long-term incentives; net cash depends on tax slab and deductions.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-bio-entry",
+    "jobFamily": "Bioprocess & Manufacturing",
+    "roleBandTitle": "Upstream / Downstream / Fermentation Executive (Entry)",
+    "experienceTier": "Entry-Level (0–2 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹2.8 – ₹6.0 LPA",
+    "minLpa": 2.8,
+    "maxLpa": 6,
+    "typicalEmployerTypes": "Biologics plants, vaccine manufacturers, industrial enzyme/fermentation facilities",
+    "variationFactors": [
+      "Biologics/vaccine plant vs. general small-molecule plant",
+      "Shift allowances in 24x7 GMP production",
+      "B.Tech./M.Tech. vs. B.Sc. entry"
+    ],
+    "ctcVsInHandNote": "Plant roles may add modest shift allowances, subsidized canteen/transport, and statutory PF/ESIC contributions inside CTC.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-034",
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-bio-early",
+    "jobFamily": "Bioprocess & Manufacturing",
+    "roleBandTitle": "Bioprocess Engineer / MSAT Specialist (Early Career)",
+    "experienceTier": "Early-Career (2–5 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹6.0 – ₹14.0 LPA",
+    "minLpa": 6,
+    "maxLpa": 14,
+    "typicalEmployerTypes": "Biologics CDMOs, biosimilar manufacturers, enzyme multinationals",
+    "variationFactors": [
+      "Tech-transfer & USFDA/EMA audit experience",
+      "Single-use perfusion / chromatography scaling expertise"
+    ],
+    "ctcVsInHandNote": "Fixed salary generally forms 85%–92% of CTC; variable bonus depends on plant/company performance.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-bio-mid",
+    "jobFamily": "Bioprocess & Manufacturing",
+    "roleBandTitle": "Manager — Bioprocess / MSAT / Production (Mid Career)",
+    "experienceTier": "Mid-Career (5–10 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹13.0 – ₹28.0 LPA",
+    "minLpa": 13,
+    "maxLpa": 28,
+    "typicalEmployerTypes": "Large biologics/vaccine plants, global CDMOs",
+    "variationFactors": [
+      "Commercial batch ownership",
+      "Regulatory inspection defense experience"
+    ],
+    "ctcVsInHandNote": "Higher tax slabs apply; verify fixed vs. performance bonus split in offer letters.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-bio-senior",
+    "jobFamily": "Bioprocess & Manufacturing",
+    "roleBandTitle": "Head of Biomanufacturing / Plant Operations (Senior)",
+    "experienceTier": "Senior / Lead (10+ yrs)",
+    "indicativeAnnualCtcInrLpa": "₹28.0 – ₹60.0+ LPA",
+    "minLpa": 28,
+    "maxLpa": 60,
+    "typicalEmployerTypes": "Multi-site biopharma & vaccine enterprises",
+    "variationFactors": [
+      "Facility scale, global regulatory markets (US/EU/WHO-PQ), operational P&L"
+    ],
+    "ctcVsInHandNote": "Includes substantial variable bonus and executive benefits.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-qa-entry",
+    "jobFamily": "Quality, Analytical & Regulatory",
+    "roleBandTitle": "QC Analyst / QC Microbiologist / IPQA / Regulatory Trainee (Entry)",
+    "experienceTier": "Entry-Level (0–2 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹2.4 – ₹5.2 LPA",
+    "minLpa": 2.4,
+    "maxLpa": 5.2,
+    "typicalEmployerTypes": "Pharma API/formulation plants, biopharma QC labs, NABL testing labs, regulatory teams",
+    "variationFactors": [
+      "Export-oriented USFDA/EU-GMP plant vs. domestic plant",
+      "HPLC/LC-MS or sterile microbiology expertise",
+      "Metro vs. industrial estate (Baddi/Ankleshwar)"
+    ],
+    "ctcVsInHandNote": "Entry-level plant CTC often includes statutory PF/ESIC and shift allowances; ask HR for monthly net salary breakdown.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-034",
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-qa-early",
+    "jobFamily": "Quality, Analytical & Regulatory",
+    "roleBandTitle": "Senior QC / QA Specialist / Regulatory Affairs Associate (Early Career)",
+    "experienceTier": "Early-Career (2–5 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹5.2 – ₹12.5 LPA",
+    "minLpa": 5.2,
+    "maxLpa": 12.5,
+    "typicalEmployerTypes": "Biopharma, global pharma GCCs, CRO/CDMO quality units",
+    "variationFactors": [
+      "Regulated market dossiers (US/EU) pay notably higher than domestic-only filings",
+      "Computer System Validation (CSV) & biologics QC command premiums"
+    ],
+    "ctcVsInHandNote": "Fixed pay typically 85%–92% of CTC.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-qa-mid",
+    "jobFamily": "Quality, Analytical & Regulatory",
+    "roleBandTitle": "QA Manager / Regulatory Affairs Manager / QC Lead (Mid Career)",
+    "experienceTier": "Mid-Career (5–10 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹12.0 – ₹25.0 LPA",
+    "minLpa": 12,
+    "maxLpa": 25,
+    "typicalEmployerTypes": "Biopharma, multinational pharma, medical device firms",
+    "variationFactors": [
+      "Direct USFDA/EMA/CDSCO audit leadership",
+      "Multi-country regulatory lifecycle ownership"
+    ],
+    "ctcVsInHandNote": "Compare fixed base pay carefully across offers; variable pay may range from 10% to 20%.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-qa-senior",
+    "jobFamily": "Quality, Analytical & Regulatory",
+    "roleBandTitle": "Head of Quality / VP Regulatory Affairs (Senior)",
+    "experienceTier": "Senior / Lead (10+ yrs)",
+    "indicativeAnnualCtcInrLpa": "₹26.0 – ₹60.0+ LPA",
+    "minLpa": 26,
+    "maxLpa": 60,
+    "typicalEmployerTypes": "Large biopharma & pharmaceutical enterprises",
+    "variationFactors": [
+      "Global regulatory compliance accountability across multiple sites"
+    ],
+    "ctcVsInHandNote": "Executive compensation includes performance bonuses and long-term incentives.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-diag-entry",
+    "jobFamily": "Diagnostics & Genomics",
+    "roleBandTitle": "Molecular Diagnostics / NGS Lab Technician / Assay Trainee (Entry)",
+    "experienceTier": "Entry-Level (0–2 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹2.4 – ₹5.5 LPA",
+    "minLpa": 2.4,
+    "maxLpa": 5.5,
+    "typicalEmployerTypes": "Clinical genomics labs, national diagnostic chains, IVD kit startups",
+    "variationFactors": [
+      "Clinical NGS / IVD R&D pays higher than routine pathology bench roles",
+      "Bengaluru/Hyderabad/Mumbai vs. regional labs"
+    ],
+    "ctcVsInHandNote": "Routine clinical lab roles may involve rotational shifts; confirm PF and insurance deductions.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-diag-early",
+    "jobFamily": "Diagnostics & Genomics",
+    "roleBandTitle": "NGS Scientist / IVD Assay Developer / Variant Analyst (Early Career)",
+    "experienceTier": "Early-Career (2–5 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹5.5 – ₹13.0 LPA",
+    "minLpa": 5.5,
+    "maxLpa": 13,
+    "typicalEmployerTypes": "Genomics leaders, point-of-care IVD manufacturers, oncology diagnostics",
+    "variationFactors": [
+      "Clinical ACMG variant curation experience",
+      "ISO 13485 IVD design control expertise"
+    ],
+    "ctcVsInHandNote": "Startups may include ESOPs in total CTC; treat unvested equity separately from monthly cash.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-diag-mid",
+    "jobFamily": "Diagnostics & Genomics",
+    "roleBandTitle": "Genomics Lab Manager / Lead IVD Scientist (Mid Career)",
+    "experienceTier": "Mid-Career (5–10 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹12.0 – ₹24.0 LPA",
+    "minLpa": 12,
+    "maxLpa": 24,
+    "typicalEmployerTypes": "CAP/NABL genomics reference labs, IVD product companies",
+    "variationFactors": [
+      "Lab accreditation leadership (CAP/NABL)",
+      "New diagnostic product launches"
+    ],
+    "ctcVsInHandNote": "Standard salaried CTC structure with 10%–15% annual bonus.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-bioinfo-entry",
+    "jobFamily": "Bioinformatics & Data Science",
+    "roleBandTitle": "Junior Bioinformatics Analyst / Omics Data Analyst (Entry)",
+    "experienceTier": "Entry-Level (0–2 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹4.0 – ₹9.0 LPA",
+    "minLpa": 4,
+    "maxLpa": 9,
+    "typicalEmployerTypes": "Genomics companies, bioinformatics SaaS startups, pharma GCCs, IT life-sciences teams",
+    "variationFactors": [
+      "Strong Python/R + Nextflow/cloud engineering skills command upper band",
+      "Product/GCC employers pay higher than service-only vendors"
+    ],
+    "ctcVsInHandNote": "Tech-aligned bioinformatics roles may include joining bonuses or stock options inside headline CTC.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-bioinfo-early",
+    "jobFamily": "Bioinformatics & Data Science",
+    "roleBandTitle": "Bioinformatics Scientist / Computational Biologist (Early Career)",
+    "experienceTier": "Early-Career (2–5 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹9.0 – ₹20.0 LPA",
+    "minLpa": 9,
+    "maxLpa": 20,
+    "typicalEmployerTypes": "Global pharma GCCs (Bengaluru/Hyderabad), AI drug discovery startups, genomics leaders",
+    "variationFactors": [
+      "Single-cell/spatial omics, ML/deep learning, or production cloud pipelines",
+      "Ph.D. or strong engineering portfolio"
+    ],
+    "ctcVsInHandNote": "Variable pay typically 10%–15%; verify base pay vs. equity.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-bioinfo-mid",
+    "jobFamily": "Bioinformatics & Data Science",
+    "roleBandTitle": "Senior Computational Biologist / Bioinformatics Lead (Mid Career)",
+    "experienceTier": "Mid-Career (5–10 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹18.0 – ₹38.0 LPA",
+    "minLpa": 18,
+    "maxLpa": 38,
+    "typicalEmployerTypes": "MNC pharma R&D GCCs, AI biotech platforms, clinical genomics leaders",
+    "variationFactors": [
+      "Platform architecture ownership, AI/ML modeling depth, global team leadership"
+    ],
+    "ctcVsInHandNote": "Higher income-tax bracket applies; total CTC often splits across base, annual bonus, and RSUs/ESOPs.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-clin-entry",
+    "jobFamily": "Clinical Research & Pharmacovigilance",
+    "roleBandTitle": "Drug Safety / PV Associate / CTA / CDM Analyst (Entry)",
+    "experienceTier": "Entry-Level (0–2 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹2.8 – ₹5.8 LPA",
+    "minLpa": 2.8,
+    "maxLpa": 5.8,
+    "typicalEmployerTypes": "Global CROs (IQVIA, Parexel, Syneos, Labcorp, Icon), pharma GCCs, IT BPO PV units",
+    "variationFactors": [
+      "Global CRO / MNC GCC vs. third-party BPO vendor",
+      "Pharm.D / M.Pharm vs. general B.Sc. entry"
+    ],
+    "ctcVsInHandNote": "Entry clinical/PV roles generally offer 85%–92% fixed pay with standard PF and medical cover.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-034",
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-clin-early",
+    "jobFamily": "Clinical Research & Pharmacovigilance",
+    "roleBandTitle": "Clinical Research Associate (CRA) / Medical Writer / Senior PV Specialist (Early Career)",
+    "experienceTier": "Early-Career (2–5 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹6.0 – ₹15.0 LPA",
+    "minLpa": 6,
+    "maxLpa": 15,
+    "typicalEmployerTypes": "Global CROs, sponsor pharma medical affairs & safety hubs",
+    "variationFactors": [
+      "On-site monitoring CRA & regulatory medical writing command strong growth",
+      "Clinical SAS / biostatistics expertise"
+    ],
+    "ctcVsInHandNote": "Field CRAs receive travel reimbursements separate from taxable salary.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-clin-mid",
+    "jobFamily": "Clinical Research & Pharmacovigilance",
+    "roleBandTitle": "Clinical Trial Manager / Aggregate Safety Lead / Principal Medical Writer (Mid Career)",
+    "experienceTier": "Mid-Career (5–10 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹14.0 – ₹30.0 LPA",
+    "minLpa": 14,
+    "maxLpa": 30,
+    "typicalEmployerTypes": "Global sponsors & tier-1 clinical CROs in India",
+    "variationFactors": [
+      "Global multi-country study ownership, oncology/biologics trial expertise"
+    ],
+    "ctcVsInHandNote": "Includes 10%–18% performance bonus in most multinational employers.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-afe-entry",
+    "jobFamily": "Agriculture, Food & Environment",
+    "roleBandTitle": "Agri-Biotech Lab Associate / Food QC / ETP Biologist (Entry)",
+    "experienceTier": "Entry-Level (0–2 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹2.5 – ₹5.5 LPA",
+    "minLpa": 2.5,
+    "maxLpa": 5.5,
+    "typicalEmployerTypes": "Seed companies, food & dairy plants, nutraceutical firms, environmental/bioenergy companies",
+    "variationFactors": [
+      "Multinational agriscience/FMCG R&D pays higher than regional processing plants",
+      "Field-travel allowances where applicable"
+    ],
+    "ctcVsInHandNote": "Plant and field-station roles may provide accommodation or travel allowances separately.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-034",
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-afe-early",
+    "jobFamily": "Agriculture, Food & Environment",
+    "roleBandTitle": "Molecular Breeder / Food Safety Lead / Bioenergy Process Specialist (Early Career)",
+    "experienceTier": "Early-Career (2–5 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹5.5 – ₹13.0 LPA",
+    "minLpa": 5.5,
+    "maxLpa": 13,
+    "typicalEmployerTypes": "Leading seed/crop-science firms, FMCG R&D, CBG/biofuel engineering companies",
+    "variationFactors": [
+      "Product commercialization impact, FSSAI/FSSC audit leadership, anaerobic process optimization"
+    ],
+    "ctcVsInHandNote": "Verify fixed vs. seasonal/performance bonus structure.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-afe-mid",
+    "jobFamily": "Agriculture, Food & Environment",
+    "roleBandTitle": "Breeding Lead / Food R&D Manager / Environmental Sustainability Manager (Mid Career)",
+    "experienceTier": "Mid-Career (5–10 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹12.0 – ₹24.0 LPA",
+    "minLpa": 12,
+    "maxLpa": 24,
+    "typicalEmployerTypes": "MNC agriscience, major FMCG/nutraceutical brands, large bioenergy EPC firms",
+    "variationFactors": [
+      "Multi-plant quality oversight or breeding pipeline ownership"
+    ],
+    "ctcVsInHandNote": "Standard corporate CTC structure with annual performance bonus.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-comm-entry",
+    "jobFamily": "Technical, Commercial & Scientific Support",
+    "roleBandTitle": "Field Application Specialist Trainee / Patent Analyst / Technical Sales (Entry)",
+    "experienceTier": "Entry-Level (0–2 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹3.2 – ₹7.0 LPA",
+    "minLpa": 3.2,
+    "maxLpa": 7,
+    "typicalEmployerTypes": "Lab instrumentation multinationals, IP analytics firms, biotech reagent suppliers, incubators",
+    "variationFactors": [
+      "Commercial sales roles often carry 15%–30% target-linked incentives",
+      "Patent analyst pay rises sharply after Indian Patent Agent qualification"
+    ],
+    "ctcVsInHandNote": "In sales/FAS roles, separate fixed base salary from variable commission/incentive targets when comparing offers.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-038",
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-comm-early",
+    "jobFamily": "Technical, Commercial & Scientific Support",
+    "roleBandTitle": "Field Application Scientist / Patent Associate / Product Manager (Early Career)",
+    "experienceTier": "Early-Career (2–5 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹7.5 – ₹16.0 LPA",
+    "minLpa": 7.5,
+    "maxLpa": 16,
+    "typicalEmployerTypes": "Global instrumentation & bioprocess suppliers, IP law firms, biopharma medical/product teams",
+    "variationFactors": [
+      "Specialized instrument domain (NGS, LC-MS, single-use bioprocess)",
+      "Registered Patent Agent credential or MBA"
+    ],
+    "ctcVsInHandNote": "Variable target bonus may represent 10%–25% of annual CTC.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-040"
+    ]
+  },
+  {
+    "id": "sal-comm-mid",
+    "jobFamily": "Technical, Commercial & Scientific Support",
+    "roleBandTitle": "Medical Science Liaison (MSL) / IP Manager / Business Development Lead (Mid Career)",
+    "experienceTier": "Mid-Career (5–10 yrs)",
+    "indicativeAnnualCtcInrLpa": "₹15.0 – ₹32.0 LPA",
+    "minLpa": 15,
+    "maxLpa": 32,
+    "typicalEmployerTypes": "MNC biopharma, leading CRO/CDMOs, life-science tool leaders, consulting firms",
+    "variationFactors": [
+      "Therapeutic area specialization (oncology/immunology), strategic account revenue, Ph.D./MD/Pharm.D credentials"
+    ],
+    "ctcVsInHandNote": "Includes substantial variable/performance pay; confirm tax implications.",
+    "disclaimer": "Indicative salary range — not a guaranteed offer.",
+    "sourceIds": [
+      "SRC-040"
+    ]
+  }
+]

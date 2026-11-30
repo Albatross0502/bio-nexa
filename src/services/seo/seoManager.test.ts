@@ -257,6 +257,13 @@ test('All static internal navigation paths across src/components resolve cleanly
       ) {
         continue;
       }
+      if (target.startsWith('/research/')) {
+        const assetPath = path.resolve(process.cwd(), 'public', target.replace(/^\/+/, ''));
+        if (!fs.existsSync(assetPath)) {
+          brokenLinks.push(`${path.relative(process.cwd(), file)} -> ${target} (missing static file)`);
+        }
+        continue;
+      }
       const parsed = parseRoute(target);
       if (parsed.route === 'not-found') {
         brokenLinks.push(`${path.relative(process.cwd(), file)} -> ${target}`);

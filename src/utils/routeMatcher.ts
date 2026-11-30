@@ -63,9 +63,48 @@ export function parseRoute(rawPath: string): ParsedRoute {
 
   const segments = pathname.split('/').filter(Boolean);
 
-  // Direct detail pages & Student Auth two-segment routes
+  // Three-segment detail routes (Career Directory entity details)
+  if (segments.length === 3 && segments[0] === 'career-directory') {
+    const [, section, entityId] = segments;
+    if (section === 'employers') {
+      params.id = decodeURIComponent(entityId);
+      return { route: 'career-directory-employer-detail', pathname, params, queryParams };
+    }
+    if (section === 'sectors') {
+      params.id = decodeURIComponent(entityId);
+      return { route: 'career-directory-sector-detail', pathname, params, queryParams };
+    }
+    if (section === 'roles') {
+      params.id = decodeURIComponent(entityId);
+      return { route: 'career-directory-role-detail', pathname, params, queryParams };
+    }
+  }
+
+  // Direct detail pages & Student/Employer/Career Directory two-segment routes
   if (segments.length === 2) {
     const [prefix, sub] = segments;
+    if (prefix === 'career-directory') {
+      switch (sub) {
+        case 'employers':
+          return { route: 'career-directory-employers', pathname, params, queryParams };
+        case 'sectors':
+          return { route: 'career-directory-sectors', pathname, params, queryParams };
+        case 'roles':
+          return { route: 'career-directory-roles', pathname, params, queryParams };
+        case 'locations':
+          return { route: 'career-directory-locations', pathname, params, queryParams };
+        case 'salary-guide':
+          return { route: 'career-directory-salary-guide', pathname, params, queryParams };
+        case 'qualifications':
+          return { route: 'career-directory-qualifications', pathname, params, queryParams };
+        case 'skills':
+          return { route: 'career-directory-skills', pathname, params, queryParams };
+        case 'sources':
+          return { route: 'career-directory-sources', pathname, params, queryParams };
+        default:
+          break;
+      }
+    }
     if (prefix === 'jobs' || prefix === 'job' || prefix === 'biotech-jobs' || prefix === 'opportunities' || prefix === 'opportunity') {
       params.id = sub;
       return {
@@ -120,6 +159,16 @@ export function parseRoute(rawPath: string): ParsedRoute {
     switch (segment) {
       case 'home':
         return { route: 'home', pathname, params, queryParams };
+      case 'career-directory':
+      case 'directory':
+        return { route: 'career-directory', pathname, params, queryParams };
+      case 'career-explorer':
+      case 'explorer':
+        return { route: 'career-explorer', pathname, params, queryParams };
+      case 'sectors':
+        return { route: 'career-directory-sectors', pathname, params, queryParams };
+      case 'employers':
+        return { route: 'career-directory-employers', pathname, params, queryParams };
       case 'login':
       case 'signin':
         return { route: 'student-login', pathname, params, queryParams };

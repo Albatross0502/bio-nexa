@@ -1,0 +1,553 @@
+[
+  {
+    "id": "sk-pcr",
+    "name": "PCR, RT-PCR & qPCR",
+    "domain": "Molecular & Cell Biology",
+    "description": "Primer design, nucleic acid amplification, real-time quantitative expression & pathogen detection.",
+    "relevantJobFamilies": [
+      "Research & R&D",
+      "Diagnostics & Genomics",
+      "Agriculture, Food & Environment"
+    ],
+    "howToBuild": "Practice primer design (NCBI Primer-BLAST), qPCR standard curve/ΔΔCt analysis, and contamination controls in college/internship labs."
+  },
+  {
+    "id": "sk-mammalian-cell",
+    "name": "Mammalian Cell Culture (CHO/HEK293)",
+    "domain": "Molecular & Cell Biology",
+    "description": "Aseptic maintenance, passaging, transfection, viability counts, and mycoplasma-free culture of adherent/suspension cells.",
+    "relevantJobFamilies": [
+      "Research & R&D",
+      "Bioprocess & Manufacturing"
+    ],
+    "howToBuild": "Seek hands-on training at university cell-culture cores, C-CAMP/Biocon Academy, or M.Sc. thesis projects."
+  },
+  {
+    "id": "sk-molecular-cloning",
+    "name": "Molecular Cloning & Recombinant DNA",
+    "domain": "Molecular & Cell Biology",
+    "description": "Plasmid design, restriction/Gibson cloning, bacterial transformation, and recombinant construct verification.",
+    "relevantJobFamilies": [
+      "Research & R&D",
+      "Bioprocess & Manufacturing",
+      "Diagnostics & Genomics"
+    ],
+    "howToBuild": "Practice in-silico cloning with SnapGene/Benchling and execute plasmid miniprep/gel workflows during lab courses."
+  },
+  {
+    "id": "sk-crispr",
+    "name": "CRISPR-Cas9 Gene Editing",
+    "domain": "Molecular & Cell Biology",
+    "description": "Guide RNA design, knock-out/knock-in editing strategies, and off-target/indel validation.",
+    "relevantJobFamilies": [
+      "Research & R&D",
+      "Agriculture, Food & Environment"
+    ],
+    "howToBuild": "Learn gRNA design tools (CHOPCHOP/Benchling) and read CRISPR screening protocols."
+  },
+  {
+    "id": "sk-elisa",
+    "name": "ELISA, Western Blot & Immunoassays",
+    "domain": "Molecular & Cell Biology",
+    "description": "Quantitative protein/antibody detection, standard curves, SDS-PAGE, and immunodetection troubleshooting.",
+    "relevantJobFamilies": [
+      "Research & R&D",
+      "Diagnostics & Genomics",
+      "Quality, Analytical & Regulatory"
+    ],
+    "howToBuild": "Run assay linearity, spike-recovery, and CV% calculations on real or academic assay datasets."
+  },
+  {
+    "id": "sk-flow-cytometry",
+    "name": "Flow Cytometry (FACS)",
+    "domain": "Molecular & Cell Biology",
+    "description": "Multiparameter immunophenotyping, cell viability, gating strategies, and fluorescence compensation.",
+    "relevantJobFamilies": [
+      "Research & R&D",
+      "Diagnostics & Genomics",
+      "Bioprocess & Manufacturing"
+    ],
+    "howToBuild": "Take core-facility workshops and practice FCS file gating analysis using FlowJo/FCS Express trials."
+  },
+  {
+    "id": "sk-ngs",
+    "name": "NGS Wet-Lab Library Preparation",
+    "domain": "Molecular & Cell Biology",
+    "description": "DNA/RNA QC (Qubit, TapeStation), fragmentation, adapter ligation, hybrid capture, and sequencer loading.",
+    "relevantJobFamilies": [
+      "Diagnostics & Genomics",
+      "Research & R&D"
+    ],
+    "howToBuild": "Study Illumina/Oxford Nanopore library prep manuals and seek internships at clinical genomics labs."
+  },
+  {
+    "id": "sk-aseptic",
+    "name": "Aseptic Technique & Cleanroom Discipline",
+    "domain": "Molecular & Cell Biology",
+    "description": "Biosafety cabinet workflow, sterile gowning, media fills, and microbial contamination prevention.",
+    "relevantJobFamilies": [
+      "Bioprocess & Manufacturing",
+      "Quality, Analytical & Regulatory",
+      "Diagnostics & Genomics"
+    ],
+    "howToBuild": "Practice strict sterile technique in microbiology practicals and learn ISO Class 5–8 cleanroom standards."
+  },
+  {
+    "id": "sk-biosafety",
+    "name": "Biosafety (BSL-2 / BSL-3) & Biosecurity",
+    "domain": "Molecular & Cell Biology",
+    "description": "Safe handling of infectious agents, autoclave validation, spill response, and DBT/IBSC biosafety norms.",
+    "relevantJobFamilies": [
+      "Research & R&D",
+      "Bioprocess & Manufacturing",
+      "Diagnostics & Genomics"
+    ],
+    "howToBuild": "Study DBT Guidelines on Biosafety & WHO Laboratory Biosafety Manual (4th ed.)."
+  },
+  {
+    "id": "sk-bioreactor",
+    "name": "Bioreactor & Upstream Process Control",
+    "domain": "Bioprocess & Manufacturing",
+    "description": "Batch, fed-batch, and perfusion operation; DO, pH, agitation, kLa, and scale-up parameters.",
+    "relevantJobFamilies": [
+      "Bioprocess & Manufacturing",
+      "Research & R&D"
+    ],
+    "howToBuild": "Study biochemical engineering mass-transfer fundamentals and seek pilot-scale bioprocess training."
+  },
+  {
+    "id": "sk-fermentation",
+    "name": "Microbial Fermentation Technology",
+    "domain": "Bioprocess & Manufacturing",
+    "description": "Inoculum train scaling, substrate feeding, foaming control, CIP/SIP, and industrial enzyme/probiotic fermentation.",
+    "relevantJobFamilies": [
+      "Bioprocess & Manufacturing",
+      "Agriculture, Food & Environment"
+    ],
+    "howToBuild": "Complete hands-on fermenter operation projects and learn media optimization kinetics."
+  },
+  {
+    "id": "sk-chromatography",
+    "name": "Downstream Protein Purification (AKTA / TFF)",
+    "domain": "Bioprocess & Manufacturing",
+    "description": "Affinity (Protein A), ion-exchange, HIC, size-exclusion chromatography, ultrafiltration/diafiltration (TFF), and viral clearance.",
+    "relevantJobFamilies": [
+      "Bioprocess & Manufacturing",
+      "Research & R&D"
+    ],
+    "howToBuild": "Learn Cytiva chromatography handbooks and practice chromatogram interpretation."
+  },
+  {
+    "id": "sk-doe",
+    "name": "Design of Experiments (DoE) & QbD",
+    "domain": "Bioprocess & Manufacturing",
+    "description": "Factorial/RSM experimental optimization, Critical Process Parameters (CPPs), and Critical Quality Attributes (CQAs).",
+    "relevantJobFamilies": [
+      "Bioprocess & Manufacturing",
+      "Research & R&D",
+      "Quality, Analytical & Regulatory"
+    ],
+    "howToBuild": "Practice DoE designs using R, Minitab, or JMP on fermentation/formulation case studies."
+  },
+  {
+    "id": "sk-single-use",
+    "name": "Single-Use Bioprocessing & Sterile Fill-Finish",
+    "domain": "Bioprocess & Manufacturing",
+    "description": "Single-use bags, sterile connectors, integrity testing (PUPSIT), lyophilization, and aseptic vial filling.",
+    "relevantJobFamilies": [
+      "Bioprocess & Manufacturing",
+      "Quality, Analytical & Regulatory"
+    ],
+    "howToBuild": "Review EU GMP Annex 1 (2022) contamination control strategy guidelines."
+  },
+  {
+    "id": "sk-hplc",
+    "name": "HPLC / UPLC & Chromatography",
+    "domain": "Analytical & QC Instrumentation",
+    "description": "RP-HPLC, SEC-HPLC, method validation, system suitability, peak integration, and Empower/Chromeleon software.",
+    "relevantJobFamilies": [
+      "Quality, Analytical & Regulatory",
+      "Research & R&D",
+      "Agriculture, Food & Environment"
+    ],
+    "howToBuild": "Learn ICH Q2(R1) validation metrics, column chemistry, and get hands-on analytical lab training."
+  },
+  {
+    "id": "sk-lcms",
+    "name": "LC-MS / MS & Mass Spectrometry",
+    "domain": "Analytical & QC Instrumentation",
+    "description": "Small-molecule bioanalysis, peptide mapping, intact mass characterization, and metabolomics.",
+    "relevantJobFamilies": [
+      "Research & R&D",
+      "Quality, Analytical & Regulatory"
+    ],
+    "howToBuild": "Study mass spec ionization (ESI/MALDI), fragmentation interpretation, and bioanalytical method validation guidelines."
+  },
+  {
+    "id": "sk-microbiology",
+    "name": "Compendial & Industrial Microbiology",
+    "domain": "Analytical & QC Instrumentation",
+    "description": "Bioburden, sterility testing, LAL bacterial endotoxin test, GPT, Gram staining, and environmental monitoring.",
+    "relevantJobFamilies": [
+      "Quality, Analytical & Regulatory",
+      "Bioprocess & Manufacturing",
+      "Agriculture, Food & Environment"
+    ],
+    "howToBuild": "Read Indian Pharmacopoeia / USP microbiology chapters (<61>, <62>, <71>, <85>) thoroughly."
+  },
+  {
+    "id": "sk-analytical-validation",
+    "name": "Analytical Method Development & Validation",
+    "domain": "Analytical & QC Instrumentation",
+    "description": "Specificity, linearity, accuracy, precision, LOD/LOQ, robustness, and forced degradation studies.",
+    "relevantJobFamilies": [
+      "Quality, Analytical & Regulatory",
+      "Research & R&D"
+    ],
+    "howToBuild": "Practice statistical validation calculations in Excel/R aligned with ICH Q2(R2)."
+  },
+  {
+    "id": "sk-spectroscopy",
+    "name": "UV-Vis, FTIR, Circular Dichroism & Spectroscopy",
+    "domain": "Analytical & QC Instrumentation",
+    "description": "Protein concentration (A280), secondary structure assessment, and raw material identity verification.",
+    "relevantJobFamilies": [
+      "Quality, Analytical & Regulatory",
+      "Research & R&D"
+    ],
+    "howToBuild": "Practice Beer-Lambert quantification and spectral interpretation during academic labs."
+  },
+  {
+    "id": "sk-gmp",
+    "name": "cGMP & Good Documentation Practices (ALCOA+)",
+    "domain": "Quality & Regulatory",
+    "description": "GMP manufacturing compliance, contemporaneous record keeping, Schedule M, WHO GMP, and 21 CFR Part 11.",
+    "relevantJobFamilies": [
+      "Quality, Analytical & Regulatory",
+      "Bioprocess & Manufacturing"
+    ],
+    "howToBuild": "Study WHO GMP TRS reports, CDSCO revised Schedule M, and ALCOA+ data integrity principles."
+  },
+  {
+    "id": "sk-qms",
+    "name": "Quality Management Systems (CAPA, Deviation, Audits)",
+    "domain": "Quality & Regulatory",
+    "description": "Root-cause analysis (5-Why, Fishbone), deviation handling, Change Control, OOS/OOT, and audit readiness.",
+    "relevantJobFamilies": [
+      "Quality, Analytical & Regulatory",
+      "Bioprocess & Manufacturing"
+    ],
+    "howToBuild": "Practice writing sample deviation investigation reports and CAPA effectiveness plans."
+  },
+  {
+    "id": "sk-glp",
+    "name": "OECD Good Laboratory Practice (GLP)",
+    "domain": "Quality & Regulatory",
+    "description": "Non-clinical safety/toxicology study quality system, study protocols, raw data archiving, and QA inspections.",
+    "relevantJobFamilies": [
+      "Research & R&D",
+      "Quality, Analytical & Regulatory"
+    ],
+    "howToBuild": "Read NGCMA India (DST) GLP compliance guidelines."
+  },
+  {
+    "id": "sk-regulatory-ctd",
+    "name": "Regulatory Affairs (CDSCO, eCTD, ANDA, DMF)",
+    "domain": "Quality & Regulatory",
+    "description": "Modules 1–5 CTD dossier compilation, CDSCO Sugam submissions, biosimilar pathways, and post-approval variations.",
+    "relevantJobFamilies": [
+      "Quality, Analytical & Regulatory",
+      "Clinical Research & Pharmacovigilance"
+    ],
+    "howToBuild": "Study ICH M4 CTD structure and CDSCO Guidelines on Similar Biologics."
+  },
+  {
+    "id": "sk-iso15189",
+    "name": "NABL ISO 15189 / ISO 17025 Lab Quality",
+    "domain": "Quality & Regulatory",
+    "description": "Diagnostic and testing lab accreditation, Levey-Jennings QC charts, Westgard rules, and EQAS proficiency testing.",
+    "relevantJobFamilies": [
+      "Diagnostics & Genomics",
+      "Quality, Analytical & Regulatory"
+    ],
+    "howToBuild": "Study NABL 112 (ISO 15189) guidance documents published free on nabl-india.org."
+  },
+  {
+    "id": "sk-iso13485",
+    "name": "ISO 13485 & Medical Device Risk (ISO 14971)",
+    "domain": "Quality & Regulatory",
+    "description": "Design history files (DHF), device master records, biocompatibility (ISO 10993), and CDSCO Medical Devices Rules.",
+    "relevantJobFamilies": [
+      "Quality, Analytical & Regulatory",
+      "Technical, Commercial & Scientific Support"
+    ],
+    "howToBuild": "Read CDSCO Medical Devices Rules 2017 and ISO 13485 structure summaries."
+  },
+  {
+    "id": "sk-haccp-fssai",
+    "name": "HACCP, ISO 22000 & FSSAI Compliance",
+    "domain": "Quality & Regulatory",
+    "description": "Hazard analysis, Critical Control Points (CCPs), food labeling regulations, and sanitation SOPs.",
+    "relevantJobFamilies": [
+      "Agriculture, Food & Environment",
+      "Quality, Analytical & Regulatory"
+    ],
+    "howToBuild": "Explore FSSAI FoSTaC modules and ISO 22000 audit checklists."
+  },
+  {
+    "id": "sk-python",
+    "name": "Python for Biological Data Analysis",
+    "domain": "Bioinformatics & Computation",
+    "description": "Pandas, NumPy, Biopython, SciPy, Matplotlib, scripting automation, and reproducible notebooks.",
+    "relevantJobFamilies": [
+      "Bioinformatics & Data Science",
+      "Research & R&D"
+    ],
+    "howToBuild": "Complete Rosalind.info bioinformatics problems and publish 2–3 Jupyter notebooks analyzing NCBI/GEO datasets on GitHub."
+  },
+  {
+    "id": "sk-r-stats",
+    "name": "R & Bioconductor (DESeq2, Seurat)",
+    "domain": "Bioinformatics & Computation",
+    "description": "Statistical computing, ggplot2 visualization, differential gene expression, and single-cell RNA-Seq analysis.",
+    "relevantJobFamilies": [
+      "Bioinformatics & Data Science",
+      "Clinical Research & Pharmacovigilance",
+      "Research & R&D"
+    ],
+    "howToBuild": "Work through Bioconductor vignettes (DESeq2, edgeR, Seurat) using public RNA-Seq count matrices."
+  },
+  {
+    "id": "sk-linux-bash",
+    "name": "Linux / Unix Shell, Git & Docker",
+    "domain": "Bioinformatics & Computation",
+    "description": "Command-line file processing (awk/sed/grep), HPC job submission, version control, and containerized workflows.",
+    "relevantJobFamilies": [
+      "Bioinformatics & Data Science",
+      "Diagnostics & Genomics"
+    ],
+    "howToBuild": "Practice daily on WSL2/Ubuntu, write bash wrappers, and containerize a small alignment workflow."
+  },
+  {
+    "id": "sk-ngs-pipelines",
+    "name": "NGS Pipelines (Nextflow, Snakemake, GATK)",
+    "domain": "Bioinformatics & Computation",
+    "description": "FastQC, BWA/STAR alignment, GATK variant calling, annotation (VEP/ANNOVAR), and nf-core standards.",
+    "relevantJobFamilies": [
+      "Bioinformatics & Data Science",
+      "Diagnostics & Genomics"
+    ],
+    "howToBuild": "Run nf-core/rnaseq or nf-core/sarek test profiles locally and inspect outputs step by step."
+  },
+  {
+    "id": "sk-variant-interp",
+    "name": "Clinical Variant Interpretation (ACMG/ClinVar)",
+    "domain": "Bioinformatics & Computation",
+    "description": "Pathogenicity classification, population allele frequencies (gnomAD), somatic oncology tiering (AMP/ASCO).",
+    "relevantJobFamilies": [
+      "Diagnostics & Genomics",
+      "Bioinformatics & Data Science"
+    ],
+    "howToBuild": "Study ACMG-AMP 2015 variant interpretation standards and practice annotating ClinVar variants."
+  },
+  {
+    "id": "sk-ml-bio",
+    "name": "Machine Learning & AI for Life Sciences",
+    "domain": "Bioinformatics & Computation",
+    "description": "Scikit-learn, PyTorch, biomarker classification, protein language models, and structural docking (AutoDock/AlphaFold).",
+    "relevantJobFamilies": [
+      "Bioinformatics & Data Science",
+      "Research & R&D"
+    ],
+    "howToBuild": "Build properly cross-validated classification models on public omics or ChEMBL bioactivity datasets without data leakage."
+  },
+  {
+    "id": "sk-sql-data",
+    "name": "SQL, Excel & Biological Databases",
+    "domain": "Bioinformatics & Computation",
+    "description": "Relational querying, pivot/power-query analysis, NCBI, UniProt, Ensembl, PDB, KEGG, and ChEMBL fluency.",
+    "relevantJobFamilies": [
+      "Bioinformatics & Data Science",
+      "Clinical Research & Pharmacovigilance",
+      "Quality, Analytical & Regulatory"
+    ],
+    "howToBuild": "Practice SQL joins/aggregations and query REST APIs from UniProt/Ensembl."
+  },
+  {
+    "id": "sk-ich-gcp",
+    "name": "ICH-GCP & Clinical Trial Operations",
+    "domain": "Clinical & Pharmacovigilance",
+    "description": "Informed consent, Ethics Committee submissions, Investigator Site File (ISF), source data verification, and NDCT Rules 2019.",
+    "relevantJobFamilies": [
+      "Clinical Research & Pharmacovigilance"
+    ],
+    "howToBuild": "Complete free official NIDA/WHO/NIH Good Clinical Practice awareness modules and read NDCT Rules 2019."
+  },
+  {
+    "id": "sk-pv-safety",
+    "name": "Pharmacovigilance (ICSR, MedDRA, Argus/ArisG)",
+    "domain": "Clinical & Pharmacovigilance",
+    "description": "Adverse event triage, causality & expectedness assessment, MedDRA coding, and expedited regulatory reporting.",
+    "relevantJobFamilies": [
+      "Clinical Research & Pharmacovigilance"
+    ],
+    "howToBuild": "Study ICH E2A–E2F guidelines, PvPI (IPC India) guidance, and case-narrative structuring."
+  },
+  {
+    "id": "sk-cdm-edc",
+    "name": "Clinical Data Management (EDC, CDISC, SDTM)",
+    "domain": "Clinical & Pharmacovigilance",
+    "description": "eCRF design, query management, medical coding, database lock, and CDISC CDASH/SDTM standards.",
+    "relevantJobFamilies": [
+      "Clinical Research & Pharmacovigilance",
+      "Bioinformatics & Data Science"
+    ],
+    "howToBuild": "Study GCDMP (Good Clinical Data Management Practices) and CDISC foundational terminology."
+  },
+  {
+    "id": "sk-sas-clinical",
+    "name": "Clinical SAS & Biostatistics",
+    "domain": "Clinical & Pharmacovigilance",
+    "description": "Base SAS/macros, clinical TLFs (Tables, Listings, Figures), survival analysis, and sample size estimation.",
+    "relevantJobFamilies": [
+      "Clinical Research & Pharmacovigilance",
+      "Bioinformatics & Data Science"
+    ],
+    "howToBuild": "Practice with SAS OnDemand for Academics (free) and biostatistics textbooks."
+  },
+  {
+    "id": "sk-med-writing",
+    "name": "Regulatory & Scientific Medical Writing",
+    "domain": "Clinical & Pharmacovigilance",
+    "description": "Clinical Study Reports (ICH E3), Investigator Brochures, plain-language summaries, manuscripts, and literature reviews.",
+    "relevantJobFamilies": [
+      "Clinical Research & Pharmacovigilance",
+      "Technical, Commercial & Scientific Support"
+    ],
+    "howToBuild": "Read ICH E3/E6 guidelines, CONSORT/PRISMA checklists, and assemble 2–3 clean sample writing portfolios."
+  },
+  {
+    "id": "sk-clinical-eval",
+    "name": "Clinical Evaluation & Medical Affairs",
+    "domain": "Clinical & Pharmacovigilance",
+    "description": "Evidence synthesis, KOL engagement, device CER (MEDDEV 2.7/1), and scientific slide deck communication.",
+    "relevantJobFamilies": [
+      "Clinical Research & Pharmacovigilance",
+      "Technical, Commercial & Scientific Support"
+    ],
+    "howToBuild": "Practice critical appraisal of clinical trial papers (endpoints, bias, confidence intervals)."
+  },
+  {
+    "id": "sk-plant-tissue",
+    "name": "Plant Tissue Culture & Micropropagation",
+    "domain": "Agriculture, Food & Environment",
+    "description": "Explant sterilization, MS media formulation, callus/shoot regeneration, somatic embryogenesis, and hardening.",
+    "relevantJobFamilies": [
+      "Agriculture, Food & Environment",
+      "Research & R&D"
+    ],
+    "howToBuild": "Participate in university or commercial nursery tissue-culture lab training."
+  },
+  {
+    "id": "sk-field-trials",
+    "name": "Agronomic & Multi-Location Field Trials",
+    "domain": "Agriculture, Food & Environment",
+    "description": "Experimental plot design (RCBD), phenotypic scoring, germination/vigor tests, and biological efficacy measurement.",
+    "relevantJobFamilies": [
+      "Agriculture, Food & Environment"
+    ],
+    "howToBuild": "Gain seasonal field-station exposure through ICAR/SAU RAWE programs or seed-company internships."
+  },
+  {
+    "id": "sk-water-env-analysis",
+    "name": "Wastewater, Biogas & Environmental Analysis",
+    "domain": "Agriculture, Food & Environment",
+    "description": "BOD, COD, TSS, volatile fatty acids, methane composition, and microbial sludge indexing.",
+    "relevantJobFamilies": [
+      "Agriculture, Food & Environment",
+      "Bioprocess & Manufacturing"
+    ],
+    "howToBuild": "Study APHA Standard Methods and intern at industrial ETP or CBG testing facilities."
+  },
+  {
+    "id": "sk-biostatistics",
+    "name": "Biostatistics & Experimental Design",
+    "domain": "Agriculture, Food & Environment",
+    "description": "Hypothesis testing, ANOVA, regression, power analysis, and reproducible error-bar reporting.",
+    "relevantJobFamilies": [
+      "Research & R&D",
+      "Agriculture, Food & Environment",
+      "Clinical Research & Pharmacovigilance",
+      "Bioinformatics & Data Science"
+    ],
+    "howToBuild": "Practice statistical analysis in R, GraphPad Prism, or Python on experimental lab datasets."
+  },
+  {
+    "id": "sk-sci-comm",
+    "name": "Scientific Communication & Presentation",
+    "domain": "Professional & Scientific Communication",
+    "description": "Translating complex experimental findings into structured reports, posters, slide decks, and stakeholder briefings.",
+    "relevantJobFamilies": [
+      "Research & R&D",
+      "Technical, Commercial & Scientific Support",
+      "Clinical Research & Pharmacovigilance"
+    ],
+    "howToBuild": "Present journal clubs, prepare structured 1-page research summaries, and practice concise data storytelling."
+  },
+  {
+    "id": "sk-grant-writing",
+    "name": "Grant Writing & Research Proposal Design",
+    "domain": "Professional & Scientific Communication",
+    "description": "Framing hypotheses, milestones, budgets, and translational impact for DBT, BIRAC, DST, ICMR, and ANRF calls.",
+    "relevantJobFamilies": [
+      "Research & R&D",
+      "Technical, Commercial & Scientific Support"
+    ],
+    "howToBuild": "Review funded BIRAC BIG and DBT proposal formats and co-author lab grant drafts."
+  },
+  {
+    "id": "sk-ip-patents",
+    "name": "Intellectual Property, Prior-Art & Patent Drafting",
+    "domain": "Professional & Scientific Communication",
+    "description": "Patentability searching (Espacenet, Lens.org, PatBase), Freedom-to-Operate (FTO), and Indian Patents Act Section 3(d)/3(j).",
+    "relevantJobFamilies": [
+      "Technical, Commercial & Scientific Support",
+      "Quality, Analytical & Regulatory"
+    ],
+    "howToBuild": "Study the Indian Patents Act 1970 and prepare for the Indian Patent Agent Examination (CGPDTM)."
+  },
+  {
+    "id": "sk-field-app",
+    "name": "Field Application & Instrument Training (FAS)",
+    "domain": "Professional & Scientific Communication",
+    "description": "Customer protocol troubleshooting, instrument demonstrations, technical workshops, and workflow optimization.",
+    "relevantJobFamilies": [
+      "Technical, Commercial & Scientific Support",
+      "Diagnostics & Genomics"
+    ],
+    "howToBuild": "Combine deep mastery of one instrument platform (qPCR/HPLC/Flow/NGS) with strong teaching clarity."
+  },
+  {
+    "id": "sk-b2b-tech",
+    "name": "Consultative Scientific Sales & Account Management",
+    "domain": "Professional & Scientific Communication",
+    "description": "Understanding institutional tender cycles (GeM), lab purchasing needs, technical quoting, and key-account relationships.",
+    "relevantJobFamilies": [
+      "Technical, Commercial & Scientific Support"
+    ],
+    "howToBuild": "Shadow scientific product demos and learn how research labs evaluate reagent/equipment ROI."
+  },
+  {
+    "id": "sk-project-docs",
+    "name": "Technical Documentation, SOPs & Project Coordination",
+    "domain": "Professional & Scientific Communication",
+    "description": "Writing clear SOPs, batch records, milestone trackers, risk logs, and cross-functional meeting minutes.",
+    "relevantJobFamilies": [
+      "Quality, Analytical & Regulatory",
+      "Bioprocess & Manufacturing",
+      "Technical, Commercial & Scientific Support",
+      "Clinical Research & Pharmacovigilance"
+    ],
+    "howToBuild": "Practice writing crystal-clear step-by-step SOPs for standard lab protocols without ambiguity."
+  }
+]

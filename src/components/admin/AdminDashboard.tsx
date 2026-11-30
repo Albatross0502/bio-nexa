@@ -62,6 +62,7 @@ import { AutomatedJobsPanel } from './AutomatedJobsPanel';
 import { GoogleSheetsSyncPanel } from './GoogleSheetsSyncPanel';
 import { AdminCompaniesPanel } from './AdminCompaniesPanel';
 import { AdminNotificationsPanel } from './AdminNotificationsPanel';
+import { AdminCareerDirectoryPanel } from './AdminCareerDirectoryPanel';
 import { validateApplicationUrl } from '../../services/jobs/jobVerification';
 import {
   DEFAULT_WORKSHOP_IMAGE,
@@ -116,6 +117,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
     | 'backups'
     | 'automation'
     | 'employers'
+    | 'career-directory'
     | 'notifications'
     | 'audit'
   >('jobs');
@@ -1480,6 +1482,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
             ['backups', `Backups (${backups.length})`, HardDrive],
             ['automation', `Feeds (${pendingApprovalsCount} pending)`, Sparkles],
             ['employers', 'Employers', Building2],
+            ['career-directory', 'Career Directory', Database],
             ['notifications', 'Notifications & Email', Bell],
             ['audit', 'Logs & Export', History]
           ].map(([tabKey, label, Icon]: any) => (
@@ -3645,6 +3648,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
           {/* PANEL J2: EMPLOYER VERIFICATION & ACCOUNT GOVERNANCE      */}
           {/* ========================================================= */}
           {activeTab === 'employers' && <AdminCompaniesPanel />}
+
+          {/* ========================================================= */}
+          {/* PANEL J2B: INDIA BIOTECH CAREER DIRECTORY & SUGGESTIONS   */}
+          {/* ========================================================= */}
+          {activeTab === 'career-directory' && (
+            <AdminCareerDirectoryPanel onNotify={(msg, type) => addToast(msg, type || 'info')} />
+          )}
 
           {/* ========================================================= */}
           {/* PANEL J3: NOTIFICATIONS & TRANSACTIONAL EMAIL CENTER      */}

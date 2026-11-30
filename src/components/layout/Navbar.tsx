@@ -34,13 +34,16 @@ export const Navbar: React.FC = () => {
   } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [accountDropdownOpen, setAccountDropdownOpen] = useState(false);
+  const [moreDropdownOpen, setMoreDropdownOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!accountDropdownOpen && !mobileMenuOpen) return;
+    if (!accountDropdownOpen && !mobileMenuOpen && !moreDropdownOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setAccountDropdownOpen(false);
+        setMoreDropdownOpen(false);
         setMobileMenuOpen(false);
       }
     };
@@ -52,6 +55,13 @@ export const Navbar: React.FC = () => {
       ) {
         setAccountDropdownOpen(false);
       }
+      if (
+        moreDropdownOpen &&
+        moreMenuRef.current &&
+        !moreMenuRef.current.contains(e.target as Node)
+      ) {
+        setMoreDropdownOpen(false);
+      }
     };
     document.addEventListener('keydown', handleKeyDown);
     document.addEventListener('mousedown', handleClickOutside);
@@ -59,25 +69,67 @@ export const Navbar: React.FC = () => {
       document.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [accountDropdownOpen, mobileMenuOpen]);
+  }, [accountDropdownOpen, moreDropdownOpen, mobileMenuOpen]);
+
+  const primaryNavLinks = [
+    { label: 'Home', path: '/' },
+    { label: 'Career Directory', path: '/career-directory' },
+    { label: 'Career Explorer', path: '/career-explorer' },
+    { label: 'Sectors', path: '/career-directory/sectors' },
+    { label: 'Employers', path: '/career-directory/employers' },
+    { label: 'Jobs', path: '/jobs' },
+    { label: 'Courses', path: '/courses' },
+  ];
+
+  const moreNavLinks = [
+    { label: 'Roles Guide (200+)', path: '/career-directory/roles' },
+    { label: 'Indian Hubs & Locations', path: '/career-directory/locations' },
+    { label: 'Salary Guide & PDF', path: '/career-directory/salary-guide' },
+    { label: 'All Opportunities (13 Branches)', path: '/opportunities' },
+    { label: 'Internships & Fellowships', path: '/internships' },
+    { label: 'Workshops & Lab Training', path: '/workshops' },
+    { label: 'CSIR NET / GATE Exams', path: '/exams' },
+    { label: 'Scholarships & Grants', path: '/scholarships' },
+    { label: 'PubMed & Research Hub', path: '/research' },
+    { label: 'Career Guidance', path: '/career-guidance' },
+    { label: 'Community Forum', path: '/community' },
+    { label: 'Biotech News', path: '/news' },
+    { label: 'About BIO-INEXA', path: '/about' },
+    { label: 'Contact', path: '/contact' },
+  ];
 
   const navLinks = [
+    ...primaryNavLinks,
     { label: 'Opportunities', path: '/opportunities' },
-    { label: 'Jobs', path: '/jobs' },
     { label: 'Internships', path: '/internships' },
     { label: 'Workshops', path: '/workshops' },
-    { label: 'Courses', path: '/courses' },
     { label: 'Exams', path: '/exams' },
     { label: 'Scholarships', path: '/scholarships' },
     { label: 'Research', path: '/research' },
     { label: 'Guidance', path: '/career-guidance' },
+    { label: 'Community', path: '/community' },
     { label: 'News', path: '/news' },
   ];
+
+  const isNavItemActive = (path: string) => {
+    const cleanCurrent = currentPath.split('?')[0] || '/';
+    if (path === '/') return cleanCurrent === '/' || cleanCurrent === '/home';
+    if (path === '/career-directory') {
+      return (
+        cleanCurrent === '/career-directory' ||
+        (cleanCurrent.startsWith('/career-directory/') &&
+          !cleanCurrent.startsWith('/career-directory/sectors') &&
+          !cleanCurrent.startsWith('/career-directory/employers'))
+      );
+    }
+    return cleanCurrent === path || cleanCurrent.startsWith(`${path}/`);
+  };
 
   const handleNavClick = (path: string) => {
     navigate(path);
     setMobileMenuOpen(false);
     setAccountDropdownOpen(false);
+    setMoreDropdownOpen(false);
   };
 
   const handleSignOut = async () => {
@@ -115,7 +167,7 @@ export const Navbar: React.FC = () => {
   return (
     <header className="sticky top-0 z-40 w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-2 sm:gap-4 h-16">
+        <div className="flex items-center justify-between gap-3 h-16">
           {/* Zone 1: Single Brand element */}
           <a
             href="/"
@@ -130,33 +182,28 @@ export const Navbar: React.FC = () => {
               <source srcSet="/assets/img/logo-brand.webp" type="image/webp" />
               <img
                 src="/assets/aistudio/LOGO_2306a641.jpeg"
-                alt="BIO-INEXA — Biotechnology & Life Sciences Portal Logo"
-                width={54}
-                height={36}
+                alt="BIO-INEXA Logo"
+                width={48}
+                height={32}
                 decoding="async"
-                className="h-9 w-auto object-contain rounded-xs shrink-0"
+                className="h-8 w-auto object-contain rounded-xs shrink-0"
                 onError={(e) => {
                   (e.target as HTMLElement).style.display = 'none';
                 }}
               />
             </picture>
-            <div className="flex flex-col">
-              <span className="text-lg xl:text-xl font-bold tracking-tight text-[#0B2A5B] dark:text-sky-300">
-                BIO-INEXA
-              </span>
-              <span className="text-[9px] uppercase tracking-wider font-semibold text-[#14A3A0] hidden 2xl:inline-block">
-                Connecting Science · Creating Careers
-              </span>
-            </div>
+            <span className="text-lg font-bold tracking-tight text-[#0B2A5B] dark:text-sky-300">
+              BIO-INEXA
+            </span>
           </a>
 
-          {/* Zone 2: Single-line text navigation links */}
+          {/* Zone 2: Clean single-line navigation links + compact More menu */}
           <nav
             aria-label="Primary navigation"
-            className="hidden lg:flex items-center gap-2.5 xl:gap-3.5 text-[13px] font-medium text-slate-700 dark:text-slate-300"
+            className="hidden lg:flex items-center gap-4 xl:gap-5 text-[13px] font-medium text-slate-700 dark:text-slate-300"
           >
-            {navLinks.map((item) => {
-              const isActive = currentPath.startsWith(item.path);
+            {primaryNavLinks.map((item) => {
+              const isActive = isNavItemActive(item.path);
               return (
                 <a
                   key={item.path}
@@ -179,6 +226,41 @@ export const Navbar: React.FC = () => {
                 </a>
               );
             })}
+
+            <div className="relative" ref={moreMenuRef}>
+              <button
+                type="button"
+                onClick={() => setMoreDropdownOpen((v) => !v)}
+                aria-haspopup="menu"
+                aria-expanded={moreDropdownOpen}
+                className="inline-flex items-center gap-1 py-1 text-[13px] font-medium text-slate-700 dark:text-slate-300 hover:text-[#14A3A0] dark:hover:text-teal-300 whitespace-nowrap cursor-pointer"
+              >
+                <span>More</span>
+                <ChevronDown className="w-3.5 h-3.5" />
+              </button>
+              {moreDropdownOpen && (
+                <div
+                  role="menu"
+                  aria-label="More BIO-INEXA sections"
+                  className="absolute left-0 mt-2 w-60 bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-slate-200 dark:border-slate-800 py-1.5 z-50 max-h-[75vh] overflow-y-auto"
+                >
+                  {moreNavLinks.map((item) => (
+                    <a
+                      key={item.path}
+                      href={item.path}
+                      role="menuitem"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        handleNavClick(item.path);
+                      }}
+                      className="block px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[#0B2A5B] dark:hover:text-sky-300"
+                    >
+                      {item.label}
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
           </nav>
 
           {/* Zone 3: Search, Theme & Authentic Account Menu */}
@@ -426,7 +508,7 @@ export const Navbar: React.FC = () => {
           className="lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 pt-2 pb-4 space-y-1"
         >
           {navLinks.map((item) => {
-            const isActive = currentPath.startsWith(item.path);
+            const isActive = isNavItemActive(item.path);
             return (
               <a
                 key={item.path}
@@ -436,7 +518,7 @@ export const Navbar: React.FC = () => {
                   e.preventDefault();
                   handleNavClick(item.path);
                 }}
-                className={`block px-3 py-2 rounded-lg text-sm font-medium ${
+                className={`flex items-center min-h-[44px] px-3 py-2.5 rounded-lg text-sm font-medium ${
                   isActive
                     ? 'bg-teal-50 dark:bg-slate-800 text-[#0B2A5B] dark:text-sky-300 font-semibold'
                     : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'

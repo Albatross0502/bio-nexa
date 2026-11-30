@@ -1,0 +1,203 @@
+PROMPT 3 — INDIA BIOTECH RESEARCH, CAREER DIRECTORY, CAREER EXPLORER AND HOMEPAGE
+======================================================================
+
+ROLE
+You are a biotechnology industry researcher, data curator, UX designer and senior full-stack developer. Transform BIO-INEXA into a professional India-focused Biotechnology Industry and Career Discovery platform by using the supplied source documents and the existing website.
+
+PRIMARY OBJECTIVE
+Create a reliable, research-based Career Directory and Career Explorer that helps students, biotechnology graduates, researchers and life-sciences professionals understand India's biotechnology and wider life-sciences ecosystem: sectors, employers, work types, roles, qualifications, skills, locations, salary context and career preparation. Also reorganize the homepage so the platform is clear and comfortable to browse.
+
+STRICT SCOPE BOUNDARY AND COMPATIBILITY
+- This prompt owns the research PDF/data pack, Career Directory, Career Explorer, employer/sector/role/location/salary/skills/qualification reference pages and homepage information architecture/layout.
+- Prompt 1 owns unrelated technical bugs, backend/security/deployment repairs. Reuse its repaired architecture and report new technical defects instead of silently broadening scope.
+- Prompt 2 owns operational Jobs/Opportunities, Internships, Workshops and Courses modules. Do not delete, replace, redesign or corrupt those modules, their admin management, applications, registrations or historical data.
+- The Career Directory is an evergreen industry/career information system, not a live-vacancy system. It must not present example role titles as active vacancies.
+- To avoid conflict with Prompt 2, create a separate Career Directory route and keep the operational Jobs/Courses routes and data intact. The homepage/navigation may introduce Career Directory prominently, but retain access to Jobs/Opportunities and Courses. Do not turn the evergreen role directory into fake job listings.
+- Do not rebuild the entire website. Preserve existing authentication, administrator architecture, database, routing, integrations, branding and working features.
+
+PHASE 1 — READ AND AUDIT ALL SOURCE MATERIAL
+1. Inspect the complete existing website source ZIP, not only screenshots or a few components.
+2. Read the complete India Biotechnology Career & Industry Research Pack, including all sector classifications, company/employer discovery names, role library, locations, statistics guidance, qualification pathways, technical skills, database structure, job verification rules, source references and AI-agent research rules.
+3. Inspect the supplied original reference PDF and expanded research PDF, if present. Use the full documents, not only the first pages.
+4. Use all source files together. Identify duplicates, conflicts, incomplete entries and source limitations. Do not silently invent missing information or treat unverified draft lists as verified facts.
+5. Preserve source terminology and organization where it is meaningful. Record discrepancies and how they were resolved.
+6. Before coding, produce a brief plan and data inventory. Then proceed with implementation and research deliverables.
+
+PHASE 2 — CREATE/VERIFY THE EXPANDED RESEARCH MASTER PDF
+Create or complete a professional PDF titled:
+“India Biotechnology Industry & Employment Research Master Directory”
+Subtitle:
+“A Comprehensive Career, Employer, Industry, Skills and Location Reference for BIO-INEXA”
+
+The PDF must be a substantive research document, not a bare list. Include:
+A. India biotechnology/life-sciences overview; core biotechnology versus adjacent industries; industry ecosystem and sector definitions.
+B. Industry sector chapters, including biopharmaceuticals, vaccines, biologics, pharmaceutical manufacturing/APIs/formulation, CRO/CDMO, diagnostics/molecular testing/genomics, bioinformatics/computational biology, agricultural/plant/seed biotechnology, food/dairy/probiotics, industrial biotechnology/fermentation/enzymes, clinical research/pharmacovigilance/medical writing, QA/QC/regulatory, environmental biotechnology/bioenergy/waste treatment, medical devices, laboratory instruments/reagents, public research institutions and other relevant sectors from the supplied pack.
+C. At least 500 unique, relevant India-operating employers/organizations/institutions, if research can substantiate that number. Categories should include Core Biotechnology; Pharmaceutical/Biopharmaceutical; CRO/CDMO; Diagnostics/Genomics; Bioinformatics/Computational Biology; Agricultural/Plant Biotechnology; Food/Industrial Biotechnology; Clinical Research/Pharmacovigilance; Quality/Regulatory/Scientific Services; Medical Devices/Laboratory Technology; Environmental Biotechnology; Research/Public Institutions; Academic/Research Organizations; and Other Relevant Life Sciences. Do not add unrelated names or duplicates merely to hit a count.
+D. At least 200 genuinely distinct career roles. Do not count spelling variations or near-identical titles as separate roles unless responsibilities differ. Cover research/R&D, manufacturing/bioprocess, quality/compliance, diagnostics/genomics, bioinformatics/data, clinical research/safety, agriculture/food/environment, and technical/commercial/support roles.
+E. At least 200 researched location records, such as cities, employer locations, industrial/research clusters, campuses, parks, estates and district-level locations. Do not call every location a major biotech hub. Do not infer a plant/lab from headquarters alone.
+F. At least 20 distinct, sourced industry statistics covering relevant topics such as bioeconomy value/growth, startup ecosystem, workforce, pharma industry (clearly separated from biotechnology), facilities, biopharmaceuticals/vaccines, exports, R&D, patents, incubators/BioNEST, funding, clinical research, manufacturing, state ecosystems, agriculture, industrial biotech, diagnostics/genomics and employment trends.
+G. Qualifications and pathways for BSc/BTech/MSc/MTech/PhD Biotechnology, Microbiology, Biochemistry, Life Sciences, Pharmacy, Food Technology, Agriculture, Environmental Science, Bioinformatics/computational and other relevant qualifications.
+H. Technical/professional skills guide; role-specific career preparation; laboratory/practical experience; internships; CV and interview preparation.
+I. Salary and career guide using only sourced or carefully qualified indicative information. Explain annual CTC versus fixed/variable pay and in-hand salary; do not guarantee offers or create false precision.
+J. Source appendix, definitions, limitations, verification notes and data date.
+
+RECORD FIELDS — EMPLOYERS
+For each employer/organization, include as supported: unique ID; official/common name; alternate names; category; sector; what it does; relevant biotech/life-sciences activities; headquarters or known major location; verified other operating locations; common job families; common qualifications; useful skills; official website; official careers page if verified; source ID/URL; verification status; last checked date; confidence/limitations. Do not infer a facility or hiring status from an organization name.
+
+RECORD FIELDS — ROLES
+For each role: unique ID; role title; job family/category; work description; typical responsibilities; work environment; relevant sectors; common qualifications; technical and professional skills; typical experience level; example employers from the researched directory; career progression; evidence/source; eligibility caution. Requirements vary by employer, job description and professional regulation.
+
+RECORD FIELDS — LOCATIONS
+For each location: unique ID; location name; state; location type; relevant sectors; employers/institutions actually associated with it; supported biotech/life-sciences activity; source; confidence/verification status. Distinguish headquarters, manufacturing facility, research centre, laboratory, corporate office, general operations and industry cluster.
+
+RECORD FIELDS — STATISTICS
+For each statistic: name; value; unit; year/reporting period; geography; definition; source organization; publication date; direct source URL; limitations. Do not combine incompatible metrics; do not describe total pharma as biotech-only; do not treat startup counts as active hiring; do not present estimates as exact counts unless the source does.
+
+PHASE 3 — RESEARCH QUALITY AND SOURCE LEDGER
+1. Prioritize primary sources: Department of Biotechnology, BIRAC, Ministry of Science and Technology, Government of India, CSIR, ICMR, ICAR, CDSCO, official research institutes, official company websites/annual reports/careers/facility pages and official state biotechnology/industrial portals.
+2. Use reputable secondary sources (such as India BioEconomy reports, IBEF, recognized industry associations and credible business publications) for discovery and corroboration.
+3. Use aggregators/directories for discovery only; verify important claims against primary sources wherever possible.
+4. Every research record must have a source reference. Do not invent citations or use sources that do not support the claim.
+5. Create a source ledger with Source ID, publisher, document/page title, URL, publication date, access date, supported information and notes.
+6. Maintain verification states such as Verified, Partially Verified, Unverified/Needs Review, Outdated or Link Unavailable. Do not present unverified records as confirmed.
+7. State the actual count achieved for employers, roles, locations and statistics. If a target cannot be reached with evidence, report the actual count; never fabricate records.
+8. Preserve source limitations: not a government census, not exhaustive, company inclusion does not mean hiring, job titles are examples, locations are only supported known locations, salaries are broad estimates, and qualifications do not guarantee eligibility.
+
+PHASE 4 — STRUCTURED DATA AND DATA DICTIONARY
+Create normalized, reusable data files, with JSON and CSV review versions where useful:
+- employers.json / employers.csv
+- roles.json / roles.csv
+- locations.json / locations.csv
+- sectors.json / sectors.csv
+- skills.json / skills.csv
+- qualifications.json / qualifications.csv
+- statistics.json / statistics.csv
+- sources.json / sources.csv
+- salary_ranges.json / salary_ranges.csv (if salary data is supported)
+- data_dictionary.md or equivalent
+
+Use unique IDs and shared relationships. Do not duplicate employer/role/location information in multiple components. The same data must be reusable across homepage previews, employer pages, sector pages, role pages, location pages, Career Explorer and salary/skills/qualification guides. The PDF must not be the only data source and must not simply be embedded as an iframe in place of the directory.
+
+PHASE 5 — EXISTING WEBSITE INTEGRATION
+1. Use the existing React/TypeScript/Vite/Netlify/Supabase or other actual architecture discovered in the source. Do not assume stack details without checking.
+2. Preserve existing administrator architecture, authentication, dashboards, company/student features, database tables and historical records.
+3. Reuse existing components, routing, design system, assets, logo, fonts and relevant integrations.
+4. Do not create a second administrator dashboard. If directory data needs administration, add it to the existing admin system with proper authorization.
+5. Important shared data must come from the authoritative backend/database, not permanent browser localStorage.
+6. If a schema change is needed, inspect the schema first, create an additive safe migration, preserve existing data, avoid destructive changes and provide rollback instructions.
+7. Employer suggestions submitted by users must remain pending until an administrator reviews them.
+8. Do not expose service-role keys or secrets.
+
+PHASE 6 — CAREER DIRECTORY
+Create a separate dedicated route, suggested `/career-directory`, and related routes as appropriate:
+- `/career-directory/employers`
+- `/career-directory/sectors`
+- `/career-directory/roles`
+- `/career-directory/locations`
+- `/career-directory/salary-guide`
+- `/career-explorer`
+
+The directory should support real search/browse by employer, role/job family, sector, skill, qualification, location/state/city and work type. Combined filters must work together (selected dimensions should narrow the result consistently). Include accurate result count, clear-all, loading, empty and error states, and pagination/load-more where needed. Do not create decorative filters.
+
+Each employer page/detail should show supported company name, business description, sector, industry activity, headquarters/known verified locations, related job families, common qualifications, useful skills, official website and official careers page only if verified. Do not label employers as currently hiring unless a separate current-vacancy record has been verified.
+
+Each sector page should explain what the sector does, products/services, employer types, common career roles, responsibilities, qualifications, skills, relevant employers, supported locations, indicative salary if sourced and preparation suggestions. Use short paragraphs, clear headings and readable tables rather than large unformatted text blocks.
+
+Each role/job-family page should explain what the work involves, typical working day/responsibilities, work environment, useful skills, common qualifications, sectors, relevant employers, career progression and preparation. Clearly state that eligibility depends on the official employer job description and any professional requirements.
+
+Location discovery should allow browsing by state, city, industry cluster and employer/institution location. Clearly label headquarters, manufacturing facility, research centre, lab, corporate office, general operations and cluster. Never infer facilities without evidence.
+
+Salary guide must use supported or qualified indicative ranges, clearly labelled “Indicative salary range — not a guaranteed offer.” Explain city, employer, qualification, skill and experience variation and CTC versus in-hand salary. Do not calculate guaranteed take-home pay.
+
+PHASE 7 — CAREER EXPLORER (“WHAT WORK CAN I DO?”)
+Create a simple, understandable career exploration experience—not a complicated psychometric test. Let users select:
+- Qualification (e.g., BSc/BTech/MSc/MTech Biotechnology, Microbiology, Biochemistry, Life Sciences, Pharmacy, Food Technology, Agriculture, Environmental Science, related qualifications)
+- Work interests (laboratory, research, manufacturing, QC, QA, clinical research, computer-based biological analysis, genomics, technical support, agriculture, food/environment, etc.)
+- Skills/subjects (PCR, microbiology, cell culture, molecular biology, fermentation, GMP documentation, Excel, Python, R, bioinformatics, data analysis, scientific writing, etc.)
+- Preferred sector and work type where available
+
+Simple user flow: select qualification → select interests → select skills → view relevant career paths → explore employers/locations → read preparation guidance.
+
+Each result should show role/job family, work description, responsibilities, sectors, common qualifications, useful skills, example employers from the directory, sourced indicative salary if available, preparation suggestions and eligibility caution. Do not claim automatic eligibility or guarantee employment. Do not invent employers or active vacancies.
+
+PHASE 8 — HOMEPAGE REORGANIZATION (AUTHORIZED ONLY FOR HOMEPAGE)
+The current homepage is disorganized and uncomfortable to browse. A meaningful homepage layout redesign is authorized, but a complete website redesign/rebuild is not. Preserve BIO-INEXA branding, logo, established palette and relevant identity. Do not unnecessarily change unrelated pages.
+
+Design direction: professional, calm, clean, modern, trustworthy, readable, comfortable desktop/mobile; clear hierarchy, whitespace, consistent spacing/widths, readable typography, good contrast, simple navigation and responsive layout. Avoid overcrowding, too many cards, excessive animations, random decoration, unnecessary gradients, neon/gaming styling, generic AI dashboard appearance, excessive glassmorphism, repeated content, huge text blocks and competing buttons. The homepage should have a clear beginning, middle and end.
+
+Recommended homepage structure (adapt to the existing components):
+1. Header/navigation: Home, Career Directory, Explore Career Paths, Industry Sectors, Employers, About; retain relevant authentication links and retain clear access to operational Jobs/Opportunities and Courses from Prompt 2. Do not overcrowd the header.
+2. Hero: headline “Explore Biotechnology Careers Across India”; supporting copy explaining companies, sectors, job roles, skills and career paths; primary button “Explore Career Directory”; secondary button “Find Your Career Path”. Do not imply the directory is a live-vacancy site.
+3. Working search/discovery for company, career, industry, skill and location that leads to real directory results.
+4. A limited, balanced preview of major industry sectors with title, short description and working link.
+5. Prominent Career Explorer introduction (“Not sure what you can do after biotechnology?”) and working link.
+6. Small employer preview using researched directory records; never label them as hiring.
+7. Types-of-work preview: Research, Production, QC, Clinical Research, Bioinformatics, Diagnostics, Technical Support, etc., each linked to real career information.
+8. Career preparation links: skills, qualifications, salary guide, career paths and industry information, supported by the directory.
+9. Clean footer preserving relevant existing legal, contact, branding and navigation links; remove only duplicate/broken links after verifying.
+
+Do not turn the homepage into a wall of cards or repeat the same content in multiple sections. Keep Jobs/Courses accessible without altering their module behavior.
+
+PHASE 9 — RESPONSIVENESS, ACCESSIBILITY AND UX
+Test and improve the homepage and new directory at desktop, laptop, tablet and mobile. Check navigation, search, filters, spacing, text wrapping, buttons, card sizing, images, overflow, touch targets and footer. Do not merely shrink desktop; make mobile genuinely comfortable. Preserve accessibility basics: semantic headings, keyboard navigation, visible focus, accessible labels, contrast and meaningful link text. Avoid motion that interferes with use.
+
+PHASE 10 — PRODUCTION ISSUES IDENTIFIED IN THE SOURCE PROMPTS
+During integration, confirm and fix only directory-related or newly discovered issues within this prompt, and coordinate with Prompt 1 rather than duplicating unrelated work. Specifically inspect if present:
+- Password hash validation mismatch (Prompt 1 owns fix; report if still unresolved).
+- Production seed data shown as verified opportunities (Prompt 1/Prompt 2 owns operational job status; ensure directory does not mislabel it).
+- Important data stored only in localStorage (Prompt 1 owns architecture fix; directory must use authoritative backend).
+- Serverless login rate limiting relying on isolated in-memory state (Prompt 1 owns fix).
+- Session revocation failing open (Prompt 1 owns fix).
+- Missing production configuration or package lock file (Prompt 1 owns fix).
+Do not weaken security or duplicate the repair.
+
+PHASE 11 — SEO AND ROUTING
+Use existing routing and official BIO-INEXA domain configuration. Do not invent a domain. Add/update relevant Career Directory titles, meta descriptions, canonical URLs, Open Graph information, sitemap entries and internal links for new routes. Preserve existing routes and authentication links. Ensure direct access/refresh works. Do not destroy operational Jobs/Courses routes; keep them separately routable.
+
+PHASE 12 — VALIDATION, TESTING AND FINAL DELIVERABLES
+Research/data validation:
+- Count unique employers, roles, location records and statistics.
+- Check duplicate records, source references, official links, verification status and relationship integrity.
+- Report actual counts and any unmet targets.
+
+Website validation:
+- Employer/role/sector/location search.
+- Combined filters.
+- Career Explorer.
+- Employer/sector/role/location pages.
+- Salary guide and source notes.
+- Homepage navigation/search/sections.
+- Mobile responsiveness and accessibility basics.
+- Admin data management and persistence.
+- Existing Jobs/Courses routes still accessible and unchanged in their operational behavior.
+
+Backend/build validation:
+- Database persistence and administrator changes.
+- Loading/error/empty states.
+- Existing authentication and relevant dashboard functions.
+- Type checking, tests, production build and environment verification.
+
+Final deliverables:
+1. Expanded research PDF.
+2. Actual employer directory and count (target 500+ only if supported).
+3. Actual distinct role directory and count (target 200+ only if supported).
+4. Actual location directory and count (target 200+ only if supported).
+5. 20+ sourced statistics, if supported, with actual count reported.
+6. Structured JSON files.
+7. CSV review files.
+8. Source ledger.
+9. Data dictionary.
+10. Updated separate Career Directory and Career Explorer.
+11. Updated homepage.
+12. List of new/updated routes.
+13. List of files changed.
+14. Database migrations and rollback instructions, if any.
+15. Existing features preserved.
+16. Security issues fixed or referred to Prompt 1.
+17. Test results and production build result.
+18. Remaining limitations, source gaps and user actions required.
+
+FINAL INSTRUCTION FOR PROMPT 3
+Use the existing website ZIP, original reference PDF, expanded research PDF (if supplied), and the full India Biotechnology Career & Industry Research Pack together. First validate and organize the research data, then implement the separate Career Directory, Career Explorer and authorized homepage improvements. Do not rebuild the website, do not delete historical data, do not invent facts or vacancies, preserve existing working features, and keep operational Jobs/Courses modules from Prompt 2 intact and accessible. Implement directly, test honestly and report actual results.
+
+======================================================================

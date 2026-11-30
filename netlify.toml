@@ -315,6 +315,21 @@
   to = "/.netlify/functions/notifications/admin/:splat"
   status = 200
 
+[[redirects]]
+  from = "/api/career-directory"
+  to = "/.netlify/functions/career-directory"
+  status = 200
+
+[[redirects]]
+  from = "/api/career-directory/*"
+  to = "/.netlify/functions/career-directory/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/api/career-explorer/*"
+  to = "/.netlify/functions/career-directory/:splat"
+  status = 200
+
 # Catch unknown /api/* routes with structured JSON 404 instead of SPA HTML
 [[redirects]]
   from = "/api/*"
