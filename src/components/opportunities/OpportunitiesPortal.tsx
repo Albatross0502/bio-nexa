@@ -597,63 +597,19 @@ export const OpportunitiesPortal: React.FC<OpportunitiesPortalProps> = ({
           </div>
         </div>
 
-        {/* External Search Legal Fallbacks Bar (Part 6 & Part 17) */}
-        <div className="p-4 bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900/60 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-sky-900 dark:text-sky-200 uppercase tracking-wider">
-                Looking for more vacancies?
-              </span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-semibold">
-                Direct External Search
-              </span>
-            </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
-              Launch pre-filtered searches for <span className="font-semibold text-slate-800 dark:text-slate-200">{selectedBranch === 'all' ? 'Life Sciences' : EDUCATIONAL_BRANCHES.find(b => b.id === selectedBranch)?.name}</span> across official external job portals without violating terms of service.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <a
-              href={externalUrls.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs font-bold px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-sky-500 hover:text-sky-600 transition-colors inline-flex items-center gap-1.5"
-            >
-              <span>LinkedIn</span>
-              <ExternalLink className="w-3 h-3 text-slate-400" />
-            </a>
-
-            <a
-              href={externalUrls.naukri}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs font-bold px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-sky-500 hover:text-sky-600 transition-colors inline-flex items-center gap-1.5"
-            >
-              <span>Naukri</span>
-              <ExternalLink className="w-3 h-3 text-slate-400" />
-            </a>
-
-            <a
-              href={externalUrls.workindia}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs font-bold px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-sky-500 hover:text-sky-600 transition-colors inline-flex items-center gap-1.5"
-            >
-              <span>WorkIndia</span>
-              <ExternalLink className="w-3 h-3 text-slate-400" />
-            </a>
-
-            <a
-              href={externalUrls.googleJobs}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs font-bold px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-sky-500 hover:text-sky-600 transition-colors inline-flex items-center gap-1.5"
-            >
-              <span>Google Jobs</span>
-              <ExternalLink className="w-3 h-3 text-slate-400" />
-            </a>
-          </div>
+        {/* Subtle cross-link to the Homepage / Live Job Portal (moved from Opportunities per architecture update) */}
+        <div className="px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <p className="text-slate-600 dark:text-slate-400">
+            Showing <strong className="text-slate-900 dark:text-slate-100">BIO-INEXA-managed</strong> listings across 13 life-science branches. For live external Google Search queries and official company career portals, use the dedicated Live Job Portal.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate('/live-job-portal')}
+            className="text-xs font-bold text-[#0B2A5B] dark:text-sky-300 hover:text-[#14A3A0] inline-flex items-center gap-1 shrink-0 cursor-pointer"
+          >
+            <span>Open Live Job Portal</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
         </div>
 
         {/* Opportunity Listings Grid */}

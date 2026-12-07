@@ -18,7 +18,6 @@ import {
 import type { UnifiedCourse } from '../../services/courses/courseHelpers';
 import {
   classifyCoursePricing,
-  getDefaultCourseImageForCategory,
   isCourseExpired,
   isCourseRegistrationClosed,
   normalizeCourseProviderType,
@@ -55,8 +54,8 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({ course, on
   const destinationUrl = course.registrationUrl || course.registrationLink || '';
   const urlValidation = validateCourseRegistrationUrl(destinationUrl);
   const hasValidUrl = urlValidation.valid;
-  const displayImage =
-    imgError || !course.imageUrl ? getDefaultCourseImageForCategory(category) : course.imageUrl;
+  const rawImage = (course.imageUrl || '').trim();
+  const showFallbackHeader = imgError || !rawImage;
   const curriculum = course.curriculum || course.syllabus || [];
   const certInfo = (course.certificateInfo || '').trim();
   const eligibility = (course.eligibility || '').trim();
@@ -75,14 +74,24 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({ course, on
         onClick={(e) => e.stopPropagation()}
       >
         {/* Course Banner Image */}
-        <div className="relative h-36 sm:h-44 w-full bg-slate-100 dark:bg-slate-800 shrink-0">
-          <img
-            src={optimizeRemoteImageUrl(displayImage, 900)}
-            alt={`${title} — ${category} course banner by ${providerName}`}
-            onError={() => setImgError(true)}
-            decoding="async"
-            className="w-full h-full object-cover"
-          />
+        <div className="relative h-36 sm:h-44 w-full bg-gradient-to-br from-[#0B2A5B] via-[#144D8C] to-[#14A3A0] shrink-0">
+          {showFallbackHeader ? (
+            <div className="w-full h-full flex flex-col items-center justify-center px-6 text-center text-white/90">
+              <GraduationCap className="w-10 h-10 text-teal-200 mb-1.5" aria-hidden="true" />
+              <span className="text-[11px] font-bold uppercase tracking-wider text-teal-100">
+                {category}
+              </span>
+            </div>
+          ) : (
+            <img
+              src={optimizeRemoteImageUrl(rawImage, 900)}
+              alt={`${title} — ${category} course banner by ${providerName}`}
+              onError={() => setImgError(true)}
+              referrerPolicy="no-referrer"
+              decoding="async"
+              className="w-full h-full object-cover"
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/30 to-transparent" />
 
           <button

@@ -14,21 +14,33 @@ import {
   RefreshCw,
   AlertCircle,
   CheckCircle2,
-  Clock
+  Clock,
+  Building2,
+  MapPin,
+  ExternalLink,
+  FlaskConical,
+  Compass
 } from 'lucide-react';
 import { WorkshopCard, UnifiedWorkshop } from './WorkshopCard';
 import { WorkshopDetailModal } from './WorkshopDetailModal';
 import { useApp } from '../../context/AppContext';
 import { bionexaApi } from '../../services/api/bionexaApiClient';
 import {
+  INDIAN_TRAINING_PROVIDERS,
+  PDF_WORKSHOP_SUBJECT_CATEGORIES,
   WORKSHOP_CATEGORIES,
+  WORKSHOP_TRAINING_TOPICS,
   extractWorkshopCategories,
+  extractWorkshopLocations,
+  extractWorkshopProviders,
   filterWorkshops,
   isWorkshopExpired,
   mapApiWorkshopToUnified,
+  mapWorkshopCategoryToCanonicalSubject,
   normalizeWorkshopFormat,
   normalizeWorkshopStatus,
-  validateWorkshopRegistrationUrl
+  validateWorkshopRegistrationUrl,
+  type TrainingProviderGroup
 } from '../../services/workshops/workshopHelpers';
 
 export const WorkshopsPage: React.FC = () => {
@@ -41,8 +53,12 @@ export const WorkshopsPage: React.FC = () => {
   const [formatFilter, setFormatFilter] = useState<'all' | 'Online' | 'Offline' | 'Hybrid'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'upcoming' | 'ongoing' | 'completed'>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [providerFilter, setProviderFilter] = useState<string>('all');
+  const [locationFilter, setLocationFilter] = useState<string>('all');
   const [availabilityFilter, setAvailabilityFilter] = useState<string>('all');
-  const [includeExpired, setIncludeExpired] = useState<boolean>(true);
+  const [includeExpired, setIncludeExpired] = useState<boolean>(false);
+  const [providerGroupFilter, setProviderGroupFilter] = useState<'All' | TrainingProviderGroup>('All');
+  const [showSkillsMatrix, setShowSkillsMatrix] = useState<boolean>(false);
   const WORKSHOPS_PAGE_SIZE = 12;
   const [visibleCount, setVisibleCount] = useState<number>(WORKSHOPS_PAGE_SIZE);
   const [selectedWorkshop, setSelectedWorkshop] = useState<UnifiedWorkshop | null>(null);
@@ -84,7 +100,28 @@ export const WorkshopsPage: React.FC = () => {
     }
   }, [workshops]);
 
-  const availableCategories = useMemo(() => extractWorkshopCategories(workshops), [workshops]);
+  const availableCategories = useMemo(() => {
+    const rawCats = extractWorkshopCategories(workshops);
+    const merged = new Map<string, string>();
+    for (const cat of PDF_WORKSHOP_SUBJECT_CATEGORIES) {
+      merged.set(cat.toLowerCase(), cat);
+    }
+    for (const raw of rawCats) {
+      const canonical = mapWorkshopCategoryToCanonicalSubject(raw);
+      if (!merged.has(canonical.toLowerCase())) {
+        merged.set(canonical.toLowerCase(), raw);
+      }
+    }
+    return Array.from(merged.values());
+  }, [workshops]);
+
+  const availableProviders = useMemo(() => extractWorkshopProviders(workshops), [workshops]);
+  const availableLocations = useMemo(() => extractWorkshopLocations(workshops), [workshops]);
+
+  const filteredDirectoryProviders = useMemo(() => {
+    if (providerGroupFilter === 'All') return INDIAN_TRAINING_PROVIDERS;
+    return INDIAN_TRAINING_PROVIDERS.filter((p) => p.group === providerGroupFilter);
+  }, [providerGroupFilter]);
 
   // Filtered workshops — always sort active/upcoming/ongoing sessions before expired/completed
   const filteredWorkshops = useMemo(() => {
@@ -93,7 +130,9 @@ export const WorkshopsPage: React.FC = () => {
       status: statusFilter,
       availability: availabilityFilter,
       category: categoryFilter,
-      includeExpired,
+      provider: providerFilter,
+      location: locationFilter,
+      includeExpired: includeExpired || statusFilter === 'completed',
       search: searchQuery
     });
     return [...matches].sort((a, b) => {
@@ -102,11 +141,30 @@ export const WorkshopsPage: React.FC = () => {
       if (aExpired !== bExpired) return aExpired ? 1 : -1;
       return 0;
     });
-  }, [workshops, formatFilter, statusFilter, availabilityFilter, categoryFilter, includeExpired, searchQuery]);
+  }, [
+    workshops,
+    formatFilter,
+    statusFilter,
+    availabilityFilter,
+    categoryFilter,
+    providerFilter,
+    locationFilter,
+    includeExpired,
+    searchQuery
+  ]);
 
   useEffect(() => {
     setVisibleCount(WORKSHOPS_PAGE_SIZE);
-  }, [formatFilter, statusFilter, availabilityFilter, categoryFilter, includeExpired, searchQuery]);
+  }, [
+    formatFilter,
+    statusFilter,
+    availabilityFilter,
+    categoryFilter,
+    providerFilter,
+    locationFilter,
+    includeExpired,
+    searchQuery
+  ]);
 
   const displayedWorkshops = useMemo(
     () => filteredWorkshops.slice(0, visibleCount),
@@ -126,6 +184,8 @@ export const WorkshopsPage: React.FC = () => {
     formatFilter !== 'all' ||
     statusFilter !== 'all' ||
     categoryFilter !== 'all' ||
+    providerFilter !== 'all' ||
+    locationFilter !== 'all' ||
     availabilityFilter !== 'all' ||
     !includeExpired ||
     Boolean(searchQuery);
@@ -134,6 +194,8 @@ export const WorkshopsPage: React.FC = () => {
     setFormatFilter('all');
     setStatusFilter('all');
     setCategoryFilter('all');
+    setProviderFilter('all');
+    setLocationFilter('all');
     setAvailabilityFilter('all');
     setIncludeExpired(true);
     setSearchQuery('');
@@ -228,10 +290,11 @@ export const WorkshopsPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2">
             {[
               { label: 'All Opportunities', path: '/opportunities', icon: Layers },
-              { label: 'Biotechnology Jobs', path: '/jobs', icon: Briefcase },
+              { label: 'Jobs', path: '/jobs', icon: Briefcase },
               { label: 'Internships', path: '/internships', icon: GraduationCap },
               { label: 'Workshops', path: '/workshops', active: true, icon: Calendar },
-              { label: 'Courses', path: '/courses', icon: BookOpen }
+              { label: 'Courses', path: '/courses', icon: BookOpen },
+              { label: 'Live Job Portal', path: '/live-job-portal', icon: Compass }
             ].map((item) => {
               const Icon = item.icon;
               return (
@@ -398,23 +461,63 @@ export const WorkshopsPage: React.FC = () => {
               ))}
             </div>
 
-            {/* Category, Availability & Expired toggle */}
-            <div className="flex flex-wrap items-center gap-3">
-              {availableCategories.length > 0 && (
+            {/* Category, Provider, Location, Availability & Expired controls */}
+            <div className="flex flex-wrap items-center gap-3 w-full pt-2 border-t border-slate-100 dark:border-slate-800/80">
+              <div className="flex items-center gap-2">
+                <label htmlFor="workshop-category-filter" className="text-slate-500 dark:text-slate-400 font-semibold">
+                  Subject:
+                </label>
+                <select
+                  id="workshop-category-filter"
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                  className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-none font-medium focus:outline-none max-w-[240px]"
+                >
+                  <option value="all">All 10 Subject Domains</option>
+                  {availableCategories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {availableProviders.length > 0 && (
                 <div className="flex items-center gap-2">
-                  <label htmlFor="workshop-category-filter" className="text-slate-400 font-semibold">
-                    Category:
+                  <label htmlFor="workshop-provider-filter" className="text-slate-500 dark:text-slate-400 font-semibold">
+                    Provider:
                   </label>
                   <select
-                    id="workshop-category-filter"
-                    value={categoryFilter}
-                    onChange={(e) => setCategoryFilter(e.target.value)}
+                    id="workshop-provider-filter"
+                    value={providerFilter}
+                    onChange={(e) => setProviderFilter(e.target.value)}
                     className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-none font-medium focus:outline-none max-w-[210px]"
                   >
-                    <option value="all">All Categories</option>
-                    {availableCategories.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
+                    <option value="all">All Organizers</option>
+                    {availableProviders.map((prov) => (
+                      <option key={prov} value={prov}>
+                        {prov}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {availableLocations.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <label htmlFor="workshop-location-filter" className="text-slate-500 dark:text-slate-400 font-semibold">
+                    Location:
+                  </label>
+                  <select
+                    id="workshop-location-filter"
+                    value={locationFilter}
+                    onChange={(e) => setLocationFilter(e.target.value)}
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-none font-medium focus:outline-none max-w-[180px]"
+                  >
+                    <option value="all">All Locations</option>
+                    {availableLocations.map((loc) => (
+                      <option key={loc} value={loc}>
+                        {loc}
                       </option>
                     ))}
                   </select>
@@ -422,7 +525,7 @@ export const WorkshopsPage: React.FC = () => {
               )}
 
               <div className="flex items-center gap-2">
-                <label htmlFor="workshop-availability-filter" className="text-slate-400 font-semibold">
+                <label htmlFor="workshop-availability-filter" className="text-slate-500 dark:text-slate-400 font-semibold">
                   Seats:
                 </label>
                 <select
@@ -439,7 +542,7 @@ export const WorkshopsPage: React.FC = () => {
                 </select>
               </div>
 
-              <label className="inline-flex items-center gap-2 text-slate-600 dark:text-slate-300 font-medium cursor-pointer select-none">
+              <label className="inline-flex items-center gap-2 text-slate-600 dark:text-slate-300 font-medium cursor-pointer select-none ml-auto">
                 <input
                   type="checkbox"
                   checked={includeExpired}
@@ -449,6 +552,75 @@ export const WorkshopsPage: React.FC = () => {
                 <span>Show expired ({stats.expired})</span>
               </label>
             </div>
+          </div>
+
+          {/* 10 Canonical Biotechnology Subject Categories + Toggleable 25 Lab Skills Guide */}
+          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-[#0B2A5B] dark:text-sky-300 flex items-center gap-1.5">
+                <FlaskConical className="w-3.5 h-3.5 text-[#14A3A0]" />
+                <span>Browse by 10 Biotechnology Training Subject Domains</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowSkillsMatrix((v) => !v)}
+                className="text-xs font-semibold text-[#1F6FB2] dark:text-sky-400 hover:underline cursor-pointer"
+              >
+                {showSkillsMatrix ? 'Hide 25 Core Lab & Computational Skills' : 'Explore 25 Core Lab & Computational Skills'}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setCategoryFilter('all')}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer border ${
+                  categoryFilter === 'all'
+                    ? 'bg-[#0B2A5B] text-white border-[#0B2A5B]'
+                    : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-[#14A3A0]'
+                }`}
+              >
+                All Domains
+              </button>
+              {PDF_WORKSHOP_SUBJECT_CATEGORIES.map((subject) => (
+                <button
+                  key={subject}
+                  type="button"
+                  onClick={() => setCategoryFilter(categoryFilter === subject ? 'all' : subject)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer border ${
+                    categoryFilter === subject
+                      ? 'bg-[#14A3A0] text-white border-[#14A3A0]'
+                      : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-[#14A3A0]'
+                  }`}
+                >
+                  {subject}
+                </button>
+              ))}
+            </div>
+
+            {showSkillsMatrix && (
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">
+                <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                  Select a hands-on biotechnology technique to search matching saved workshops, or use the official Indian training provider portals below to check upcoming schedules.
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {WORKSHOP_TRAINING_TOPICS.map((topic) => (
+                    <button
+                      key={topic.skill}
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery(topic.searchHint);
+                        setCategoryFilter('all');
+                      }}
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#14A3A0] hover:text-[#0B2A5B] dark:hover:text-teal-300 transition-colors cursor-pointer"
+                      title={`Domain: ${topic.subjectCategory}`}
+                    >
+                      {topic.skill}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -540,6 +712,117 @@ export const WorkshopsPage: React.FC = () => {
             )}
           </div>
         )}
+
+        {/* Indian Biotechnology Training Providers & Official Portals Reference Directory */}
+        <section
+          aria-labelledby="training-providers-directory-heading"
+          className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-5"
+        >
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#14A3A0]">
+                <Building2 className="w-3.5 h-3.5" />
+                <span>Reference Directory · Official Organizer Portals</span>
+              </div>
+              <h2
+                id="training-providers-directory-heading"
+                className="text-xl sm:text-2xl font-bold text-[#0B2A5B] dark:text-white tracking-tight"
+              >
+                Recognized Indian &amp; Online Biotechnology Training Providers
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-400 max-w-3xl leading-relaxed">
+                Explore official training portals of national DBT/BRIC/CSIR/ICAR institutes, IITs, IISc, IISERs, specialized training providers, and MOOC platforms. Active workshop dates, seats, eligibility, and fees are managed independently by each organizer — verify directly on their official website.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5 text-[11px] shrink-0">
+              {(
+                [
+                  'All',
+                  'National Research Institute',
+                  'IIT / IISc / IISER',
+                  'Specialized Biotech Training',
+                  'Online MOOC Platform',
+                ] as const
+              ).map((group) => (
+                <button
+                  key={group}
+                  type="button"
+                  onClick={() => setProviderGroupFilter(group)}
+                  className={`px-3 py-1.5 rounded-xl font-semibold transition-colors cursor-pointer ${
+                    providerGroupFilter === group
+                      ? 'bg-[#0B2A5B] text-white'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  {group}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredDirectoryProviders.map((provider) => (
+              <div
+                key={provider.id}
+                className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40 flex flex-col justify-between gap-3 hover:border-[#14A3A0]/60 transition-colors"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/60 text-[#0B2A5B] dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+                      {provider.group}
+                    </span>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400 inline-flex items-center gap-1 text-right">
+                      <MapPin className="w-3 h-3 shrink-0 text-rose-500" />
+                      <span className="line-clamp-1">{provider.location}</span>
+                    </span>
+                  </div>
+
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-snug">
+                    {provider.name}
+                  </h3>
+
+                  <div className="flex flex-wrap gap-1">
+                    {provider.focusAreas.map((area) => (
+                      <span
+                        key={area}
+                        className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-medium text-slate-600 dark:text-slate-300"
+                      >
+                        {area}
+                      </span>
+                    ))}
+                  </div>
+
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                    {provider.verificationNote}
+                  </p>
+                </div>
+
+                <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery(provider.shortName.split(' ')[0]);
+                      window.scrollTo({ top: 320, behavior: 'smooth' });
+                    }}
+                    className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-[#0B2A5B] dark:hover:text-sky-300 cursor-pointer"
+                  >
+                    Filter listed sessions
+                  </button>
+                  <a
+                    href={provider.officialUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1F6FB2] dark:text-sky-400 hover:underline"
+                  >
+                    <span>Official Portal</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
 
         {/* Shared Detailed Workshop Modal */}
         <WorkshopDetailModal

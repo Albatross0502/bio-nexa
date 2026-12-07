@@ -374,7 +374,8 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
         allowedMethods: ['PUT', 'DELETE'],
       });
     }
-    if (parsed.data.applicationUrl && !isValidHttpUrl(sanitizeString(parsed.data.applicationUrl))) {
+    const body = parsed.data;
+    if (body.applicationUrl && !isValidHttpUrl(sanitizeString(body.applicationUrl))) {
       return errorResponse(
         event,
         400,
@@ -383,6 +384,45 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
         { code: 'INVALID_URL', allowedMethods: ['PUT', 'DELETE'] }
       );
     }
+    const rawSourceUrl = sanitizeString(body.sourceUrl);
+    if (rawSourceUrl && !isValidHttpUrl(rawSourceUrl)) {
+      return errorResponse(
+        event,
+        400,
+        'Validation Error',
+        'Source URL must start with http:// or https://',
+        { code: 'INVALID_URL', allowedMethods: ['PUT', 'DELETE'] }
+      );
+    }
+
+    const allowedInternUpdates: Record<string, unknown> = {};
+    if (body.title !== undefined) allowedInternUpdates.title = sanitizeString(body.title);
+    if (body.organization !== undefined || body.company !== undefined || body.employer !== undefined) {
+      allowedInternUpdates.organization = sanitizeString(body.organization ?? body.company ?? body.employer);
+    }
+    if (body.location !== undefined) allowedInternUpdates.location = sanitizeString(body.location);
+    if (body.workMode !== undefined || body.mode !== undefined) {
+      allowedInternUpdates.workMode = sanitizeString(body.workMode ?? body.mode);
+    }
+    if (body.stipend !== undefined) allowedInternUpdates.stipend = sanitizeString(body.stipend);
+    if (body.duration !== undefined) allowedInternUpdates.duration = sanitizeString(body.duration);
+    if (body.deadline !== undefined) allowedInternUpdates.deadline = sanitizeString(body.deadline);
+    if (body.category !== undefined) allowedInternUpdates.category = sanitizeString(body.category);
+    if (body.eligibility !== undefined) allowedInternUpdates.eligibility = sanitizeString(body.eligibility);
+    if (body.description !== undefined) allowedInternUpdates.description = sanitizeString(body.description);
+    if (body.sourceName !== undefined) allowedInternUpdates.sourceName = sanitizeString(body.sourceName);
+    if (body.sourceUrl !== undefined) allowedInternUpdates.sourceUrl = rawSourceUrl;
+    if (body.applicationUrl !== undefined) allowedInternUpdates.applicationUrl = sanitizeString(body.applicationUrl);
+    if (body.verificationStatus !== undefined) allowedInternUpdates.verificationStatus = sanitizeString(body.verificationStatus);
+    if (body.verificationNotes !== undefined) allowedInternUpdates.verificationNotes = sanitizeString(body.verificationNotes);
+    if (body.lastVerificationDate !== undefined) allowedInternUpdates.lastVerificationDate = sanitizeString(body.lastVerificationDate);
+    if (body.isApproved !== undefined) allowedInternUpdates.isApproved = Boolean(body.isApproved);
+    if (body.isActive !== undefined) allowedInternUpdates.isActive = Boolean(body.isActive);
+    if (body.featured !== undefined) allowedInternUpdates.featured = Boolean(body.featured);
+    if (Array.isArray(body.skillsRequired)) {
+      allowedInternUpdates.skillsRequired = body.skillsRequired.map((s: unknown) => sanitizeString(s)).filter(Boolean);
+    }
+
     if (!repo) {
       return serviceUnavailableResponse(
         event,
@@ -391,7 +431,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
         ['PUT', 'DELETE']
       );
     }
-    const updated = await repo.updateInternship(internshipId, parsed.data);
+    const updated = await repo.updateInternship(internshipId, allowedInternUpdates);
     await repo
       .recordAdminAuditLog({
         adminUserId: auth.user.id,

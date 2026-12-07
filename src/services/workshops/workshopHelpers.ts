@@ -9,17 +9,381 @@ import type { UnifiedWorkshop } from '../../components/workshops/WorkshopCard';
 export type WorkshopAvailabilityOption = 'Open' | 'Filling Fast' | 'Waitlist' | 'Closed';
 export type WorkshopApprovalStatus = 'approved' | 'pending' | 'rejected';
 
+export type WorkshopVerificationLabel =
+  | 'Verified'
+  | 'Pending Verification'
+  | 'Registration Open'
+  | 'Registration Closed'
+  | 'Completed'
+  | 'Expired'
+  | 'Link Unavailable';
+
+/**
+ * Canonical 10 Biotechnology Workshop & Training Subject Categories
+ * aligned with the BIO-INEXA India Biotechnology Workshops & Training guide.
+ */
+export const PDF_WORKSHOP_SUBJECT_CATEGORIES = [
+  'Molecular Biology and Genetic Engineering',
+  'Microbiology and Infectious Disease Research',
+  'Cell Culture, Stem Cells and Tissue Engineering',
+  'Bioinformatics and Computational Biology',
+  'Biochemistry, Proteomics and Analytical Techniques',
+  'Industrial Biotechnology and Bioprocess Engineering',
+  'Drug Discovery and Pharmaceutical Biotechnology',
+  'Clinical Research and Medical Biotechnology',
+  'Plant, Agricultural and Environmental Biotechnology',
+  'Food and Nutrition Biotechnology',
+] as const;
+
+export type PdfWorkshopSubjectCategory = (typeof PDF_WORKSHOP_SUBJECT_CATEGORIES)[number];
+
 export const WORKSHOP_CATEGORIES = [
-  'Molecular Biology & CRISPR',
-  'Bioinformatics & NGS',
-  'Bioprocess & Fermentation',
-  'Cell Culture & Flow Cytometry',
-  'Quality Control & Regulatory',
-  'Scientific Writing & Career',
-  'General Biotechnology'
+  ...PDF_WORKSHOP_SUBJECT_CATEGORIES,
+  'Scientific Writing & Research Methodology',
+  'General Biotechnology',
 ] as const;
 
 export type WorkshopCategory = (typeof WORKSHOP_CATEGORIES)[number];
+
+export interface WorkshopTrainingTopic {
+  skill: string;
+  subjectCategory: PdfWorkshopSubjectCategory;
+  searchHint: string;
+}
+
+export const WORKSHOP_TRAINING_TOPICS: readonly WorkshopTrainingTopic[] = [
+  { skill: 'DNA and RNA extraction', subjectCategory: 'Molecular Biology and Genetic Engineering', searchHint: 'DNA' },
+  { skill: 'PCR and qPCR', subjectCategory: 'Molecular Biology and Genetic Engineering', searchHint: 'PCR' },
+  { skill: 'Molecular cloning', subjectCategory: 'Molecular Biology and Genetic Engineering', searchHint: 'cloning' },
+  { skill: 'CRISPR gene editing', subjectCategory: 'Molecular Biology and Genetic Engineering', searchHint: 'CRISPR' },
+  { skill: 'Microbial culture techniques', subjectCategory: 'Microbiology and Infectious Disease Research', searchHint: 'microbial' },
+  { skill: 'Antibiotic susceptibility testing', subjectCategory: 'Microbiology and Infectious Disease Research', searchHint: 'antibiotic' },
+  { skill: 'Mammalian cell culture', subjectCategory: 'Cell Culture, Stem Cells and Tissue Engineering', searchHint: 'cell' },
+  { skill: 'Stem cell culture', subjectCategory: 'Cell Culture, Stem Cells and Tissue Engineering', searchHint: 'stem' },
+  { skill: 'Organoid and 3D cell culture', subjectCategory: 'Cell Culture, Stem Cells and Tissue Engineering', searchHint: 'organoid' },
+  { skill: 'Next-generation sequencing analysis', subjectCategory: 'Bioinformatics and Computational Biology', searchHint: 'sequencing' },
+  { skill: 'RNA-seq analysis', subjectCategory: 'Bioinformatics and Computational Biology', searchHint: 'RNA-Seq' },
+  { skill: 'Molecular docking', subjectCategory: 'Bioinformatics and Computational Biology', searchHint: 'docking' },
+  { skill: 'Python and R for bioinformatics', subjectCategory: 'Bioinformatics and Computational Biology', searchHint: 'Python' },
+  { skill: 'Protein purification', subjectCategory: 'Biochemistry, Proteomics and Analytical Techniques', searchHint: 'protein' },
+  { skill: 'Western blotting', subjectCategory: 'Biochemistry, Proteomics and Analytical Techniques', searchHint: 'Western' },
+  { skill: 'ELISA', subjectCategory: 'Biochemistry, Proteomics and Analytical Techniques', searchHint: 'ELISA' },
+  { skill: 'HPLC', subjectCategory: 'Biochemistry, Proteomics and Analytical Techniques', searchHint: 'HPLC' },
+  { skill: 'LC-MS', subjectCategory: 'Biochemistry, Proteomics and Analytical Techniques', searchHint: 'LC-MS' },
+  { skill: 'Fermentation technology', subjectCategory: 'Industrial Biotechnology and Bioprocess Engineering', searchHint: 'fermentation' },
+  { skill: 'Bioreactor operation', subjectCategory: 'Industrial Biotechnology and Bioprocess Engineering', searchHint: 'bioreactor' },
+  { skill: 'GMP and GLP practices', subjectCategory: 'Drug Discovery and Pharmaceutical Biotechnology', searchHint: 'GMP' },
+  { skill: 'Clinical research fundamentals', subjectCategory: 'Clinical Research and Medical Biotechnology', searchHint: 'clinical' },
+  { skill: 'Pharmacovigilance', subjectCategory: 'Clinical Research and Medical Biotechnology', searchHint: 'pharmacovigilance' },
+  { skill: 'Plant tissue culture', subjectCategory: 'Plant, Agricultural and Environmental Biotechnology', searchHint: 'plant' },
+  { skill: 'Food microbiology', subjectCategory: 'Food and Nutrition Biotechnology', searchHint: 'food' },
+];
+
+export type TrainingProviderGroup =
+  | 'National Research Institute'
+  | 'IIT / IISc / IISER'
+  | 'Specialized Biotech Training'
+  | 'Online MOOC Platform';
+
+export interface IndianTrainingProvider {
+  id: string;
+  name: string;
+  shortName: string;
+  group: TrainingProviderGroup;
+  location: string;
+  officialUrl: string;
+  focusAreas: string[];
+  verificationNote: string;
+}
+
+/**
+ * Reference directory of recognized Indian and online biotechnology training organizers.
+ * Presented transparently as official organizer portals — BIO-INEXA does not claim that
+ * every institute currently has an open registration cohort for every listed topic.
+ */
+export const INDIAN_TRAINING_PROVIDERS: readonly IndianTrainingProvider[] = [
+  {
+    id: 'bric',
+    name: 'Biotechnology Research and Innovation Council (BRIC-DBT)',
+    shortName: 'BRIC',
+    group: 'National Research Institute',
+    location: 'Pan-India (14 DBT Institutes)',
+    officialUrl: 'https://www.bric.nic.in/',
+    focusAreas: ['Molecular Biology', 'Genomics', 'Translational Life Sciences'],
+    verificationNote: 'Check official BRIC & constituent institute notices for active workshop calls.',
+  },
+  {
+    id: 'icgeb',
+    name: 'International Centre for Genetic Engineering and Biotechnology (ICGEB)',
+    shortName: 'ICGEB New Delhi',
+    group: 'National Research Institute',
+    location: 'New Delhi',
+    officialUrl: 'https://www.icgeb.org/activities/meeting-and-courses/',
+    focusAreas: ['Genetic Engineering', 'Infectious Diseases', 'Plant & Industrial Biotech'],
+    verificationNote: 'Check ICGEB Meetings & Courses portal for current fellowship and workshop deadlines.',
+  },
+  {
+    id: 'ibab',
+    name: 'Institute of Bioinformatics and Applied Biotechnology (IBAB)',
+    shortName: 'IBAB',
+    group: 'National Research Institute',
+    location: 'Bengaluru, Karnataka',
+    officialUrl: 'https://www.ibab.ac.in/',
+    focusAreas: ['Bioinformatics', 'NGS Analytics', 'Computational Biology'],
+    verificationNote: 'Verify current short-term workshop dates directly on IBAB official site.',
+  },
+  {
+    id: 'csir',
+    name: 'CSIR Life-Science Institutes (IGIB, CCMB, IMTECH, IICB, CDRI)',
+    shortName: 'CSIR Institutes',
+    group: 'National Research Institute',
+    location: 'New Delhi / Hyderabad / Chandigarh / Kolkata / Lucknow',
+    officialUrl: 'https://www.csir.res.in/',
+    focusAreas: ['CRISPR & Genomics', 'Microbiology', 'Proteomics', 'Drug Discovery'],
+    verificationNote: 'Individual CSIR labs announce Skill Initiative workshops on their institutional portals.',
+  },
+  {
+    id: 'nibmg',
+    name: 'National Institute of Biomedical Genomics (BRIC-NIBMG)',
+    shortName: 'NIBMG',
+    group: 'National Research Institute',
+    location: 'Kalyani, West Bengal',
+    officialUrl: 'https://www.nibmg.ac.in/',
+    focusAreas: ['Biomedical Genomics', 'NGS Analysis', 'Clinical Genetics'],
+    verificationNote: 'Consult NIBMG training announcements for open genomics workshops.',
+  },
+  {
+    id: 'nccs',
+    name: 'National Centre for Cell Science (BRIC-NCCS)',
+    shortName: 'NCCS Pune',
+    group: 'National Research Institute',
+    location: 'Pune, Maharashtra',
+    officialUrl: 'https://www.nccs.res.in/',
+    focusAreas: ['Mammalian Cell Culture', 'Stem Cells', 'Microbial Repository'],
+    verificationNote: 'Check NCCS repository & training pages for hands-on cell culture schedules.',
+  },
+  {
+    id: 'nipgr',
+    name: 'National Institute of Plant Genome Research (BRIC-NIPGR)',
+    shortName: 'NIPGR',
+    group: 'National Research Institute',
+    location: 'New Delhi',
+    officialUrl: 'https://www.nipgr.ac.in/',
+    focusAreas: ['Plant Tissue Culture', 'Agri-Biotechnology', 'Plant Genomics'],
+    verificationNote: 'Verify seasonal plant biotechnology workshops on NIPGR portal.',
+  },
+  {
+    id: 'thsti',
+    name: 'Translational Health Science and Technology Institute (BRIC-THSTI)',
+    shortName: 'THSTI',
+    group: 'National Research Institute',
+    location: 'Faridabad, Haryana',
+    officialUrl: 'https://thsti.res.in/',
+    focusAreas: ['Clinical Research', 'Infectious Diseases', 'Translational Medicine'],
+    verificationNote: 'Check THSTI events & training notices for active cohorts.',
+  },
+  {
+    id: 'icar-iari',
+    name: 'ICAR - Indian Agricultural Research Institute (IARI)',
+    shortName: 'ICAR-IARI',
+    group: 'National Research Institute',
+    location: 'New Delhi',
+    officialUrl: 'https://www.iari.res.in/',
+    focusAreas: ['Agricultural Biotech', 'Plant Molecular Biology', 'Food & Soil Microbiology'],
+    verificationNote: 'Consult IARI training circulars for current winter/summer schools.',
+  },
+  {
+    id: 'iisc',
+    name: 'Indian Institute of Science (IISc Bengaluru)',
+    shortName: 'IISc Bengaluru',
+    group: 'IIT / IISc / IISER',
+    location: 'Bengaluru, Karnataka',
+    officialUrl: 'https://iisc.ac.in/',
+    focusAreas: ['Molecular Biophysics', 'Biochemistry', 'Computational Biology'],
+    verificationNote: 'Check IISc Continuing Education (CCE) and biological sciences department notices.',
+  },
+  {
+    id: 'iits',
+    name: 'IIT Madras, IIT Delhi, IIT Bombay & IIT Guwahati (Biosciences & Bioengineering)',
+    shortName: 'IITs (M / D / B / G)',
+    group: 'IIT / IISc / IISER',
+    location: 'Chennai / New Delhi / Mumbai / Guwahati',
+    officialUrl: 'https://www.iitm.ac.in/',
+    focusAreas: ['Bioprocess Engineering', 'Tissue Engineering', 'Analytical Techniques', 'Bioinformatics'],
+    verificationNote: 'Verify active short-term courses via each IIT department or CEP portal.',
+  },
+  {
+    id: 'iiser',
+    name: 'Indian Institutes of Science Education and Research (IISER Network)',
+    shortName: 'IISERs',
+    group: 'IIT / IISc / IISER',
+    location: 'Pune / Kolkata / Mohali / Bhopal / Thiruvananthapuram / Tirupati / Berhampur',
+    officialUrl: 'https://www.iiserpune.ac.in/',
+    focusAreas: ['Cell Biology', 'Structural Biology', 'Microbiology', 'Molecular Genetics'],
+    verificationNote: 'Check individual IISER campus events pages for seasonal workshops.',
+  },
+  {
+    id: 'biotecnika',
+    name: 'BioTecNika',
+    shortName: 'BioTecNika',
+    group: 'Specialized Biotech Training',
+    location: 'Bengaluru / Online',
+    officialUrl: 'https://www.biotecnika.org/',
+    focusAreas: ['Bioinformatics', 'CRISPR & Molecular Biology', 'Clinical Research'],
+    verificationNote: 'Private training provider — review curriculum, fees, and cohort dates on official portal.',
+  },
+  {
+    id: 'nanoschool',
+    name: 'NanoSchool (NSTC)',
+    shortName: 'NanoSchool',
+    group: 'Specialized Biotech Training',
+    location: 'Noida / Online',
+    officialUrl: 'https://nanoschool.in/',
+    focusAreas: ['Bioinformatics', 'Molecular Docking', 'Nanobiotechnology'],
+    verificationNote: 'Private training provider — confirm fee terms and schedule directly on official portal.',
+  },
+  {
+    id: 'nptel',
+    name: 'NPTEL (IIT/IISc Biotechnology & Bioengineering Courses)',
+    shortName: 'NPTEL',
+    group: 'Online MOOC Platform',
+    location: 'Online (Pan-India)',
+    officialUrl: 'https://nptel.ac.in/',
+    focusAreas: ['Bioprocess Engineering', 'Immunology', 'Genomics', 'Analytical Biochemistry'],
+    verificationNote: 'Verify current semester enrollment windows and optional proctored exam dates on NPTEL.',
+  },
+  {
+    id: 'swayam',
+    name: 'SWAYAM (Ministry of Education, Govt. of India)',
+    shortName: 'SWAYAM',
+    group: 'Online MOOC Platform',
+    location: 'Online (Pan-India)',
+    officialUrl: 'https://swayam.gov.in/',
+    focusAreas: ['Microbiology', 'Food Biotechnology', 'Biochemistry', 'Environmental Biotech'],
+    verificationNote: 'Verify open enrollment periods and university credit-transfer terms on SWAYAM.',
+  },
+  {
+    id: 'coursera',
+    name: 'Coursera (Genomics, Bioinformatics & Clinical Research)',
+    shortName: 'Coursera',
+    group: 'Online MOOC Platform',
+    location: 'Online (Global)',
+    officialUrl: 'https://www.coursera.org/',
+    focusAreas: ['Genomic Data Science', 'Clinical Trials', 'Python & R for Biology'],
+    verificationNote: 'Third-party platform — check audit vs paid certificate terms directly on Coursera.',
+  },
+  {
+    id: 'edx',
+    name: 'edX (Molecular Biology, Biopharma & Computational Biology)',
+    shortName: 'edX',
+    group: 'Online MOOC Platform',
+    location: 'Online (Global)',
+    officialUrl: 'https://www.edx.org/',
+    focusAreas: ['Molecular Biology', 'Quantitative Biology', 'Pharmaceutical Biotech'],
+    verificationNote: 'Third-party platform — verify audit access and certificate fees directly on edX.',
+  },
+];
+
+/**
+ * Maps legacy or free-text workshop category names to one of the 10 canonical PDF
+ * subject categories when an unambiguous domain correspondence exists.
+ */
+export function mapWorkshopCategoryToCanonicalSubject(rawCategory?: string): string {
+  const clean = String(rawCategory || '').trim();
+  if (!clean) return '';
+  const lower = clean.toLowerCase();
+
+  const exact = PDF_WORKSHOP_SUBJECT_CATEGORIES.find((cat) => cat.toLowerCase() === lower);
+  if (exact) return exact;
+
+  if (lower.includes('crispr') || lower.includes('genomics') || lower.includes('gene edit') || lower.includes('molecular biology')) {
+    return 'Molecular Biology and Genetic Engineering';
+  }
+  if (lower.includes('microbiol') || lower.includes('infectious') || lower.includes('antimicrobial')) {
+    return 'Microbiology and Infectious Disease Research';
+  }
+  if (lower.includes('cell') || lower.includes('stem') || lower.includes('tissue engineering') || lower.includes('flow cytometry') || lower.includes('immunology')) {
+    return 'Cell Culture, Stem Cells and Tissue Engineering';
+  }
+  if (lower.includes('bioinformatics') || lower.includes('ngs') || lower.includes('computational') || lower.includes('rna-seq') || lower.includes('docking')) {
+    return 'Bioinformatics and Computational Biology';
+  }
+  if (lower.includes('biochem') || lower.includes('proteomics') || lower.includes('analytical') || lower.includes('hplc') || lower.includes('lc-ms') || lower.includes('elisa')) {
+    return 'Biochemistry, Proteomics and Analytical Techniques';
+  }
+  if (lower.includes('bioprocess') || lower.includes('fermentation') || lower.includes('industrial') || lower.includes('bioreactor')) {
+    return 'Industrial Biotechnology and Bioprocess Engineering';
+  }
+  if (lower.includes('drug discovery') || lower.includes('pharma') || lower.includes('gmp') || lower.includes('quality control')) {
+    return 'Drug Discovery and Pharmaceutical Biotechnology';
+  }
+  if (lower.includes('clinical') || lower.includes('medical') || lower.includes('pharmacovigilance')) {
+    return 'Clinical Research and Medical Biotechnology';
+  }
+  if (lower.includes('plant') || lower.includes('agri') || lower.includes('environment')) {
+    return 'Plant, Agricultural and Environmental Biotechnology';
+  }
+  if (lower.includes('food') || lower.includes('nutrition') || lower.includes('haccp') || lower.includes('fssai')) {
+    return 'Food and Nutrition Biotechnology';
+  }
+  return clean;
+}
+
+export function getWorkshopVerificationState(
+  workshop: {
+    approvalStatus?: string;
+    isApproved?: boolean;
+    verificationStatus?: string;
+    status?: string;
+    availability?: string;
+    registrationDeadline?: string;
+    date?: string;
+    startDate?: string;
+    endDate?: string;
+    isExpired?: boolean;
+    registrationUrl?: string;
+    registrationLink?: string;
+  },
+  now: Date = new Date()
+): {
+  verificationLabel: 'Verified' | 'Pending Verification';
+  lifecycleLabel: 'Registration Open' | 'Registration Closed' | 'Completed' | 'Expired' | 'Link Unavailable';
+  isActionable: boolean;
+} {
+  const approval = normalizeWorkshopApprovalStatus(workshop.approvalStatus, workshop.isApproved);
+  const rawVerif = String(workshop.verificationStatus || '').trim().toLowerCase();
+  const verificationLabel: 'Verified' | 'Pending Verification' =
+    approval === 'approved' && rawVerif !== 'pending verification' && rawVerif !== 'unverified'
+      ? 'Verified'
+      : 'Pending Verification';
+
+  const expired = isWorkshopExpired(workshop, now);
+  const normStatus = normalizeWorkshopStatus(workshop.status);
+  const avail = String(workshop.availability || '').trim().toLowerCase();
+  const urlCheck = validateWorkshopRegistrationUrl(workshop.registrationUrl || workshop.registrationLink);
+
+  if (normStatus === 'completed') {
+    return { verificationLabel, lifecycleLabel: 'Completed', isActionable: false };
+  }
+  if (expired) {
+    const deadlineDate = parseWorkshopDate(workshop.registrationDeadline);
+    const eventDate = parseWorkshopDate(workshop.endDate || workshop.date || workshop.startDate);
+    if (eventDate && eventDate.getTime() < now.getTime()) {
+      return { verificationLabel, lifecycleLabel: 'Completed', isActionable: false };
+    }
+    if (deadlineDate && deadlineDate.getTime() < now.getTime()) {
+      return { verificationLabel, lifecycleLabel: 'Expired', isActionable: false };
+    }
+    return { verificationLabel, lifecycleLabel: 'Registration Closed', isActionable: false };
+  }
+  if (avail.includes('closed') || avail === 'full') {
+    return { verificationLabel, lifecycleLabel: 'Registration Closed', isActionable: false };
+  }
+  if (!urlCheck.valid) {
+    return { verificationLabel, lifecycleLabel: 'Link Unavailable', isActionable: false };
+  }
+  return { verificationLabel, lifecycleLabel: 'Registration Open', isActionable: true };
+}
 
 export interface WorkshopUrlValidationResult {
   valid: boolean;
@@ -295,12 +659,52 @@ export function extractWorkshopCategories(workshops: Array<{ category?: string }
   return Array.from(seen.values()).sort((a, b) => a.localeCompare(b));
 }
 
+export function extractWorkshopProviders(workshops: Array<{ organizer?: string; instructor?: string }>): string[] {
+  const seen = new Map<string, string>();
+  for (const ws of workshops) {
+    const raw = String(ws.organizer || ws.instructor || '').trim();
+    if (!raw) continue;
+    const key = raw.toLowerCase();
+    if (!seen.has(key)) {
+      seen.set(key, raw);
+    }
+  }
+  return Array.from(seen.values()).sort((a, b) => a.localeCompare(b));
+}
+
+export function extractWorkshopLocations(workshops: Array<{ venue?: string; location?: string; format?: string }>): string[] {
+  const seen = new Map<string, string>();
+  for (const ws of workshops) {
+    const rawVenue = String(ws.venue || ws.location || '').trim();
+    if (!rawVenue) continue;
+    // Extract concise city/hub label when venue has comma-separated address segments
+    let label = rawVenue;
+    if (/zoom|virtual|online|cloud|digital/i.test(rawVenue)) {
+      label = 'Online / Virtual';
+    } else if (rawVenue.includes(',')) {
+      const parts = rawVenue
+        .split(',')
+        .map((p) => p.replace(/\b\d{6}\b/g, '').trim())
+        .filter(Boolean);
+      const cityPart = parts[parts.length - 1] || rawVenue;
+      label = cityPart.length >= 3 ? cityPart : rawVenue;
+    }
+    const key = label.toLowerCase();
+    if (!seen.has(key)) {
+      seen.set(key, label);
+    }
+  }
+  return Array.from(seen.values()).sort((a, b) => a.localeCompare(b));
+}
+
 export function filterWorkshops(
   workshops: UnifiedWorkshop[],
   filters: {
     format?: string;
     status?: string;
     category?: string;
+    provider?: string;
+    location?: string;
     availability?: string;
     search?: string;
     onlyFeatured?: boolean;
@@ -321,7 +725,28 @@ export function filterWorkshops(
     }
 
     if (filters.category && filters.category !== 'all') {
-      if ((w.category || '').trim().toLowerCase() !== filters.category.trim().toLowerCase()) {
+      const target = filters.category.trim().toLowerCase();
+      const rawCat = (w.category || '').trim().toLowerCase();
+      const canonicalCat = mapWorkshopCategoryToCanonicalSubject(w.category).toLowerCase();
+      if (rawCat !== target && canonicalCat !== target) {
+        return false;
+      }
+    }
+
+    if (filters.provider && filters.provider !== 'all') {
+      const targetProvider = filters.provider.trim().toLowerCase();
+      const host = `${w.organizer || ''} ${w.instructor || ''}`.toLowerCase();
+      if (!host.includes(targetProvider)) {
+        return false;
+      }
+    }
+
+    if (filters.location && filters.location !== 'all') {
+      const targetLoc = filters.location.trim().toLowerCase();
+      const venueText = `${w.venue || ''} ${w.location || ''} ${w.format || ''}`.toLowerCase();
+      if (targetLoc === 'online / virtual') {
+        if (!/online|virtual|zoom|cloud|digital/i.test(venueText)) return false;
+      } else if (!venueText.includes(targetLoc)) {
         return false;
       }
     }
@@ -348,10 +773,22 @@ export function filterWorkshops(
       const descMatch = (w.description || '').toLowerCase().includes(q);
       const orgMatch = (w.organizer || '').toLowerCase().includes(q);
       const instMatch = (w.instructor || '').toLowerCase().includes(q);
-      const catMatch = (w.category || '').toLowerCase().includes(q);
+      const catMatch =
+        (w.category || '').toLowerCase().includes(q) ||
+        mapWorkshopCategoryToCanonicalSubject(w.category).toLowerCase().includes(q);
       const venueMatch = (w.venue || w.location || '').toLowerCase().includes(q);
+      const eligibilityMatch = (w.eligibility || '').toLowerCase().includes(q);
       const skillsMatch = (w.skillsCovered || []).some((s) => s.toLowerCase().includes(q));
-      if (!titleMatch && !descMatch && !orgMatch && !instMatch && !catMatch && !venueMatch && !skillsMatch) {
+      if (
+        !titleMatch &&
+        !descMatch &&
+        !orgMatch &&
+        !instMatch &&
+        !catMatch &&
+        !venueMatch &&
+        !eligibilityMatch &&
+        !skillsMatch
+      ) {
         return false;
       }
     }
@@ -409,7 +846,13 @@ export function mapApiWorkshopToUnified(raw: any): UnifiedWorkshop {
     skillsCovered: Array.isArray(raw.skillsCovered) ? raw.skillsCovered : [],
     approvalStatus: normalizeWorkshopApprovalStatus(raw.approvalStatus, raw.isApproved),
     isApproved: raw.isApproved !== false && normalizeWorkshopApprovalStatus(raw.approvalStatus, raw.isApproved) === 'approved',
-    isExpired: expired
+    isExpired: expired,
+    eligibility: String(raw.eligibility || '').trim(),
+    certificateInfo: String(raw.certificateInfo || '').trim(),
+    officialSource: String(raw.officialSource || '').trim(),
+    verificationStatus: String(raw.verificationStatus || '').trim(),
+    verifiedBy: String(raw.verifiedBy || '').trim(),
+    lastCheckedDate: String(raw.lastCheckedDate || '').trim()
   };
 }
 

@@ -32,7 +32,6 @@ import {
   classifyCoursePricing,
   extractCourseCategories,
   filterCourses,
-  getDefaultCourseImageForCategory,
   isCourseExpired,
   isCourseRegistrationClosed,
   mapApiCourseToUnified,
@@ -891,10 +890,8 @@ export const CoursesPage: React.FC = () => {
               const providerType = normalizeCourseProviderType(course.providerType);
               const isThirdParty = providerType === 'third_party';
               const pricingType = classifyCoursePricing(course.fees, course.pricingType);
-              const imgSrc =
-                imgErrors[course.id] || !course.imageUrl
-                  ? getDefaultCourseImageForCategory(course.category)
-                  : course.imageUrl;
+              const rawImgSrc = (course.imageUrl || '').trim();
+              const showFallbackHeader = !rawImgSrc || Boolean(imgErrors[course.id]);
 
               return (
                 <article
@@ -903,15 +900,25 @@ export const CoursesPage: React.FC = () => {
                 >
                   <div>
                     {/* Course Image Header */}
-                    <div className="relative h-44 w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
-                      <img
-                        src={optimizeRemoteImageUrl(imgSrc, 640)}
-                        alt={`${course.title} — ${course.category || 'Biotechnology'} course by ${course.provider || 'BIO-INEXA'}`}
-                        onError={() => setImgErrors((prev) => ({ ...prev, [course.id]: true }))}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        loading="lazy"
-                        decoding="async"
-                      />
+                    <div className="relative h-44 w-full overflow-hidden bg-gradient-to-br from-[#0B2A5B] via-[#144D8C] to-[#14A3A0]">
+                      {showFallbackHeader ? (
+                        <div className="w-full h-full flex flex-col items-center justify-center px-6 text-center text-white/90">
+                          <GraduationCap className="w-10 h-10 text-teal-200 mb-2" aria-hidden="true" />
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-teal-100">
+                            {course.category || 'Biotechnology Course'}
+                          </span>
+                        </div>
+                      ) : (
+                        <img
+                          src={optimizeRemoteImageUrl(rawImgSrc, 640)}
+                          alt={`${course.title} — ${course.category || 'Biotechnology'} course by ${course.provider || 'BIO-INEXA'}`}
+                          onError={() => setImgErrors((prev) => ({ ...prev, [course.id]: true }))}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      )}
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent" />
 
                       <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">

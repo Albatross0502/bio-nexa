@@ -129,15 +129,29 @@ export const GoogleJobsSearchSection: React.FC<GoogleJobsSearchSectionProps> = (
   return (
     <div className={`bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden ${className}`}>
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-[#0B2A5B] to-slate-900 text-white p-6 sm:p-8">
+      <div className="bg-gradient-to-r from-slate-900 via-[#0B2A5B] to-slate-900 text-white p-6 sm:p-8 space-y-3">
         <div className="max-w-4xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-semibold text-sky-200 mb-3 border border-white/15">
             <Compass className="w-3.5 h-3.5 text-teal-300" />
-            <span>External Google Search Job Discovery · Official Portal Directory</span>
+            <span>BIO-INEXA Live Job Portal · External Search &amp; Official Employer Portals</span>
           </div>
           <h2 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-white">
-            Discover Real Biotechnology Vacancies via Google Search
+            Live Biotechnology Job Discovery &amp; Official Career Portals
           </h2>
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px]">
+            <div className="p-2.5 rounded-lg bg-white/10 border border-white/15">
+              <div className="font-bold text-teal-300">1. BIO-INEXA Managed Board</div>
+              <p className="text-slate-200/90 mt-0.5">Moderated listings stored in BIO-INEXA&apos;s database with verification logs (switch tab above).</p>
+            </div>
+            <div className="p-2.5 rounded-lg bg-white/10 border border-white/15">
+              <div className="font-bold text-sky-200">2. Official Employer Portals</div>
+              <p className="text-slate-200/90 mt-0.5">Direct links to verified Indian biotech, pharma &amp; CSIR/DBT recruitment pages below.</p>
+            </div>
+            <div className="p-2.5 rounded-lg bg-white/10 border border-white/15">
+              <div className="font-bold text-amber-200">3. Unverified External Search</div>
+              <p className="text-slate-200/90 mt-0.5">Live Google Search links open third-party results not individually verified by BIO-INEXA.</p>
+            </div>
+          </div>
           <p className="mt-2 text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
             Build tailored life-science search queries for Google Search&rsquo;s native jobs view across Biotechnology, Internships, Fresher roles, Research Assistants, Pharma, Clinical Research, Molecular Biology, Bioinformatics, and Remote openings—or jump directly to verified employer career portals.
           </p>

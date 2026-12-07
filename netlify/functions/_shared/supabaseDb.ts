@@ -320,6 +320,12 @@ function mapWorkshopRow(row: any) {
     approvalStatus,
     isApproved: approvalStatus === 'approved',
     isExpired: expired,
+    eligibility: row.eligibility || '',
+    certificateInfo: row.certificate_info || '',
+    officialSource: row.official_source || '',
+    verificationStatus: row.verification_status || (approvalStatus === 'approved' ? 'Verified' : 'Pending Verification'),
+    verifiedBy: row.verified_by || '',
+    lastCheckedDate: row.last_checked_date || '',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -980,6 +986,12 @@ export class SupabaseRepository {
           skills_covered: input.skillsCovered || [],
           approval_status: approvalStatus,
           is_approved: approvalStatus === 'approved',
+          eligibility: input.eligibility || '',
+          certificate_info: input.certificateInfo || '',
+          official_source: input.officialSource || '',
+          verification_status: input.verificationStatus || (approvalStatus === 'approved' ? 'Verified' : 'Pending Verification'),
+          verified_by: input.verifiedBy || '',
+          last_checked_date: input.lastCheckedDate || '',
           created_at: now,
           updated_at: now,
         })
@@ -1019,6 +1031,12 @@ export class SupabaseRepository {
     if (updates.imageUrl !== undefined) patch.image_url = updates.imageUrl;
     if (updates.featured !== undefined) patch.featured = Boolean(updates.featured);
     if (updates.skillsCovered !== undefined) patch.skills_covered = updates.skillsCovered;
+    if (updates.eligibility !== undefined) patch.eligibility = updates.eligibility;
+    if (updates.certificateInfo !== undefined) patch.certificate_info = updates.certificateInfo;
+    if (updates.officialSource !== undefined) patch.official_source = updates.officialSource;
+    if (updates.verificationStatus !== undefined) patch.verification_status = updates.verificationStatus;
+    if (updates.verifiedBy !== undefined) patch.verified_by = updates.verifiedBy;
+    if (updates.lastCheckedDate !== undefined) patch.last_checked_date = updates.lastCheckedDate;
     if (updates.approvalStatus !== undefined) {
       const status = normalizeWorkshopApprovalStatus(updates.approvalStatus);
       patch.approval_status = status;

@@ -224,7 +224,9 @@ const MainContent: React.FC = () => {
       case 'job-detail':
         return <JobDetailPage jobId={parsed.params.id || ''} />;
       case 'jobs':
-        return <JobsPage />;
+        return <JobsPage initialTab="verified" />;
+      case 'live-job-portal':
+        return <JobsPage initialTab="google-search" />;
       case 'biotech-jobs':
         return <OpportunitiesPortal initialType="biotech_jobs" />;
       case 'opportunities':

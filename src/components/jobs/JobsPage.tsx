@@ -41,7 +41,11 @@ import { GoogleJobsSearchSection } from './GoogleJobsSearchSection';
 
 const JOBS_PAGE_SIZE = 12;
 
-export const JobsPage: React.FC = () => {
+interface JobsPageProps {
+  initialTab?: 'verified' | 'google-search';
+}
+
+export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) => {
   const {
     jobs,
     jobsLoading,
@@ -70,8 +74,8 @@ export const JobsPage: React.FC = () => {
 
   const filterOptions = useMemo(() => extractJobFilterOptions(allJobs), [allJobs]);
 
-  // View mode tab state ('verified' direct listings vs 'google-search' discovery)
-  const [activeTab, setActiveTab] = useState<'verified' | 'google-search'>('verified');
+  // View mode tab state ('verified' BIO-INEXA listings vs 'google-search' Live Job Portal)
+  const [activeTab, setActiveTab] = useState<'verified' | 'google-search'>(initialTab);
 
   // Search & combinable filter states
   const [searchTerm, setSearchTerm] = useState('');
@@ -124,22 +128,41 @@ export const JobsPage: React.FC = () => {
     setVisibleCount(JOBS_PAGE_SIZE);
   };
 
-  // Sync initial query params from URL
+  // Sync initial route & query params from URL
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const qParam = params.get('q');
     const idParam = params.get('id');
     const tabParam = params.get('tab') || params.get('source') || params.get('discovery');
+    const cleanPath = (currentPath || '').split('?')[0];
 
-    if (tabParam === 'google' || tabParam === 'google-search') {
+    if (
+      cleanPath === '/live-job-portal' ||
+      cleanPath === '/live-jobs' ||
+      tabParam === 'google' ||
+      tabParam === 'google-search' ||
+      tabParam === 'live-portal'
+    ) {
       setActiveTab('google-search');
+    } else if (initialTab === 'verified') {
+      setActiveTab('verified');
     }
     if (qParam) setSearchTerm(qParam);
     if (idParam) {
       const match = allJobs.find((j) => j.id.toLowerCase() === idParam.toLowerCase());
       if (match) setSelectedJob(match);
     }
-  }, [allJobs, currentPath]);
+  }, [allJobs, currentPath, initialTab]);
+
+  const handleSwitchMode = (nextMode: 'verified' | 'google-search') => {
+    setActiveTab(nextMode);
+    const cleanPath = (currentPath || '').split('?')[0];
+    if (nextMode === 'google-search' && cleanPath !== '/live-job-portal') {
+      navigate('/live-job-portal');
+    } else if (nextMode === 'verified' && cleanPath !== '/jobs') {
+      navigate('/jobs');
+    }
+  };
 
   const filteredJobs = useMemo(
     () =>
@@ -269,27 +292,33 @@ export const JobsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-            Biotechnology &amp; Life Sciences Jobs
+            {activeTab === 'google-search'
+              ? 'Live Biotechnology Job Portal'
+              : 'Biotechnology & Life Sciences Jobs'}
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Explore vetted openings in fermentation, molecular biology, bioinformatics, and regulatory affairs.
+            {activeTab === 'google-search'
+              ? 'Run real-time Google Search job discovery queries and visit verified official employer career portals across India.'
+              : 'Explore BIO-INEXA-managed openings in fermentation, molecular biology, bioinformatics, and regulatory affairs.'}
           </p>
         </div>
 
         {/* Search Mode Switcher */}
         <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-xs self-start sm:self-auto shrink-0">
           <button
-            onClick={() => setActiveTab('verified')}
+            type="button"
+            onClick={() => handleSwitchMode('verified')}
             className={`px-3.5 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
               activeTab === 'verified'
                 ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
             }`}
           >
-            Direct Listings ({allJobs.length})
+            BIO-INEXA Listings ({allJobs.length})
           </button>
           <button
-            onClick={() => setActiveTab('google-search')}
+            type="button"
+            onClick={() => handleSwitchMode('google-search')}
             className={`px-3.5 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'google-search'
                 ? 'bg-[#0B2A5B] text-white shadow-xs'
@@ -297,39 +326,40 @@ export const JobsPage: React.FC = () => {
             }`}
           >
             <Compass className="w-3.5 h-3.5 text-teal-400" />
-            <span>Google Jobs Search</span>
+            <span>Live Job Portal</span>
           </button>
         </div>
       </div>
 
-      {/* Conditional Content: Google Jobs Discovery Console or Direct Listings */}
+      {/* Conditional Content: Live Job Portal Discovery Console or Direct Listings */}
       {activeTab === 'google-search' ? (
-        <GoogleJobsSearchSection onClose={() => setActiveTab('verified')} />
+        <GoogleJobsSearchSection onClose={() => handleSwitchMode('verified')} />
       ) : (
         <>
-          {/* Prominent Google Jobs Search Discovery Banner */}
+          {/* Compact Live Job Portal Switch Banner */}
           <div className="p-4 bg-gradient-to-r from-blue-50/90 via-indigo-50/50 to-teal-50/90 dark:from-slate-800/80 dark:to-slate-800/50 rounded-xl border border-blue-100 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-[#0B2A5B] text-white flex items-center justify-center shrink-0 shadow-xs">
                 <Compass className="w-4 h-4 text-teal-300" />
               </div>
               <div>
-                <div className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <span>Discover Real Biotechnology Jobs via Google Jobs</span>
+                <div className="font-bold text-slate-900 dark:text-slate-100 flex flex-wrap items-center gap-2">
+                  <span>Need live external vacancies beyond BIO-INEXA&apos;s moderated board?</span>
                   <span className="text-[10px] font-semibold text-teal-700 dark:text-teal-300 bg-teal-100/60 dark:bg-teal-900/40 px-2 py-0.5 rounded">
-                    Google Search
+                    External Search &amp; Official Portals
                   </span>
                 </div>
                 <p className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
-                  Build encoded Google Search queries for Biotech, Internships, Fresher, Research Assistant, Pharma, Clinical, Molecular Biology, Bioinformatics &amp; Remote roles, plus official employer career portals.
+                  Open the Live Job Portal to search Google Jobs by discipline &amp; city or jump straight to official biopharma and CSIR/DBT career portals.
                 </p>
               </div>
             </div>
             <button
-              onClick={() => setActiveTab('google-search')}
+              type="button"
+              onClick={() => handleSwitchMode('google-search')}
               className="px-4 py-2 bg-[#0B2A5B] hover:bg-blue-900 text-white font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 shrink-0 shadow-xs cursor-pointer text-xs"
             >
-              <span>Search on Google Jobs</span>
+              <span>Open Live Job Portal</span>
               <ArrowRight className="w-3.5 h-3.5 text-teal-300" />
             </button>
           </div>

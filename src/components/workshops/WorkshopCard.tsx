@@ -14,10 +14,13 @@ import {
   ShieldCheck,
   Users,
   Tag,
-  X
+  X,
+  FlaskConical,
+  Award,
+  CheckCircle2
 } from 'lucide-react';
 import {
-  getDefaultWorkshopImageForTitle,
+  getWorkshopVerificationState,
   isWorkshopRegistrationClosed,
   normalizeWorkshopFormat,
   normalizeWorkshopStatus,
@@ -54,6 +57,12 @@ export interface UnifiedWorkshop {
   approvalStatus?: WorkshopApprovalStatus;
   isApproved?: boolean;
   isExpired?: boolean;
+  eligibility?: string;
+  certificateInfo?: string;
+  officialSource?: string;
+  verificationStatus?: string;
+  verifiedBy?: string;
+  lastCheckedDate?: string;
 }
 
 interface WorkshopCardProps {
@@ -87,10 +96,9 @@ export const WorkshopCard: React.FC<WorkshopCardProps> = ({
   const format = normalizeWorkshopFormat(workshop.format || workshop.workMode);
   const isExpired = isWorkshopRegistrationClosed(workshop);
   const status = isExpired ? 'completed' : normalizeWorkshopStatus(workshop.status);
+  const verificationState = getWorkshopVerificationState(workshop);
   const capacity = typeof workshop.capacity === 'number' && workshop.capacity > 0 ? workshop.capacity : null;
-
-  const displayImage =
-    imgError || !workshop.imageUrl ? getDefaultWorkshopImageForTitle(title) : workshop.imageUrl;
+  const hasValidImage = Boolean(workshop.imageUrl && !imgError);
 
   const handleRegisterClick = (e: React.MouseEvent) => {
     if (isExpired) {
@@ -107,15 +115,25 @@ export const WorkshopCard: React.FC<WorkshopCardProps> = ({
     <article className="group bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 hover:border-[#14A3A0]/60 dark:hover:border-[#14A3A0]/60 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden relative">
       {/* Top Media & Badges */}
       <div>
-        <div className="relative h-48 w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
-          <img
-            src={optimizeRemoteImageUrl(displayImage, 640)}
-            alt={`${title} — ${format} biotechnology workshop${workshop.organizer ? ` by ${workshop.organizer}` : ''}`}
-            onError={() => setImgError(true)}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            loading="lazy"
-            decoding="async"
-          />
+        <div className="relative h-48 w-full overflow-hidden bg-gradient-to-br from-[#0B2A5B] via-[#12427b] to-[#14A3A0]">
+          {hasValidImage ? (
+            <img
+              src={optimizeRemoteImageUrl(workshop.imageUrl!, 640)}
+              alt={`${title} — ${format} biotechnology workshop${workshop.organizer ? ` by ${workshop.organizer}` : ''}`}
+              onError={() => setImgError(true)}
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              loading="lazy"
+              decoding="async"
+            />
+          ) : (
+            <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-white/90">
+              <FlaskConical className="w-9 h-9 text-teal-300 mb-2 opacity-90" aria-hidden="true" />
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-200 line-clamp-1">
+                {workshop.category || 'Biotechnology Training'}
+              </span>
+            </div>
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent" />
 
           {/* Badges Overlay */}
@@ -136,21 +154,25 @@ export const WorkshopCard: React.FC<WorkshopCardProps> = ({
                 ) : (
                   <Globe className="w-3 h-3" />
                 )}
-                <span>{format} Workshop</span>
+                <span>{format}</span>
               </span>
 
-              {/* Status Badge */}
+              {/* Verification / Lifecycle Status Badge */}
               <span
                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider backdrop-blur-md shadow-xs ${
-                  status === 'ongoing'
-                    ? 'bg-teal-500/90 text-white'
-                    : status === 'completed'
-                    ? 'bg-slate-700/90 text-slate-200'
-                    : 'bg-sky-500/90 text-white'
+                  verificationState.lifecycleLabel === 'Registration Open'
+                    ? status === 'ongoing'
+                      ? 'bg-teal-500/90 text-white'
+                      : 'bg-sky-600/90 text-white'
+                    : verificationState.lifecycleLabel === 'Link Unavailable'
+                    ? 'bg-amber-600/90 text-white'
+                    : 'bg-slate-700/90 text-slate-200'
                 }`}
               >
-                {status === 'ongoing' && <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />}
-                <span>{isExpired ? 'Expired' : status}</span>
+                {status === 'ongoing' && verificationState.lifecycleLabel === 'Registration Open' && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                )}
+                <span>{verificationState.lifecycleLabel}</span>
               </span>
 
               {workshop.featured && !isExpired && (
@@ -184,17 +206,20 @@ export const WorkshopCard: React.FC<WorkshopCardProps> = ({
 
           {/* Bottom Overlay Info (Duration & Fees — shown only when saved) */}
           {(duration || fees) && (
-            <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 text-xs text-white">
+            <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 text-[11px] text-white">
               {duration ? (
-                <span className="flex items-center gap-1 font-semibold text-teal-200 drop-shadow-sm">
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>{duration}</span>
+                <span className="inline-flex items-center gap-1 font-semibold text-teal-200 drop-shadow-sm min-w-0 max-w-[46%]">
+                  <Clock className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{duration}</span>
                 </span>
               ) : (
                 <span />
               )}
               {fees && (
-                <span className="font-mono font-bold bg-slate-900/80 px-2 py-0.5 rounded-lg text-emerald-300 drop-shadow-sm border border-emerald-400/30 truncate max-w-[65%]">
+                <span
+                  title={fees}
+                  className="font-mono font-bold bg-slate-900/85 px-2 py-0.5 rounded-lg text-emerald-300 drop-shadow-sm border border-emerald-400/30 truncate max-w-[52%]"
+                >
                   {fees}
                 </span>
               )}
@@ -205,12 +230,24 @@ export const WorkshopCard: React.FC<WorkshopCardProps> = ({
         {/* Content Body */}
         <div className="p-5 space-y-3.5">
           <div>
-            {workshop.category && (
-              <div className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#0B2A5B] dark:text-sky-300 bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 px-2 py-0.5 rounded-md mb-1.5">
-                <Tag className="w-2.5 h-2.5" />
-                <span>{workshop.category}</span>
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+              {workshop.category && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#0B2A5B] dark:text-sky-300 bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 px-2 py-0.5 rounded-md">
+                  <Tag className="w-2.5 h-2.5" />
+                  <span>{workshop.category}</span>
+                </span>
+              )}
+              <span
+                className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md border ${
+                  verificationState.verificationLabel === 'Verified'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                    : 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                }`}
+              >
+                <CheckCircle2 className="w-2.5 h-2.5" />
+                <span>{verificationState.verificationLabel}</span>
+              </span>
+            </div>
 
             {displayHost && (
               <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium mb-1">
@@ -359,14 +396,26 @@ export const WorkshopCard: React.FC<WorkshopCardProps> = ({
           )}
         </div>
 
-        {/* Official destination note */}
-        <div className="flex items-center gap-1 text-[10px] text-slate-400 dark:text-slate-500 justify-center">
-          <ShieldCheck className="w-3 h-3 text-teal-500 shrink-0" />
-          <span className="truncate">
-            {urlCheck.valid && urlCheck.domain
-              ? `Official portal: ${urlCheck.domain}`
-              : 'Direct registration on organizer portal'}
+        {/* Official destination & last-checked note */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-slate-500 dark:text-slate-400 justify-center">
+          <span className="inline-flex items-center gap-1 truncate">
+            <ShieldCheck className="w-3 h-3 text-teal-600 dark:text-teal-400 shrink-0" />
+            <span className="truncate">
+              {urlCheck.valid && urlCheck.domain
+                ? `Official portal: ${urlCheck.domain}`
+                : 'Direct registration on organizer portal'}
+            </span>
           </span>
+          {workshop.lastCheckedDate && (
+            <span className="font-mono text-[10px] text-slate-400 dark:text-slate-500">
+              · Checked {workshop.lastCheckedDate}
+            </span>
+          )}
+          {workshop.certificateInfo && (
+            <span className="inline-flex items-center gap-0.5 text-teal-700 dark:text-teal-300 font-medium">
+              · <Award className="w-2.5 h-2.5" /> Cert. info
+            </span>
+          )}
         </div>
       </div>
 

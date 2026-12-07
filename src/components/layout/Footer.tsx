@@ -190,6 +190,15 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <a
+                  href="/live-job-portal"
+                  onClick={(e) => handleLinkClick(e, '/live-job-portal')}
+                  className="hover:text-teal-400 transition-colors font-semibold text-teal-300"
+                >
+                  Live Job Portal
+                </a>
+              </li>
+              <li>
+                <a
                   href="/opportunities"
                   onClick={(e) => handleLinkClick(e, '/opportunities')}
                   className="hover:text-teal-400 transition-colors"

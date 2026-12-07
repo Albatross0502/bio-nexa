@@ -50,6 +50,7 @@ export const PUBLIC_SITEMAP_ROUTES: SitemapRouteEntry[] = [
   { path: '/career-directory/sources', changefreq: 'monthly', priority: '0.7' },
   { path: '/opportunities', changefreq: 'daily', priority: '0.9' },
   { path: '/jobs', changefreq: 'daily', priority: '0.9' },
+  { path: '/live-job-portal', changefreq: 'daily', priority: '0.9' },
   { path: '/biotech-jobs', changefreq: 'daily', priority: '0.8' },
   { path: '/internships', changefreq: 'daily', priority: '0.9' },
   { path: '/workshops', changefreq: 'weekly', priority: '0.8' },
@@ -168,6 +169,12 @@ const ROUTE_SEO_PRESETS: Record<string, RouteSeoPreset> = {
     description:
       'Explore verified biotech R&D, biopharma, QC/QA, genomics, and academic research vacancies across India with transparent source links on BIO-INEXA.',
     canonicalPath: '/jobs',
+  },
+  'live-job-portal': {
+    title: 'Live Biotechnology Job Portal & Employer Search | BIO-INEXA',
+    description:
+      'Discover live biotechnology, bioprocess, pharma, clinical research, and bioinformatics vacancies via targeted search tools and official Indian employer career portals.',
+    canonicalPath: '/live-job-portal',
   },
   'biotech-jobs': {
     title: 'Biotech & Pharma Career Vacancies | BIO-INEXA',

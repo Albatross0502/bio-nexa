@@ -9,11 +9,15 @@ import {
   Tag,
   X,
   AlertCircle,
-  ShieldCheck
+  ShieldCheck,
+  FlaskConical,
+  Award,
+  GraduationCap,
+  CheckCircle2
 } from 'lucide-react';
 import type { UnifiedWorkshop } from './WorkshopCard';
 import {
-  getDefaultWorkshopImageForTitle,
+  getWorkshopVerificationState,
   isWorkshopRegistrationClosed,
   normalizeWorkshopFormat,
   normalizeWorkshopStatus,
@@ -46,18 +50,19 @@ export const WorkshopDetailModal: React.FC<WorkshopDetailModalProps> = ({ worksh
   const format = normalizeWorkshopFormat(workshop.format || workshop.workMode);
   const isClosed = isWorkshopRegistrationClosed(workshop);
   const status = isClosed ? 'completed' : normalizeWorkshopStatus(workshop.status);
+  const verificationState = getWorkshopVerificationState(workshop);
   const destinationUrl = workshop.registrationUrl || workshop.registrationLink || '';
   const urlCheck = validateWorkshopRegistrationUrl(destinationUrl);
   const capacity = typeof workshop.capacity === 'number' && workshop.capacity > 0 ? workshop.capacity : null;
-  const displayImage =
-    imgError || !workshop.imageUrl ? getDefaultWorkshopImageForTitle(title) : workshop.imageUrl;
+  const hasValidImage = Boolean(workshop.imageUrl && !imgError);
 
   const highlightItems = [
     workshop.date ? { label: 'Workshop Date', value: workshop.date, accent: false } : null,
     workshop.time ? { label: 'Session Time', value: workshop.time, accent: false } : null,
     workshop.duration ? { label: 'Duration', value: workshop.duration, accent: false } : null,
     workshop.fees ? { label: 'Registration Fee', value: workshop.fees, accent: true } : null,
-    capacity !== null ? { label: 'Seat Capacity', value: `${capacity} Seats`, accent: false } : null
+    capacity !== null ? { label: 'Seat Capacity', value: `${capacity} Seats`, accent: false } : null,
+    workshop.lastCheckedDate ? { label: 'Last Verified', value: workshop.lastCheckedDate, accent: false } : null
   ].filter(Boolean) as Array<{ label: string; value: string; accent: boolean }>;
 
   return (
@@ -69,14 +74,24 @@ export const WorkshopDetailModal: React.FC<WorkshopDetailModalProps> = ({ worksh
     >
       <div className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[92vh] flex flex-col text-xs">
         {/* Banner Image */}
-        <div className="relative h-44 sm:h-52 w-full bg-slate-100 dark:bg-slate-800 shrink-0">
-          <img
-            src={optimizeRemoteImageUrl(displayImage, 900)}
-            alt={`${title} — ${format} biotechnology workshop banner${organizer ? ` by ${organizer}` : ''}`}
-            onError={() => setImgError(true)}
-            decoding="async"
-            className="w-full h-full object-cover"
-          />
+        <div className="relative h-44 sm:h-52 w-full bg-gradient-to-br from-[#0B2A5B] via-[#12427b] to-[#14A3A0] shrink-0">
+          {hasValidImage ? (
+            <img
+              src={optimizeRemoteImageUrl(workshop.imageUrl!, 900)}
+              alt={`${title} — ${format} biotechnology workshop banner${organizer ? ` by ${organizer}` : ''}`}
+              onError={() => setImgError(true)}
+              referrerPolicy="no-referrer"
+              decoding="async"
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-white/90">
+              <FlaskConical className="w-10 h-10 text-teal-300 mb-2" aria-hidden="true" />
+              <span className="text-xs font-semibold uppercase tracking-wider text-sky-200">
+                {workshop.category || 'Biotechnology Workshop'}
+              </span>
+            </div>
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/30 to-transparent" />
 
           <button
@@ -104,14 +119,21 @@ export const WorkshopDetailModal: React.FC<WorkshopDetailModalProps> = ({ worksh
 
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                status === 'ongoing'
-                  ? 'bg-teal-500/90 text-white'
-                  : status === 'completed'
-                  ? 'bg-slate-700/90 text-slate-200'
-                  : 'bg-sky-500/90 text-white'
+                verificationState.lifecycleLabel === 'Registration Open'
+                  ? status === 'ongoing'
+                    ? 'bg-teal-500/90 text-white'
+                    : 'bg-sky-600/90 text-white'
+                  : verificationState.lifecycleLabel === 'Link Unavailable'
+                  ? 'bg-amber-600/90 text-white'
+                  : 'bg-slate-700/90 text-slate-200'
               }`}
             >
-              <span>{isClosed ? 'Expired' : status}</span>
+              <span>{verificationState.lifecycleLabel}</span>
+            </span>
+
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-600/90 text-white">
+              <CheckCircle2 className="w-3 h-3" />
+              <span>{verificationState.verificationLabel}</span>
             </span>
 
             {workshop.category && (
@@ -212,6 +234,26 @@ export const WorkshopDetailModal: React.FC<WorkshopDetailModalProps> = ({ worksh
                   <span>Seat Capacity</span>
                 </h4>
                 <p className="text-slate-600 dark:text-slate-300 text-xs">{capacity} participants</p>
+              </div>
+            )}
+
+            {workshop.eligibility && (
+              <div className="space-y-1">
+                <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <GraduationCap className="w-3.5 h-3.5 text-[#1F6FB2]" />
+                  <span>Eligibility</span>
+                </h4>
+                <p className="text-slate-600 dark:text-slate-300 text-xs">{workshop.eligibility}</p>
+              </div>
+            )}
+
+            {workshop.certificateInfo && (
+              <div className="space-y-1">
+                <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <Award className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Certificate Information</span>
+                </h4>
+                <p className="text-slate-600 dark:text-slate-300 text-xs">{workshop.certificateInfo}</p>
               </div>
             )}
           </div>

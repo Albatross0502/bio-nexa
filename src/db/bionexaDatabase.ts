@@ -207,6 +207,12 @@ export interface DbWorkshop {
   skillsCovered: string[];
   approvalStatus?: WorkshopApprovalState;
   isApproved?: boolean;
+  eligibility?: string;
+  certificateInfo?: string;
+  officialSource?: string;
+  verificationStatus?: string;
+  verifiedBy?: string;
+  lastCheckedDate?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -1043,6 +1049,12 @@ export class BionexaDatabase {
     try { this.db.exec("ALTER TABLE workshops ADD COLUMN category TEXT DEFAULT '';"); } catch (_) {}
     try { this.db.exec("ALTER TABLE workshops ADD COLUMN approval_status TEXT NOT NULL DEFAULT 'approved';"); } catch (_) {}
     try { this.db.exec("ALTER TABLE workshops ADD COLUMN is_approved INTEGER NOT NULL DEFAULT 1;"); } catch (_) {}
+    try { this.db.exec("ALTER TABLE workshops ADD COLUMN eligibility TEXT DEFAULT '';"); } catch (_) {}
+    try { this.db.exec("ALTER TABLE workshops ADD COLUMN certificate_info TEXT DEFAULT '';"); } catch (_) {}
+    try { this.db.exec("ALTER TABLE workshops ADD COLUMN official_source TEXT DEFAULT '';"); } catch (_) {}
+    try { this.db.exec("ALTER TABLE workshops ADD COLUMN verification_status TEXT DEFAULT '';"); } catch (_) {}
+    try { this.db.exec("ALTER TABLE workshops ADD COLUMN verified_by TEXT DEFAULT '';"); } catch (_) {}
+    try { this.db.exec("ALTER TABLE workshops ADD COLUMN last_checked_date TEXT DEFAULT '';"); } catch (_) {}
     try { this.db.exec("CREATE INDEX IF NOT EXISTS idx_workshops_featured ON workshops(featured);"); } catch (_) {}
     try { this.db.exec("CREATE INDEX IF NOT EXISTS idx_workshops_approval ON workshops(approval_status, is_approved);"); } catch (_) {}
 
@@ -1780,13 +1792,19 @@ export class BionexaDatabase {
     const isApproved = approvalStatus === 'approved' && data.isApproved !== false;
     const capacityVal = Number.isFinite(Number(data.capacity)) && Number(data.capacity) > 0 ? Math.floor(Number(data.capacity)) : 0;
 
+    const verificationStatus =
+      data.verificationStatus ||
+      (approvalStatus === 'approved' ? 'Verified' : approvalStatus === 'pending' ? 'Pending Verification' : 'Unverified');
+
     this.db.prepare(`
       INSERT INTO workshops (
         id, name, description, organizer, instructor, category, date, time, duration,
         format, venue, registration_deadline, registration_link,
         availability, status, fees, capacity, image_url,
-        featured, skills_covered, approval_status, is_approved, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        featured, skills_covered, approval_status, is_approved,
+        eligibility, certificate_info, official_source, verification_status, verified_by, last_checked_date,
+        created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       id,
       data.name,
@@ -1810,6 +1828,12 @@ export class BionexaDatabase {
       JSON.stringify(data.skillsCovered || []),
       approvalStatus,
       isApproved ? 1 : 0,
+      data.eligibility || '',
+      data.certificateInfo || '',
+      data.officialSource || '',
+      verificationStatus,
+      data.verifiedBy || '',
+      data.lastCheckedDate || '',
       now,
       now
     );
@@ -1829,6 +1853,9 @@ export class BionexaDatabase {
     const approvalStatus = normalizeWorkshopApprovalStatus(merged.approvalStatus, merged.isApproved);
     const isApproved = approvalStatus === 'approved' && merged.isApproved !== false;
     const capacityVal = Number.isFinite(Number(merged.capacity)) && Number(merged.capacity) > 0 ? Math.floor(Number(merged.capacity)) : 0;
+    const verificationStatus =
+      merged.verificationStatus ||
+      (approvalStatus === 'approved' ? 'Verified' : approvalStatus === 'pending' ? 'Pending Verification' : 'Unverified');
 
     this.db.prepare(`
       UPDATE workshops SET
@@ -1836,7 +1863,9 @@ export class BionexaDatabase {
         time = ?, duration = ?, format = ?, venue = ?,
         registration_deadline = ?, registration_link = ?,
         availability = ?, status = ?, fees = ?, capacity = ?,
-        image_url = ?, featured = ?, skills_covered = ?, approval_status = ?, is_approved = ?, updated_at = ?
+        image_url = ?, featured = ?, skills_covered = ?, approval_status = ?, is_approved = ?,
+        eligibility = ?, certificate_info = ?, official_source = ?, verification_status = ?, verified_by = ?, last_checked_date = ?,
+        updated_at = ?
       WHERE id = ?
     `).run(
       merged.name,
@@ -1860,6 +1889,12 @@ export class BionexaDatabase {
       JSON.stringify(merged.skillsCovered || []),
       approvalStatus,
       isApproved ? 1 : 0,
+      merged.eligibility || '',
+      merged.certificateInfo || '',
+      merged.officialSource || '',
+      verificationStatus,
+      merged.verifiedBy || '',
+      merged.lastCheckedDate || '',
       merged.updatedAt,
       id
     );
@@ -3150,6 +3185,14 @@ export class BionexaDatabase {
       skillsCovered,
       approvalStatus,
       isApproved,
+      eligibility: r.eligibility || '',
+      certificateInfo: r.certificate_info || '',
+      officialSource: r.official_source || '',
+      verificationStatus:
+        r.verification_status ||
+        (approvalStatus === 'approved' ? 'Verified' : approvalStatus === 'pending' ? 'Pending Verification' : 'Unverified'),
+      verifiedBy: r.verified_by || '',
+      lastCheckedDate: r.last_checked_date || '',
       createdAt: r.created_at,
       updatedAt: r.updated_at
     };

@@ -16,10 +16,17 @@
 import {
   COURSE_CATEGORIES,
   classifyCoursePricing,
+  isValidCourseImageUrl,
   normalizeCourseApprovalStatus,
   normalizeCourseProviderType,
+  normalizeCourseStatus,
+  normalizeDeliveryMode,
   validateCourseRegistrationUrl,
 } from '../../src/services/courses/courseHelpers';
+import {
+  parseAndValidateImageDataUrl,
+  storeUploadedImage,
+} from '../../src/services/storage/mediaStorage';
 import {
   errorResponse,
   extractSubPath,
@@ -190,36 +197,45 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
       });
     }
 
-    const { dataUrl } = parsed.data;
-    if (typeof dataUrl !== 'string') {
-      return errorResponse(event, 400, 'Validation Error', 'Image data is required.', {
-        code: 'MISSING_IMAGE_DATA',
+    const { dataUrl, filename } = parsed.data;
+    const validated = parseAndValidateImageDataUrl(dataUrl, filename, 'course');
+    if (validated.valid === false) {
+      return errorResponse(event, 400, 'Validation Error', validated.error, {
+        code: 'INVALID_IMAGE_UPLOAD',
         allowedMethods: ['POST'],
       });
     }
 
-    const match = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp|gif);base64,([A-Za-z0-9+/=]+)$/i);
-    if (!match) {
-      return errorResponse(
-        event,
-        400,
-        'Validation Error',
-        'Unsupported image format. Please upload PNG, JPG, WEBP, or GIF.',
-        { code: 'UNSUPPORTED_IMAGE_FORMAT', allowedMethods: ['POST'] }
-      );
-    }
-
-    const buffer = Buffer.from(match[2], 'base64');
-    if (buffer.length > 5 * 1024 * 1024) {
-      return errorResponse(event, 400, 'Validation Error', 'Image must be 5 MB or smaller.', {
-        code: 'IMAGE_TOO_LARGE',
-        allowedMethods: ['POST'],
-      });
+    if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      try {
+        const stored = await storeUploadedImage({
+          dataUrl,
+          filename,
+          folder: 'courses',
+        });
+        return jsonResponse(
+          event,
+          201,
+          {
+            success: true,
+            imageUrl: stored.imageUrl,
+            storage: stored.storage,
+            sizeBytes: stored.sizeBytes,
+          },
+          ['POST']
+        );
+      } catch (err) {
+        console.error('[admin-courses upload-image] Storage failed:', err);
+        return errorResponse(event, 502, 'Upload Error', 'Failed to store course banner image.', {
+          code: 'IMAGE_STORAGE_FAILED',
+          allowedMethods: ['POST'],
+        });
+      }
     }
 
     return serviceUnavailableResponse(
       event,
-      'Local disk uploads are unavailable in Netlify serverless functions. Provide a verified HTTPS image URL.',
+      'Local disk uploads are unavailable in Netlify serverless functions. Configure Supabase Storage or provide a verified HTTPS image URL.',
       'PERSISTENT_STORAGE_NOT_CONFIGURED',
       ['POST']
     );
@@ -267,6 +283,17 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
       );
     }
 
+    const imageUrl = sanitizeString(body.imageUrl || '');
+    if (imageUrl && !isValidCourseImageUrl(imageUrl)) {
+      return errorResponse(
+        event,
+        400,
+        'Validation Error',
+        'Course image URL must be a valid https:// or uploaded image path.',
+        { code: 'INVALID_IMAGE_URL', allowedMethods: ['POST'] }
+      );
+    }
+
     if (!repo) {
       return serviceUnavailableResponse(
         event,
@@ -276,19 +303,37 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
       );
     }
 
+    const approvalStatus = normalizeCourseApprovalStatus(body.approvalStatus || 'approved', body.isApproved);
     const course = await repo.createCourse({
-      ...body,
       title: name,
       name,
       provider,
       providerType: normalizeCourseProviderType(body.providerType),
+      instructor: sanitizeString(body.instructor || ''),
+      category: sanitizeString(body.category || 'Biotechnology'),
       description,
       duration,
+      level: sanitizeString(body.level || 'Intermediate'),
+      deliveryMode: normalizeDeliveryMode(body.deliveryMode || body.mode),
       fees,
+      price: fees,
       pricingType: classifyCoursePricing(fees, body.pricingType),
+      eligibility: sanitizeString(body.eligibility || ''),
+      certificateInfo: sanitizeString(body.certificateInfo || ''),
+      registrationDeadline: sanitizeString(body.registrationDeadline || ''),
       registrationUrl: urlCheck.normalizedUrl,
       registrationLink: urlCheck.normalizedUrl,
-      approvalStatus: normalizeCourseApprovalStatus(body.approvalStatus || 'approved', body.isApproved),
+      availability: sanitizeString(body.availability || 'Available'),
+      status: normalizeCourseStatus(body.status, body.availability),
+      imageUrl,
+      featured: approvalStatus === 'approved' ? Boolean(body.featured) : false,
+      curriculum: Array.isArray(body.curriculum)
+        ? body.curriculum.map((s: unknown) => sanitizeString(s)).filter(Boolean)
+        : Array.isArray(body.syllabus)
+        ? body.syllabus.map((s: unknown) => sanitizeString(s)).filter(Boolean)
+        : [],
+      approvalStatus,
+      isApproved: approvalStatus === 'approved',
     });
     await repo
       .recordAdminAuditLog({
@@ -381,6 +426,10 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
         allowedMethods: ['PATCH'],
       });
     }
+    const quickUpdates: Record<string, unknown> = {};
+    if (parsed.data.status !== undefined) quickUpdates.status = normalizeCourseStatus(parsed.data.status);
+    if (parsed.data.availability !== undefined) quickUpdates.availability = sanitizeString(parsed.data.availability);
+    if (parsed.data.featured !== undefined) quickUpdates.featured = Boolean(parsed.data.featured);
     const regUrl = sanitizeString(parsed.data.registrationUrl || parsed.data.registrationLink);
     if (regUrl) {
       const urlCheck = validateCourseRegistrationUrl(regUrl);
@@ -393,8 +442,8 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
           { code: 'INVALID_URL', allowedMethods: ['PATCH'] }
         );
       }
-      parsed.data.registrationUrl = urlCheck.normalizedUrl;
-      parsed.data.registrationLink = urlCheck.normalizedUrl;
+      quickUpdates.registrationUrl = urlCheck.normalizedUrl;
+      quickUpdates.registrationLink = urlCheck.normalizedUrl;
     }
     if (!repo) {
       return serviceUnavailableResponse(
@@ -404,7 +453,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
         ['PATCH']
       );
     }
-    const course = await repo.updateCourse(courseId, parsed.data);
+    const course = await repo.updateCourse(courseId, quickUpdates);
     return jsonResponse(event, 200, { success: true, course }, ['PATCH']);
   }
 
@@ -437,8 +486,45 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
         allowedMethods: ['PUT', 'DELETE'],
       });
     }
-    const regUrl = sanitizeString(parsed.data.registrationUrl ?? parsed.data.registrationLink);
-    if (parsed.data.registrationUrl !== undefined || parsed.data.registrationLink !== undefined) {
+    const body = parsed.data;
+    const allowedUpdates: Record<string, unknown> = {};
+    if (body.title !== undefined || body.name !== undefined) allowedUpdates.title = sanitizeString(body.title ?? body.name);
+    if (body.provider !== undefined) allowedUpdates.provider = sanitizeString(body.provider);
+    if (body.providerType !== undefined) allowedUpdates.providerType = normalizeCourseProviderType(body.providerType);
+    if (body.instructor !== undefined) allowedUpdates.instructor = sanitizeString(body.instructor);
+    if (body.category !== undefined) allowedUpdates.category = sanitizeString(body.category);
+    if (body.description !== undefined) allowedUpdates.description = sanitizeString(body.description);
+    if (body.duration !== undefined) allowedUpdates.duration = sanitizeString(body.duration);
+    if (body.level !== undefined) allowedUpdates.level = sanitizeString(body.level);
+    if (body.deliveryMode !== undefined || body.mode !== undefined) {
+      allowedUpdates.deliveryMode = normalizeDeliveryMode(body.deliveryMode ?? body.mode);
+    }
+    if (body.fees !== undefined || body.price !== undefined) {
+      const feesVal = sanitizeString(body.fees ?? body.price);
+      allowedUpdates.fees = feesVal;
+      allowedUpdates.pricingType = classifyCoursePricing(feesVal, body.pricingType);
+    } else if (body.pricingType !== undefined) {
+      allowedUpdates.pricingType = classifyCoursePricing(existing.fees, body.pricingType);
+    }
+    if (body.eligibility !== undefined) allowedUpdates.eligibility = sanitizeString(body.eligibility);
+    if (body.certificateInfo !== undefined) allowedUpdates.certificateInfo = sanitizeString(body.certificateInfo);
+    if (body.registrationDeadline !== undefined) allowedUpdates.registrationDeadline = sanitizeString(body.registrationDeadline);
+    if (body.availability !== undefined) allowedUpdates.availability = sanitizeString(body.availability);
+    if (body.status !== undefined) allowedUpdates.status = normalizeCourseStatus(body.status);
+    if (body.featured !== undefined) allowedUpdates.featured = Boolean(body.featured);
+    if (Array.isArray(body.curriculum) || Array.isArray(body.syllabus)) {
+      const items = Array.isArray(body.curriculum) ? body.curriculum : body.syllabus;
+      allowedUpdates.curriculum = items.map((s: unknown) => sanitizeString(s)).filter(Boolean);
+    }
+    if (body.approvalStatus !== undefined) {
+      const nextApproval = normalizeCourseApprovalStatus(body.approvalStatus);
+      allowedUpdates.approvalStatus = nextApproval;
+      allowedUpdates.isApproved = nextApproval === 'approved';
+      if (nextApproval !== 'approved') allowedUpdates.featured = false;
+    }
+
+    const regUrl = sanitizeString(body.registrationUrl ?? body.registrationLink);
+    if (body.registrationUrl !== undefined || body.registrationLink !== undefined) {
       const urlCheck = validateCourseRegistrationUrl(regUrl);
       if (!urlCheck.valid) {
         return errorResponse(
@@ -449,9 +535,24 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
           { code: 'INVALID_URL', allowedMethods: ['PUT', 'DELETE'] }
         );
       }
-      parsed.data.registrationUrl = urlCheck.normalizedUrl;
-      parsed.data.registrationLink = urlCheck.normalizedUrl;
+      allowedUpdates.registrationUrl = urlCheck.normalizedUrl;
+      allowedUpdates.registrationLink = urlCheck.normalizedUrl;
     }
+
+    if (body.imageUrl !== undefined) {
+      const nextImg = sanitizeString(body.imageUrl);
+      if (nextImg && !isValidCourseImageUrl(nextImg)) {
+        return errorResponse(
+          event,
+          400,
+          'Validation Error',
+          'Course image URL must be a valid https:// or uploaded image path.',
+          { code: 'INVALID_IMAGE_URL', allowedMethods: ['PUT', 'DELETE'] }
+        );
+      }
+      allowedUpdates.imageUrl = nextImg;
+    }
+
     if (!repo) {
       return serviceUnavailableResponse(
         event,
@@ -460,7 +561,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
         ['PUT', 'DELETE']
       );
     }
-    const course = await repo.updateCourse(courseId, parsed.data);
+    const course = await repo.updateCourse(courseId, allowedUpdates);
     await repo
       .recordAdminAuditLog({
         adminUserId: auth.user.id,

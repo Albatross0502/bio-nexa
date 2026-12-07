@@ -82,6 +82,7 @@ export const Navbar: React.FC = () => {
   ];
 
   const moreNavLinks = [
+    { label: 'Live Job Portal', path: '/live-job-portal' },
     { label: 'Roles Guide (200+)', path: '/career-directory/roles' },
     { label: 'Indian Hubs & Locations', path: '/career-directory/locations' },
     { label: 'Salary Guide & PDF', path: '/career-directory/salary-guide' },
@@ -100,6 +101,7 @@ export const Navbar: React.FC = () => {
 
   const navLinks = [
     ...primaryNavLinks,
+    { label: 'Live Job Portal', path: '/live-job-portal' },
     { label: 'Opportunities', path: '/opportunities' },
     { label: 'Internships', path: '/internships' },
     { label: 'Workshops', path: '/workshops' },

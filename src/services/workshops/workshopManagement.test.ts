@@ -4,8 +4,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { BionexaDatabase } from '../../db/bionexaDatabase';
 import {
+  PDF_WORKSHOP_SUBJECT_CATEGORIES,
   WORKSHOP_CATEGORIES,
+  WORKSHOP_TRAINING_TOPICS,
+  INDIAN_TRAINING_PROVIDERS,
   extractWorkshopCategories,
+  extractWorkshopProviders,
+  extractWorkshopLocations,
+  mapWorkshopCategoryToCanonicalSubject,
+  getWorkshopVerificationState,
   isValidWorkshopRegistrationUrl,
   validateWorkshopRegistrationUrl,
   validateWorkshopSubmissionPayload,
@@ -491,5 +498,140 @@ describe('Phase 08: Workshops Management System', () => {
     assert.ok(categories.includes('Cell Biology & Immunology'));
     const filteredActive = filterWorkshops(unified, { includeExpired: false });
     assert.equal(filteredActive.some((w) => w.id === 'ws-expired-auto-p12'), false);
+  });
+
+  it('14. Phase 5: exposes all 10 canonical PDF subject categories, 25 training skills, and verified HTTPS provider portals', () => {
+    assert.equal(PDF_WORKSHOP_SUBJECT_CATEGORIES.length, 10);
+    assert.equal(WORKSHOP_TRAINING_TOPICS.length, 25);
+    assert.ok(INDIAN_TRAINING_PROVIDERS.length >= 16);
+
+    for (const provider of INDIAN_TRAINING_PROVIDERS) {
+      assert.ok(provider.officialUrl.startsWith('https://'), `Expected https URL for ${provider.name}`);
+      assert.ok(provider.verificationNote.length > 10);
+      assert.ok(provider.focusAreas.length >= 1);
+    }
+
+    assert.equal(
+      mapWorkshopCategoryToCanonicalSubject('Genomics & Gene Editing'),
+      'Molecular Biology and Genetic Engineering'
+    );
+    assert.equal(
+      mapWorkshopCategoryToCanonicalSubject('Bioinformatics & Computational Biology'),
+      'Bioinformatics and Computational Biology'
+    );
+    assert.equal(
+      mapWorkshopCategoryToCanonicalSubject('Cell Biology & Immunology'),
+      'Cell Culture, Stem Cells and Tissue Engineering'
+    );
+    assert.equal(
+      mapWorkshopCategoryToCanonicalSubject('Bioprocess & Regulatory GMP'),
+      'Industrial Biotechnology and Bioprocess Engineering'
+    );
+  });
+
+  it('15. Phase 5: computes honest workshop verification and lifecycle states without presenting expired/broken items as open', () => {
+    const fixedNow = new Date('2026-12-07T12:00:00Z');
+
+    const openState = getWorkshopVerificationState(
+      {
+        approvalStatus: 'approved',
+        isApproved: true,
+        status: 'upcoming',
+        availability: 'Open',
+        date: '2027-01-15',
+        registrationDeadline: '2027-01-05',
+        registrationUrl: 'https://www.igib.res.in/workshops/pcr',
+      },
+      fixedNow
+    );
+    assert.equal(openState.verificationLabel, 'Verified');
+    assert.equal(openState.lifecycleLabel, 'Registration Open');
+    assert.equal(openState.isActionable, true);
+
+    const expiredDeadline = getWorkshopVerificationState(
+      {
+        approvalStatus: 'approved',
+        isApproved: true,
+        status: 'upcoming',
+        availability: 'Open',
+        date: '2026-12-20',
+        registrationDeadline: '2026-12-01',
+        registrationUrl: 'https://www.igib.res.in/workshops/pcr',
+      },
+      fixedNow
+    );
+    assert.equal(expiredDeadline.lifecycleLabel, 'Expired');
+    assert.equal(expiredDeadline.isActionable, false);
+
+    const brokenLink = getWorkshopVerificationState(
+      {
+        approvalStatus: 'pending',
+        isApproved: false,
+        status: 'upcoming',
+        availability: 'Open',
+        date: '2027-02-10',
+        registrationUrl: 'https://example.com/placeholder',
+      },
+      fixedNow
+    );
+    assert.equal(brokenLink.verificationLabel, 'Pending Verification');
+    assert.equal(brokenLink.lifecycleLabel, 'Link Unavailable');
+    assert.equal(brokenLink.isActionable, false);
+  });
+
+  it('16. Phase 5: persists eligibility, certificateInfo, officialSource, and verification metadata in SQLite and filters by provider/location/canonical subject', () => {
+    const created = db.createWorkshop({
+      id: 'ws-meta-p5-001',
+      name: 'Hands-On qPCR & Molecular Cloning Training',
+      description: 'Intensive wet-lab workshop covering primer design, qPCR quantification, and Gibson assembly.',
+      organizer: 'CSIR-IGIB New Delhi',
+      instructor: 'Dr. S. Maiti',
+      category: 'Genomics & Gene Editing',
+      date: '2027-03-10',
+      time: '09:30 AM IST',
+      duration: '3 Days',
+      format: 'Offline',
+      venue: 'New Delhi (CSIR-IGIB Campus)',
+      registrationDeadline: '2027-03-01',
+      registrationLink: 'https://www.igib.res.in/training/qpcr',
+      availability: 'Open',
+      status: 'upcoming',
+      fees: '₹3,000',
+      capacity: 30,
+      featured: false,
+      skillsCovered: ['PCR and qPCR', 'Molecular cloning'],
+      approvalStatus: 'approved',
+      isApproved: true,
+      eligibility: 'B.Sc / M.Sc / B.Tech Biotechnology & Life Sciences',
+      certificateInfo: 'Official CSIR-IGIB completion certificate upon 100% lab attendance',
+      officialSource: 'https://www.igib.res.in/',
+      verificationStatus: 'Verified',
+      verifiedBy: 'admin@bio-inexa.org',
+      lastCheckedDate: '2026-12-07',
+    });
+
+    const fetched = db.getWorkshopById(created.id);
+    assert.ok(fetched);
+    assert.equal(fetched.eligibility, 'B.Sc / M.Sc / B.Tech Biotechnology & Life Sciences');
+    assert.equal(fetched.certificateInfo, 'Official CSIR-IGIB completion certificate upon 100% lab attendance');
+    assert.equal(fetched.officialSource, 'https://www.igib.res.in/');
+    assert.equal(fetched.verificationStatus, 'Verified');
+    assert.equal(fetched.verifiedBy, 'admin@bio-inexa.org');
+    assert.equal(fetched.lastCheckedDate, '2026-12-07');
+
+    const unified = mapApiWorkshopToUnified(fetched);
+    const providers = extractWorkshopProviders([unified]);
+    const locations = extractWorkshopLocations([unified]);
+    assert.ok(providers.includes('CSIR-IGIB New Delhi'));
+    assert.ok(locations.includes('New Delhi (CSIR-IGIB Campus)'));
+
+    const byCanonical = filterWorkshops([unified], {
+      category: 'Molecular Biology and Genetic Engineering',
+      provider: 'CSIR-IGIB New Delhi',
+      location: 'New Delhi',
+      includeExpired: false,
+    });
+    assert.equal(byCanonical.length, 1);
+    assert.equal(byCanonical[0].id, created.id);
   });
 });

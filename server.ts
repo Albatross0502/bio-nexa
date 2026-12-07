@@ -84,7 +84,9 @@ import {
   validateInternshipSubmissionPayload,
 } from './src/services/internships/internshipHelpers.js';
 import {
+  isValidWorkshopImageUrl,
   isWorkshopExpired,
+  mapWorkshopCategoryToCanonicalSubject,
   normalizeWorkshopApprovalStatus,
   validateWorkshopRegistrationUrl,
   validateWorkshopSubmissionPayload,
@@ -901,21 +903,45 @@ app.get('/api/internships/:id', (req: Request, res: Response) => {
   }
 });
 
-// GET /api/workshops (supports status, format, category, featured, search, includeExpired, page, limit)
+// GET /api/workshops (supports status, format, category, provider, location, featured, search, includeExpired, page, limit)
 app.get('/api/workshops', (req: Request, res: Response) => {
   try {
     bionexaDb.expirePastWorkshops();
-    const { status, format, category, featured, search, includeExpired } = req.query;
+    const { status, format, category, provider, location, featured, search, includeExpired } = req.query;
+    const categoryFilter = typeof category === 'string' && category !== 'all' ? category.trim() : '';
+    const providerFilter = typeof provider === 'string' && provider !== 'all' ? provider.trim().toLowerCase() : '';
+    const locationFilter = typeof location === 'string' && location !== 'all' ? location.trim().toLowerCase() : '';
+
     const allWorkshops = bionexaDb.getWorkshops({
       onlyApproved: true,
       status: typeof status === 'string' && status !== 'all' ? status : undefined,
       format: typeof format === 'string' && format !== 'all' ? format : undefined,
-      category: typeof category === 'string' && category !== 'all' ? category : undefined,
       featured: featured === 'true' ? true : featured === 'false' ? false : undefined,
       search: typeof search === 'string' ? search : undefined,
       includeExpired: includeExpired === 'false' ? false : true,
     });
-    const formatted = allWorkshops.map(formatWorkshopForAdmin);
+
+    const filteredWorkshops = allWorkshops.filter((ws) => {
+      if (categoryFilter) {
+        const rawCat = (ws.category || '').trim().toLowerCase();
+        const canonicalCat = mapWorkshopCategoryToCanonicalSubject(ws.category).toLowerCase();
+        const targetLower = categoryFilter.toLowerCase();
+        if (rawCat !== targetLower && canonicalCat !== targetLower) {
+          return false;
+        }
+      }
+      if (providerFilter) {
+        const orgHay = `${ws.organizer || ''} ${ws.instructor || ''}`.toLowerCase();
+        if (!orgHay.includes(providerFilter)) return false;
+      }
+      if (locationFilter) {
+        const locHay = `${ws.venue || ''} ${ws.format || ''}`.toLowerCase();
+        if (!locHay.includes(locationFilter)) return false;
+      }
+      return true;
+    });
+
+    const formatted = filteredWorkshops.map(formatWorkshopForAdmin);
     const { page, limit } = parsePaginationParams(req.query as Record<string, unknown>, {
       defaultLimit: 100,
       maxLimit: 100
@@ -930,7 +956,8 @@ app.get('/api/workshops', (req: Request, res: Response) => {
       workshops: paginated.items
     });
   } catch (err: any) {
-    sendApiError(res, 500, 'Internal Server Error', 'WORKSHOPS_FETCH_FAILED', err.message || 'Failed to retrieve workshops.');
+    console.error('[GET /api/workshops] Failed:', err);
+    sendApiError(res, 500, 'Internal Server Error', 'WORKSHOPS_FETCH_FAILED', 'Failed to retrieve workshops.');
   }
 });
 
@@ -972,6 +999,7 @@ app.post('/api/workshops/submit', (req: Request, res: Response) => {
       skillsCovered: s.skillsCovered,
       approvalStatus: 'pending',
       isApproved: false,
+      verificationStatus: 'Pending Verification',
     });
 
     res.status(201).json({
@@ -981,7 +1009,8 @@ app.post('/api/workshops/submit', (req: Request, res: Response) => {
       workshop: formatWorkshopForAdmin(created),
     });
   } catch (err: any) {
-    sendApiError(res, 500, 'Database Error', 'WORKSHOP_SUBMIT_FAILED', err.message || 'Failed to submit workshop.');
+    console.error('[POST /api/workshops/submit] Failed:', err);
+    sendApiError(res, 500, 'Database Error', 'WORKSHOP_SUBMIT_FAILED', 'Failed to submit workshop.');
   }
 });
 
@@ -996,7 +1025,8 @@ app.get('/api/workshops/:id', (req: Request, res: Response) => {
     }
     res.json({ success: true, workshop: formatWorkshopForAdmin(workshop) });
   } catch (err: any) {
-    sendApiError(res, 500, 'Internal Server Error', 'WORKSHOP_FETCH_FAILED', err.message || 'Failed to retrieve workshop.');
+    console.error('[GET /api/workshops/:id] Failed:', err);
+    sendApiError(res, 500, 'Internal Server Error', 'WORKSHOP_FETCH_FAILED', 'Failed to retrieve workshop.');
   }
 });
 
@@ -1456,6 +1486,18 @@ app.post('/api/opportunities', (req: Request, res: Response) => {
       return;
     }
 
+    const rawSourceUrl = sanitizeString(body.sourceUrl || body.source?.originalUrl);
+    if (rawSourceUrl && !isValidHttpUrl(rawSourceUrl)) {
+      sendApiError(
+        res,
+        400,
+        'Validation Error',
+        'INVALID_URL',
+        'Invalid sourceUrl: Must be a valid URL starting with http:// or https://'
+      );
+      return;
+    }
+
     if (contactEmail && !isValidEmailAddress(contactEmail)) {
       sendApiError(
         res,
@@ -1494,7 +1536,7 @@ app.post('/api/opportunities', (req: Request, res: Response) => {
       salaryTier: sanitizeString(body.salaryTier) || 'not_disclosed',
       deadline: sanitizeString(body.deadline) || '',
       sourceName: sanitizeString(body.sourceName || body.source?.name) || 'Direct Employer / Organizer Submission',
-      sourceUrl: sanitizeString(body.sourceUrl || body.source?.originalUrl) || applicationUrl,
+      sourceUrl: rawSourceUrl || applicationUrl,
       applicationUrl,
       contactEmail,
       workshopDetails: body.workshopDetails && typeof body.workshopDetails === 'object' ? body.workshopDetails : null,
@@ -1509,7 +1551,8 @@ app.post('/api/opportunities', (req: Request, res: Response) => {
       message: 'Opportunity submitted successfully and queued for BIO-INEXA administrator verification.'
     });
   } catch (err: any) {
-    sendApiError(res, 500, 'Internal Server Error', 'OPPORTUNITY_SUBMIT_FAILED', err.message || 'Failed to save opportunity submission.');
+    console.error('[POST /api/opportunities] Failed:', err);
+    sendApiError(res, 500, 'Internal Server Error', 'OPPORTUNITY_SUBMIT_FAILED', 'Failed to save opportunity submission.');
   }
 });
 
@@ -2399,6 +2442,12 @@ function formatWorkshopForAdmin(w: DbWorkshop) {
     approvalStatus,
     isApproved: approvalStatus === 'approved',
     isExpired: expired,
+    eligibility: w.eligibility || '',
+    certificateInfo: w.certificateInfo || '',
+    officialSource: w.officialSource || '',
+    verificationStatus: w.verificationStatus || (approvalStatus === 'approved' ? 'Verified' : 'Pending Verification'),
+    verifiedBy: w.verifiedBy || '',
+    lastCheckedDate: w.lastCheckedDate || '',
   };
 }
 
@@ -3154,9 +3203,24 @@ app.post('/api/admin/workshops', requireAdminPermission('workshops:write'), (req
       capacity = Math.floor(parsedCap);
     }
 
+    const imageUrl = sanitizeString(body.imageUrl || '');
+    if (imageUrl && !isValidWorkshopImageUrl(imageUrl)) {
+      res.status(400).json({ error: 'Validation Error', message: 'Banner image URL must be a valid https:// or uploaded image path.' });
+      return;
+    }
+
+    const officialSource = sanitizeString(body.officialSource || '');
+    if (officialSource && !isValidHttpUrl(officialSource)) {
+      res.status(400).json({ error: 'Validation Error', message: 'Official source URL must start with http:// or https://.' });
+      return;
+    }
+
     const approvalStatus = body.approvalStatus !== undefined
       ? normalizeWorkshopApprovalStatus(body.approvalStatus, body.isApproved)
       : 'approved';
+    const todayIso = new Date().toISOString().split('T')[0];
+    const adminUsername = (req as any).adminUser?.username || '';
+    const verificationStatus = sanitizeString(body.verificationStatus || '') || (approvalStatus === 'approved' ? 'Verified' : 'Pending Verification');
 
     const ws = bionexaDb.createWorkshop({
       name,
@@ -3175,17 +3239,24 @@ app.post('/api/admin/workshops', requireAdminPermission('workshops:write'), (req
       status,
       fees: sanitizeString(body.fees || ''),
       capacity,
-      imageUrl: sanitizeString(body.imageUrl || ''),
+      imageUrl,
       featured: approvalStatus === 'approved' ? Boolean(body.featured) : false,
       skillsCovered: Array.isArray(body.skillsCovered) ? body.skillsCovered : [],
       approvalStatus,
       isApproved: approvalStatus === 'approved',
+      eligibility: sanitizeString(body.eligibility || ''),
+      certificateInfo: sanitizeString(body.certificateInfo || ''),
+      officialSource: officialSource || urlCheck.normalizedUrl || registrationLink,
+      verificationStatus,
+      verifiedBy: approvalStatus === 'approved' ? (sanitizeString(body.verifiedBy || '') || adminUsername) : '',
+      lastCheckedDate: sanitizeString(body.lastCheckedDate || '') || (approvalStatus === 'approved' ? todayIso : ''),
     });
 
     auditAdminAction(req, 'ADMIN_WORKSHOP_CREATED', 'workshop', ws.id, { name: ws.name, approvalStatus });
     res.status(201).json({ success: true, workshop: formatWorkshopForAdmin(ws) });
   } catch (err: any) {
-    res.status(500).json({ error: 'Database Error', message: err.message });
+    console.error('[POST /api/admin/workshops] Failed:', err);
+    res.status(500).json({ error: 'Database Error', message: 'Failed to create workshop.' });
   }
 });
 
@@ -3207,7 +3278,8 @@ app.post('/api/admin/workshops/expire-scan', requireAdminPermission('workshops:w
           : 'All workshops are already up to date; no newly expired workshops found.',
     });
   } catch (err: any) {
-    res.status(500).json({ error: 'Database Error', message: err.message });
+    console.error('[POST /api/admin/workshops/expire-scan] Failed:', err);
+    res.status(500).json({ error: 'Database Error', message: 'Failed to run workshop expiry scan.' });
   }
 });
 
@@ -3259,13 +3331,39 @@ app.put('/api/admin/workshops/:id', requireAdminPermission('workshops:write'), (
     if (Array.isArray(body.skillsCovered)) updates.skillsCovered = body.skillsCovered;
     if (body.status) updates.status = body.status;
     if (body.availability !== undefined) updates.availability = sanitizeString(body.availability);
-    if (body.imageUrl !== undefined) updates.imageUrl = sanitizeString(body.imageUrl);
+    if (body.imageUrl !== undefined) {
+      const nextImg = sanitizeString(body.imageUrl);
+      if (nextImg && !isValidWorkshopImageUrl(nextImg)) {
+        res.status(400).json({ error: 'Validation Error', message: 'Banner image URL must be a valid https:// or uploaded image path.' });
+        return;
+      }
+      updates.imageUrl = nextImg;
+    }
+    if (body.eligibility !== undefined) updates.eligibility = sanitizeString(body.eligibility);
+    if (body.certificateInfo !== undefined) updates.certificateInfo = sanitizeString(body.certificateInfo);
+    if (body.officialSource !== undefined) {
+      const nextSrc = sanitizeString(body.officialSource);
+      if (nextSrc && !isValidHttpUrl(nextSrc)) {
+        res.status(400).json({ error: 'Validation Error', message: 'Official source URL must start with http:// or https://.' });
+        return;
+      }
+      updates.officialSource = nextSrc;
+    }
+    if (body.verificationStatus !== undefined) updates.verificationStatus = sanitizeString(body.verificationStatus);
+    if (body.verifiedBy !== undefined) updates.verifiedBy = sanitizeString(body.verifiedBy);
+    if (body.lastCheckedDate !== undefined) updates.lastCheckedDate = sanitizeString(body.lastCheckedDate);
     if (body.featured !== undefined) updates.featured = Boolean(body.featured);
     if (body.approvalStatus !== undefined) {
       const nextStatus = normalizeWorkshopApprovalStatus(body.approvalStatus);
       updates.approvalStatus = nextStatus;
       updates.isApproved = nextStatus === 'approved';
-      if (nextStatus !== 'approved') updates.featured = false;
+      if (nextStatus === 'approved') {
+        updates.verificationStatus = updates.verificationStatus || 'Verified';
+        updates.verifiedBy = updates.verifiedBy || (req as any).adminUser?.username || '';
+        updates.lastCheckedDate = updates.lastCheckedDate || new Date().toISOString().split('T')[0];
+      } else {
+        updates.featured = false;
+      }
     }
 
     const updated = bionexaDb.updateWorkshop(id, updates);
@@ -3277,7 +3375,8 @@ app.put('/api/admin/workshops/:id', requireAdminPermission('workshops:write'), (
     auditAdminAction(req, 'ADMIN_WORKSHOP_UPDATED', 'workshop', id);
     res.json({ success: true, workshop: formatWorkshopForAdmin(updated) });
   } catch (err: any) {
-    res.status(500).json({ error: 'Database Error', message: err.message });
+    console.error('[PUT /api/admin/workshops/:id] Failed:', err);
+    res.status(500).json({ error: 'Database Error', message: 'Failed to update workshop.' });
   }
 });
 
@@ -3297,8 +3396,12 @@ app.patch('/api/admin/workshops/:id/status', requireAdminPermission('workshops:w
     const updates: Partial<DbWorkshop> = {
       approvalStatus: rawStatus,
       isApproved: rawStatus === 'approved',
+      verificationStatus: rawStatus === 'approved' ? 'Verified' : 'Pending Verification',
     };
-    if (rawStatus !== 'approved') {
+    if (rawStatus === 'approved') {
+      updates.verifiedBy = (req as any).adminUser?.username || '';
+      updates.lastCheckedDate = new Date().toISOString().split('T')[0];
+    } else {
       updates.featured = false;
     }
 
@@ -3311,7 +3414,8 @@ app.patch('/api/admin/workshops/:id/status', requireAdminPermission('workshops:w
     auditAdminAction(req, 'ADMIN_WORKSHOP_APPROVAL_UPDATED', 'workshop', id, { approvalStatus: rawStatus });
     res.json({ success: true, workshop: formatWorkshopForAdmin(updated) });
   } catch (err: any) {
-    res.status(500).json({ error: 'Database Error', message: err.message });
+    console.error('[PATCH /api/admin/workshops/:id/status] Failed:', err);
+    res.status(500).json({ error: 'Database Error', message: 'Failed to update workshop approval status.' });
   }
 });
 
@@ -3333,7 +3437,8 @@ app.patch('/api/admin/workshops/:id/quick', requireAdminPermission('workshops:wr
     auditAdminAction(req, 'ADMIN_WORKSHOP_QUICK_UPDATED', 'workshop', id);
     res.json({ success: true, workshop: formatWorkshopForAdmin(updated) });
   } catch (err: any) {
-    res.status(500).json({ error: 'Database Error', message: err.message });
+    console.error('[PATCH /api/admin/workshops/:id/quick] Failed:', err);
+    res.status(500).json({ error: 'Database Error', message: 'Failed to update workshop.' });
   }
 });
 
@@ -3351,7 +3456,8 @@ app.delete('/api/admin/workshops/:id', requireAdminPermission('workshops:delete'
     auditAdminAction(req, 'ADMIN_WORKSHOP_DELETED', 'workshop', id);
     res.json({ success: true, message: `Workshop ${id} permanently deleted.` });
   } catch (err: any) {
-    res.status(500).json({ error: 'Database Error', message: err.message });
+    console.error('[DELETE /api/admin/workshops/:id] Failed:', err);
+    res.status(500).json({ error: 'Database Error', message: 'Failed to delete workshop.' });
   }
 });
 

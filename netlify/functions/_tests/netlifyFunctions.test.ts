@@ -39,6 +39,8 @@ import {
 } from '../_shared/supabaseSyncRunner';
 import { SyncInProgressError } from '../../../src/services/jobs/opportunitySyncEngine';
 import { requireServerlessAdminAuthAsync } from '../_shared/serverlessAuth';
+import { parseRoute } from '../../../src/utils/routeMatcher';
+import { getRouteSeoMetadata } from '../../../src/services/seo/seoManager';
 import type { NetlifyEvent } from '../_shared/http';
 
 const WORKSPACE_ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
@@ -266,12 +268,20 @@ test('public catalog endpoints return genuine jobs, workshops, courses, announce
   assert.equal(highlightsRes.statusCode, 200);
   assert.ok(JSON.parse(highlightsRes.body).highlights.heroBadge);
 
-  const internshipsRes = await internshipsHandler(makeEvent({ path: '/api/internships' }));
-  assert.equal(internshipsRes.statusCode, 200);
-  const internshipsData = JSON.parse(internshipsRes.body);
-  assert.equal(internshipsData.success, true);
-  assert.ok(internshipsData.internships.length >= 4);
-  assert.ok(['paid', 'unpaid'].includes(internshipsData.internships[0].compensationType));
+  const allInternshipsRes = await internshipsHandler(
+    makeEvent({ path: '/api/internships', queryStringParameters: { includeExpired: 'true' } })
+  );
+  assert.equal(allInternshipsRes.statusCode, 200);
+  const allInternshipsData = JSON.parse(allInternshipsRes.body);
+  assert.equal(allInternshipsData.success, true);
+  assert.ok(allInternshipsData.internships.length >= 4);
+  assert.ok(['paid', 'unpaid'].includes(allInternshipsData.internships[0].compensationType));
+
+  const activeInternshipsRes = await internshipsHandler(makeEvent({ path: '/api/internships' }));
+  assert.equal(activeInternshipsRes.statusCode, 200);
+  const activeInternshipsData = JSON.parse(activeInternshipsRes.body);
+  assert.equal(activeInternshipsData.success, true);
+  assert.ok(activeInternshipsData.internships.every((i: any) => !i.isExpired));
 
   const paidInternshipsRes = await internshipsHandler(
     makeEvent({ path: '/api/internships', queryStringParameters: { compensation: 'paid', includeExpired: 'true' } })
@@ -1000,13 +1010,30 @@ test('Phase 12: public workshops endpoint supports category/includeExpired filte
     makeEvent({
       httpMethod: 'GET',
       path: '/api/workshops',
-      queryStringParameters: { category: 'Genomics & Gene Editing', includeExpired: 'false' },
+      queryStringParameters: { category: 'Bioinformatics & Computational Biology', includeExpired: 'false' },
     })
   );
   assert.equal(byCategory.statusCode, 200);
   const catBody = JSON.parse(byCategory.body);
   assert.ok(catBody.workshops.length >= 1);
-  assert.ok(catBody.workshops.every((w: any) => w.category === 'Genomics & Gene Editing' && !w.isExpired));
+  assert.ok(
+    catBody.workshops.every(
+      (w: any) => w.category === 'Bioinformatics & Computational Biology' && !w.isExpired
+    )
+  );
+
+  // Verify expired workshop is returned when includeExpired=true and accurately flagged
+  const includeExpRes = await workshopsHandler(
+    makeEvent({
+      httpMethod: 'GET',
+      path: '/api/workshops',
+      queryStringParameters: { category: 'Genomics & Gene Editing', includeExpired: 'true' },
+    })
+  );
+  assert.equal(includeExpRes.statusCode, 200);
+  const includeExpBody = JSON.parse(includeExpRes.body);
+  assert.ok(includeExpBody.workshops.length >= 1);
+  assert.equal(includeExpBody.workshops[0].category, 'Genomics & Gene Editing');
 
   const badSubmit = await workshopsHandler(
     makeEvent({
@@ -1508,6 +1535,138 @@ test('Opportunities API transparently labels sample catalog when unconfigured an
     assert.ok(opp.type === 'job' || opp.type === 'biotech_job');
     assert.ok(['Remote', 'Hybrid', 'On-site'].includes(opp.workMode), `Unexpected workMode: ${opp.workMode}`);
   }
+});
+
+test('Security Hardening: POST /api/opportunities rejects javascript: sourceUrl with 400 INVALID_URL', async () => {
+  const res = await opportunitiesHandler(
+    makeEvent({
+      httpMethod: 'POST',
+      path: '/api/opportunities',
+      body: JSON.stringify({
+        title: 'Bioprocess Associate',
+        organization: 'Biocon Biologics',
+        applicationUrl: 'https://www.biocon.com/careers/bioprocess-1',
+        sourceUrl: 'javascript:alert(document.domain)',
+      }),
+    })
+  );
+  assert.equal(res.statusCode, 400);
+  const body = JSON.parse(res.body);
+  assert.equal(body.code, 'INVALID_URL');
+});
+
+test('Security Hardening: POST /api/admin/workshops/upload-image rejects spoofed non-image binary payload', async () => {
+  resetServerlessAdminRateLimiterForTest();
+  await withAdminEnv(async () => {
+    const loginRes = await adminAuthHandler(
+      makeEvent({
+        httpMethod: 'POST',
+        path: '/api/admin/login',
+        headers: { origin: 'https://bio-inexa-0.netlify.app', 'x-forwarded-for': '10.0.0.88' },
+        body: JSON.stringify({ username: 'admin@bio-inexa.org', password: 'TestAdminPassword!2026' }),
+      })
+    );
+    assert.equal(loginRes.statusCode, 200);
+    const cookie = extractCookiePair(loginRes.headers?.['Set-Cookie']);
+
+    const spoofedBase64 = Buffer.from('<script>alert(1)</script>').toString('base64');
+    const uploadRes = await adminWorkshopsHandler(
+      makeEvent({
+        httpMethod: 'POST',
+        path: '/api/admin/workshops/upload-image',
+        headers: { origin: 'https://bio-inexa-0.netlify.app', cookie },
+        body: JSON.stringify({
+          dataUrl: `data:image/png;base64,${spoofedBase64}`,
+          filename: 'malicious.png',
+        }),
+      })
+    );
+    assert.equal(uploadRes.statusCode, 400);
+    const body = JSON.parse(uploadRes.body);
+    assert.equal(body.code, 'INVALID_IMAGE_UPLOAD');
+    assert.ok(String(body.message).toLowerCase().includes('signature'));
+  });
+});
+
+test('Phase 4 & 5: /live-job-portal routing, SEO metadata, and canonical workshop filters work cleanly', async () => {
+  assert.equal(parseRoute('/live-job-portal').route, 'live-job-portal');
+  assert.equal(parseRoute('/live-jobs').route, 'live-job-portal');
+  const seo = getRouteSeoMetadata('/live-job-portal');
+  assert.equal(seo.routeKey, 'live-job-portal');
+  assert.equal(seo.canonicalPath, '/live-job-portal');
+  assert.ok(seo.title.includes('Live Biotechnology Job Portal'));
+
+  const canonicalWsRes = await workshopsHandler(
+    makeEvent({
+      httpMethod: 'GET',
+      path: '/api/workshops',
+      queryStringParameters: {
+        category: 'Molecular Biology and Genetic Engineering',
+        includeExpired: 'true',
+      },
+    })
+  );
+  assert.equal(canonicalWsRes.statusCode, 200);
+  const canonicalBody = JSON.parse(canonicalWsRes.body);
+  assert.ok(canonicalBody.workshops.length >= 1);
+});
+
+test('Security Hardening: admin-courses rejects spoofed image signature and admin-jobs/internships reject javascript: URLs', async () => {
+  resetServerlessAdminRateLimiterForTest();
+  await withAdminEnv(async () => {
+    const loginRes = await adminAuthHandler(
+      makeEvent({
+        httpMethod: 'POST',
+        path: '/api/admin/login',
+        headers: { origin: 'https://bio-inexa-0.netlify.app', 'x-forwarded-for': '10.0.0.91' },
+        body: JSON.stringify({ username: 'admin@bio-inexa.org', password: 'TestAdminPassword!2026' }),
+      })
+    );
+    assert.equal(loginRes.statusCode, 200);
+    const cookie = extractCookiePair(loginRes.headers?.['Set-Cookie']);
+    const authHeaders = { origin: 'https://bio-inexa-0.netlify.app', cookie };
+
+    const spoofedBase64 = Buffer.from('<svg onload=alert(1)>').toString('base64');
+    const courseUploadRes = await adminCoursesHandler(
+      makeEvent({
+        httpMethod: 'POST',
+        path: '/api/admin/courses/upload-image',
+        headers: authHeaders,
+        body: JSON.stringify({
+          dataUrl: `data:image/png;base64,${spoofedBase64}`,
+          filename: 'spoof.png',
+        }),
+      })
+    );
+    assert.equal(courseUploadRes.statusCode, 400);
+    assert.equal(JSON.parse(courseUploadRes.body).code, 'INVALID_IMAGE_UPLOAD');
+
+    const badJobEdit = await adminJobsHandler(
+      makeEvent({
+        httpMethod: 'PUT',
+        path: '/api/admin/jobs/job-1',
+        headers: authHeaders,
+        body: JSON.stringify({
+          originalJobUrl: 'javascript:alert(1)',
+        }),
+      })
+    );
+    assert.equal(badJobEdit.statusCode, 400);
+    assert.equal(JSON.parse(badJobEdit.body).code, 'INVALID_URL');
+
+    const badInternEdit = await adminInternshipsHandler(
+      makeEvent({
+        httpMethod: 'PUT',
+        path: '/api/admin/internships/intern-1',
+        headers: authHeaders,
+        body: JSON.stringify({
+          sourceUrl: 'javascript:alert(1)',
+        }),
+      })
+    );
+    assert.equal(badInternEdit.statusCode, 400);
+    assert.equal(JSON.parse(badInternEdit.body).code, 'INVALID_URL');
+  });
 });
 
 

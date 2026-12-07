@@ -899,7 +899,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean),
-      status
+      status,
+      eligibility: String(formData.get('eligibility') || '').trim(),
+      certificateInfo: String(formData.get('certificateInfo') || '').trim(),
+      officialSource: String(formData.get('officialSource') || '').trim(),
+      verificationStatus: String(formData.get('verificationStatus') || '').trim() || undefined,
+      lastCheckedDate: String(formData.get('lastCheckedDate') || '').trim() || undefined,
     };
 
     try {
@@ -4841,6 +4846,74 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminUser, onLog
                   placeholder="e.g. RNA-Seq, Python, FastQC, Differential Expression"
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none text-[11px]"
                 />
+              </div>
+
+              {/* Eligibility & Certificate Information */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="block font-bold text-slate-700 dark:text-slate-300">
+                    Eligibility (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    name="eligibility"
+                    defaultValue={editingWorkshop?.eligibility || ''}
+                    placeholder="e.g. B.Sc / M.Sc / B.Tech Biotechnology & Life Sciences"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none text-[11px]"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="block font-bold text-slate-700 dark:text-slate-300">
+                    Certificate Information (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    name="certificateInfo"
+                    defaultValue={editingWorkshop?.certificateInfo || ''}
+                    placeholder="e.g. Official organizer completion certificate (leave blank if N/A)"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none text-[11px]"
+                  />
+                </div>
+              </div>
+
+              {/* Verification & Official Source Metadata */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1">
+                  <label className="block font-bold text-slate-700 dark:text-slate-300">
+                    Official Source URL (Optional)
+                  </label>
+                  <input
+                    type="url"
+                    name="officialSource"
+                    defaultValue={editingWorkshop?.officialSource || ''}
+                    placeholder="https://official-institute.res.in/..."
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none text-[11px]"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="block font-bold text-slate-700 dark:text-slate-300">
+                    Verification Status
+                  </label>
+                  <select
+                    name="verificationStatus"
+                    defaultValue={editingWorkshop?.verificationStatus || 'Verified'}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none text-[11px]"
+                  >
+                    <option value="Verified">Verified</option>
+                    <option value="Pending Verification">Pending Verification</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="block font-bold text-slate-700 dark:text-slate-300">
+                    Last Checked Date
+                  </label>
+                  <input
+                    type="date"
+                    name="lastCheckedDate"
+                    defaultValue={toDateInputValue(editingWorkshop?.lastCheckedDate, '')}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none text-[11px]"
+                  />
+                </div>
               </div>
 
               {/* Modal Actions */}

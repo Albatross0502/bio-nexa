@@ -199,32 +199,48 @@ export const HomePage: React.FC = () => {
               </div>
             </form>
 
-            {/* Primary & Secondary CTAs */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <button
-                type="button"
-                onClick={() => navigate('/career-directory')}
-                className="px-4 py-2.5 text-xs sm:text-sm font-semibold bg-[#14A3A0] hover:bg-teal-700 text-white rounded-lg transition-colors cursor-pointer"
-              >
-                Explore Career Directory
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('/career-explorer')}
-                className="px-4 py-2.5 text-xs sm:text-sm font-semibold border border-slate-300 dark:border-slate-700 text-[#0B2A5B] dark:text-sky-300 hover:bg-slate-50 dark:hover:bg-slate-900 rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Compass className="w-4 h-4 text-[#14A3A0]" />
-                <span>Try Career Explorer</span>
-              </button>
-              <a
-                href={summary.masterPdfUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-[#0B2A5B] dark:hover:text-white inline-flex items-center gap-1.5"
-              >
-                <Download className="w-4 h-4 text-[#1F6FB2] dark:text-sky-400" />
-                <span>Download Master Research PDF</span>
-              </a>
+            {/* Primary & Secondary CTAs — Check Live Job Portal positioned directly below Try Career Explorer */}
+            <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-start gap-3 max-w-xl">
+              <div className="flex flex-col gap-2.5 sm:min-w-[235px]">
+                <button
+                  type="button"
+                  onClick={() => navigate('/career-directory')}
+                  className="px-4 py-2.5 text-xs sm:text-sm font-semibold bg-[#14A3A0] hover:bg-teal-700 text-white rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                >
+                  <span>Explore Career Directory</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <a
+                  href={summary.masterPdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-[#0B2A5B] dark:hover:text-white border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-lg inline-flex items-center justify-center gap-1.5 transition-colors bg-white/80 dark:bg-slate-900/60"
+                >
+                  <Download className="w-4 h-4 text-[#1F6FB2] dark:text-sky-400 shrink-0" />
+                  <span>Download Master Research PDF</span>
+                </a>
+              </div>
+
+              <div className="flex flex-col gap-2.5 sm:min-w-[240px]">
+                <button
+                  type="button"
+                  onClick={() => navigate('/career-explorer')}
+                  className="px-4 py-2.5 text-xs sm:text-sm font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[#0B2A5B] dark:text-sky-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Compass className="w-4 h-4 text-[#14A3A0] shrink-0" />
+                  <span>Try Career Explorer</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/live-job-portal')}
+                  data-testid="homepage-live-job-portal-cta"
+                  className="px-4 py-2.5 text-xs sm:text-sm font-semibold bg-[#0B2A5B] hover:bg-blue-900 text-white rounded-lg transition-colors inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                >
+                  <Briefcase className="w-4 h-4 text-[#14A3A0] shrink-0" />
+                  <span>Check Live Job Portal</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -493,55 +509,80 @@ export const HomePage: React.FC = () => {
         </section>
 
         {/* ================================================================== */}
-        {/* 6. CAREER PREPARATION & LIVE BIO-INEXA PORTALS                     */}
+        {/* 6. OPPORTUNITY SHORTCUTS & LIVE BIO-INEXA PORTALS                  */}
         {/* ================================================================== */}
-        <section className="space-y-6 pt-6 border-t border-slate-200 dark:border-slate-800">
-          <div className="space-y-1">
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#0B2A5B] dark:text-white tracking-tight">
-              Live Opportunities &amp; Career Preparation
-            </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
-              Move from research to action across BIO-INEXA’s live vacancy boards, funded fellowships, workshops, courses, and national exam prep hubs.
-            </p>
+        <section
+          aria-labelledby="homepage-opportunity-shortcuts-heading"
+          className="space-y-6 pt-6 border-t border-slate-200 dark:border-slate-800"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="space-y-1">
+              <h2
+                id="homepage-opportunity-shortcuts-heading"
+                className="text-2xl sm:text-3xl font-bold text-[#0B2A5B] dark:text-white tracking-tight"
+              >
+                Opportunities &amp; Live Job Portal
+              </h2>
+              <p className="text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
+                Direct access to BIO-INEXA&apos;s curated biotech jobs, research internships, hands-on workshops, courses, and live external job discovery portal.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/opportunities')}
+              className="text-xs sm:text-sm font-semibold text-[#1F6FB2] dark:text-sky-400 hover:underline inline-flex items-center gap-1 shrink-0 cursor-pointer"
+            >
+              <span>All Opportunities (13 Branches)</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {/* 5 Prominent Homepage Opportunity Shortcuts */}
+          <div
+            data-testid="homepage-opportunity-shortcuts"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"
+          >
             {[
               {
                 icon: Briefcase,
-                title: 'Live Biotech Jobs',
-                desc: 'Verified active R&D, bioprocess, QC/QA, and institute vacancies with source links.',
+                title: 'Jobs',
+                desc: 'Verified biotech R&D, bioprocess, QC/QA & institute vacancies.',
                 path: '/jobs',
-              },
-              {
-                icon: Layers,
-                title: 'All Opportunities (13 Branches)',
-                desc: 'Unified portal spanning government, academic, and private life-science openings.',
-                path: '/opportunities',
+                accent: 'text-[#0B2A5B] dark:text-sky-300',
+                ctaLabel: 'Browse jobs',
               },
               {
                 icon: GraduationCap,
-                title: 'Internships & Fellowships',
-                desc: 'Summer research fellowships, IASc-INSA programs, and industrial lab training.',
+                title: 'Internships',
+                desc: 'Summer research fellowships, dissertations & lab internships.',
                 path: '/internships',
+                accent: 'text-[#1F6FB2] dark:text-sky-300',
+                ctaLabel: 'View internships',
               },
               {
                 icon: Calendar,
-                title: 'Hands-On Workshops',
-                desc: 'Wet-lab, CRISPR, NGS analysis, and regulatory training workshops across India.',
+                title: 'Workshops',
+                desc: 'Wet-lab, CRISPR, bioinformatics & Indian institute trainings.',
                 path: '/workshops',
+                accent: 'text-[#14A3A0] dark:text-teal-300',
+                ctaLabel: 'Explore workshops',
               },
               {
                 icon: BookOpen,
-                title: 'Biotech Courses & Guides',
-                desc: 'Curated online biotechnology courses and structured molecular biology study guides.',
+                title: 'Courses',
+                desc: 'Curated online biotechnology courses & structured study guides.',
                 path: '/courses',
+                accent: 'text-[#2E9D57] dark:text-emerald-300',
+                ctaLabel: 'Open courses',
               },
               {
-                icon: Award,
-                title: 'CSIR NET, GATE BT & DBT-BET',
-                desc: 'Exam syllabi, timelines, previous papers, and timed diagnostic practice tools.',
-                path: '/exams',
+                icon: Compass,
+                title: 'Live Job Portal',
+                desc: 'Live Google Search discovery & official employer career portals.',
+                path: '/live-job-portal',
+                accent: 'text-white',
+                highlight: true,
+                ctaLabel: 'Open live portal',
               },
             ].map((portal) => {
               const Icon = portal.icon;
@@ -550,22 +591,93 @@ export const HomePage: React.FC = () => {
                   key={portal.path}
                   type="button"
                   onClick={() => navigate(portal.path)}
-                  className="text-left p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 hover:border-[#14A3A0] transition-colors flex items-start gap-3.5 cursor-pointer"
+                  className={`text-left p-5 rounded-xl border transition-all flex flex-col justify-between gap-4 cursor-pointer group ${
+                    portal.highlight
+                      ? 'bg-[#0B2A5B] hover:bg-blue-950 border-[#0B2A5B] text-white shadow-sm'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-[#14A3A0] hover:shadow-xs'
+                  }`}
                 >
-                  <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#0B2A5B] dark:text-sky-300 shrink-0">
-                    <Icon className="w-4 h-4" />
+                  <div className="space-y-3">
+                    <div
+                      className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+                        portal.highlight
+                          ? 'bg-white/15 text-[#14A3A0] border border-white/20'
+                          : 'bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 ' + portal.accent
+                      }`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div className="space-y-1">
+                      <div
+                        className={`text-base font-bold ${
+                          portal.highlight ? 'text-white' : 'text-[#0B2A5B] dark:text-white'
+                        }`}
+                      >
+                        {portal.title}
+                      </div>
+                      <p
+                        className={`text-xs leading-relaxed ${
+                          portal.highlight ? 'text-sky-100/90' : 'text-slate-600 dark:text-slate-400'
+                        }`}
+                      >
+                        {portal.desc}
+                      </p>
+                    </div>
                   </div>
-                  <div className="space-y-1">
-                    <div className="text-sm font-bold text-[#0B2A5B] dark:text-white">{portal.title}</div>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{portal.desc}</p>
+                  <div
+                    className={`text-xs font-semibold inline-flex items-center gap-1 ${
+                      portal.highlight
+                        ? 'text-teal-300 group-hover:text-teal-200'
+                        : 'text-[#1F6FB2] dark:text-sky-400 group-hover:text-[#0B2A5B] dark:group-hover:text-sky-300'
+                    }`}
+                  >
+                    <span>{portal.ctaLabel}</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                   </div>
                 </button>
               );
             })}
           </div>
 
+          {/* Secondary Preparation & Reference Strip */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+            <button
+              type="button"
+              onClick={() => navigate('/exams')}
+              className="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 hover:border-[#14A3A0] transition-colors flex items-center justify-between gap-3 cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#0B2A5B] dark:text-sky-300 shrink-0">
+                  <Award className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-[#0B2A5B] dark:text-white">CSIR NET, GATE BT &amp; DBT-BET Prep</div>
+                  <p className="text-xs text-slate-600 dark:text-slate-400">Exam syllabi, schedules, previous papers &amp; timed practice.</p>
+                </div>
+              </div>
+              <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/opportunities')}
+              className="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 hover:border-[#14A3A0] transition-colors flex items-center justify-between gap-3 cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#14A3A0] shrink-0">
+                  <Layers className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-[#0B2A5B] dark:text-white">Unified Opportunities Across 13 Branches</div>
+                  <p className="text-xs text-slate-600 dark:text-slate-400">Filter jobs, fellowships, workshops &amp; courses by life-science specialization.</p>
+                </div>
+              </div>
+              <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+            </button>
+          </div>
+
           {/* Quiet Footer Strip for Reference Tools */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-4 text-xs text-slate-600 dark:text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-3 text-xs text-slate-600 dark:text-slate-400">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <button
                 type="button"

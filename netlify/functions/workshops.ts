@@ -22,6 +22,7 @@ import { getSupabaseRepository } from './_shared/supabaseDb';
 import { paginateArray, parsePaginationParams } from '../../src/utils/apiPagination';
 import {
   isWorkshopExpired,
+  mapWorkshopCategoryToCanonicalSubject,
   validateWorkshopSubmissionPayload,
 } from '../../src/services/workshops/workshopHelpers';
 
@@ -117,6 +118,8 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
     const status = (params.status || '').trim();
     const format = (params.format || '').trim();
     const category = (params.category || '').trim();
+    const provider = (params.provider || '').trim().toLowerCase();
+    const location = (params.location || '').trim().toLowerCase();
     const featuredParam = params.featured;
     const includeExpired = params.includeExpired === 'false' ? false : true;
     const search = (params.search || '').trim();
@@ -125,12 +128,11 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
       await repo.expirePastWorkshops().catch(() => {});
     }
 
-    const filtered: any[] = repo
+    const baseList: any[] = repo
       ? await repo.getWorkshops({
           onlyApproved: true,
           status: status || undefined,
           format: format || undefined,
-          category: category || undefined,
           featured: featuredParam === 'true' ? true : featuredParam === 'false' ? false : undefined,
           includeExpired,
           search: search || undefined,
@@ -156,9 +158,6 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
           if (format && format.toLowerCase() !== 'all' && ws.format.toLowerCase() !== format.toLowerCase()) {
             return false;
           }
-          if (category && category.toLowerCase() !== 'all' && (ws.category || '').toLowerCase() !== category.toLowerCase()) {
-            return false;
-          }
           if (featuredParam === 'true' && !ws.featured) return false;
           if (featuredParam === 'false' && ws.featured) return false;
           if (search) {
@@ -177,6 +176,26 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
           }
           return true;
         });
+
+    const filtered = baseList.filter((ws) => {
+      if (category && category.toLowerCase() !== 'all') {
+        const rawCat = (ws.category || '').trim().toLowerCase();
+        const canonicalCat = mapWorkshopCategoryToCanonicalSubject(ws.category).toLowerCase();
+        const targetLower = category.toLowerCase();
+        if (rawCat !== targetLower && canonicalCat !== targetLower) {
+          return false;
+        }
+      }
+      if (provider && provider !== 'all') {
+        const orgHay = `${ws.organizer || ''} ${ws.instructor || ''}`.toLowerCase();
+        if (!orgHay.includes(provider)) return false;
+      }
+      if (location && location !== 'all') {
+        const locHay = `${ws.venue || ''} ${ws.format || ''}`.toLowerCase();
+        if (!locHay.includes(location)) return false;
+      }
+      return true;
+    });
 
     const { page, limit } = parsePaginationParams(params, { defaultLimit: 100, maxLimit: 100 });
     const { items: paginatedWorkshops, pagination } = paginateArray(filtered, page, limit);

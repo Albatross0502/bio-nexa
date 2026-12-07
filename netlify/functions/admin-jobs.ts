@@ -347,7 +347,8 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
         allowedMethods: ['PUT', 'DELETE'],
       });
     }
-    if (parsed.data.applicationUrl && !isValidHttpUrl(sanitizeString(parsed.data.applicationUrl))) {
+    const body = parsed.data;
+    if (body.applicationUrl && !isValidHttpUrl(sanitizeString(body.applicationUrl))) {
       return errorResponse(
         event,
         400,
@@ -356,6 +357,56 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
         { code: 'INVALID_URL', allowedMethods: ['PUT', 'DELETE'] }
       );
     }
+    const rawOriginalUrl = sanitizeString(body.originalJobUrl);
+    if (rawOriginalUrl && !isValidHttpUrl(rawOriginalUrl)) {
+      return errorResponse(
+        event,
+        400,
+        'Validation Error',
+        'Original job URL must start with http:// or https://',
+        { code: 'INVALID_URL', allowedMethods: ['PUT', 'DELETE'] }
+      );
+    }
+
+    const allowedJobUpdates: Record<string, unknown> = {};
+    if (body.title !== undefined) allowedJobUpdates.title = sanitizeString(body.title);
+    if (body.employer !== undefined || body.company !== undefined) {
+      allowedJobUpdates.employer = sanitizeString(body.employer ?? body.company);
+    }
+    if (body.description !== undefined) allowedJobUpdates.description = sanitizeString(body.description);
+    if (body.location !== undefined) allowedJobUpdates.location = sanitizeString(body.location);
+    if (body.qualification !== undefined) allowedJobUpdates.qualification = sanitizeString(body.qualification);
+    if (body.experienceLevel !== undefined) allowedJobUpdates.experienceLevel = sanitizeString(body.experienceLevel);
+    if (body.employmentType !== undefined || body.type !== undefined) {
+      allowedJobUpdates.employmentType = sanitizeString(body.employmentType ?? body.type);
+    }
+    if (body.salary !== undefined) allowedJobUpdates.salary = sanitizeString(body.salary);
+    if (body.sector !== undefined) allowedJobUpdates.sector = sanitizeString(body.sector);
+    if (body.applicationUrl !== undefined) allowedJobUpdates.applicationUrl = sanitizeString(body.applicationUrl);
+    if (body.originalJobUrl !== undefined) allowedJobUpdates.originalJobUrl = rawOriginalUrl;
+    if (body.source !== undefined || body.sourceName !== undefined) {
+      allowedJobUpdates.source = sanitizeString(body.source ?? body.sourceName);
+    }
+    if (body.expiryDate !== undefined || body.deadline !== undefined) {
+      allowedJobUpdates.expiryDate = sanitizeString(body.expiryDate ?? body.deadline);
+    }
+    if (body.publicationDate !== undefined) allowedJobUpdates.publicationDate = sanitizeString(body.publicationDate);
+    if (body.verificationStatus !== undefined) {
+      allowedJobUpdates.verificationStatus = normalizeJobVerificationStatus(body.verificationStatus);
+    }
+    if (body.verificationNotes !== undefined) allowedJobUpdates.verificationNotes = sanitizeString(body.verificationNotes);
+    if (body.lastVerificationDate !== undefined) allowedJobUpdates.lastVerificationDate = sanitizeString(body.lastVerificationDate);
+    if (body.isApproved !== undefined) allowedJobUpdates.isApproved = Boolean(body.isApproved);
+    if (body.isActive !== undefined) allowedJobUpdates.isActive = Boolean(body.isActive);
+    if (body.featured !== undefined) allowedJobUpdates.featured = Boolean(body.featured);
+    if (Array.isArray(body.skills)) allowedJobUpdates.skills = body.skills.map((s: unknown) => sanitizeString(s)).filter(Boolean);
+    if (Array.isArray(body.responsibilities)) {
+      allowedJobUpdates.responsibilities = body.responsibilities.map((s: unknown) => sanitizeString(s)).filter(Boolean);
+    }
+    if (Array.isArray(body.requirements)) {
+      allowedJobUpdates.requirements = body.requirements.map((s: unknown) => sanitizeString(s)).filter(Boolean);
+    }
+
     if (!repo) {
       return serviceUnavailableResponse(
         event,
@@ -364,7 +415,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
         ['PUT', 'DELETE']
       );
     }
-    const updated = await repo.updateJob(jobId, parsed.data);
+    const updated = await repo.updateJob(jobId, allowedJobUpdates);
     await repo.recordAdminAuditLog({
       adminUserId: auth.user.id,
       actorUsername: auth.user.username,

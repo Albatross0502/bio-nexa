@@ -182,6 +182,9 @@ export function parseRoute(rawPath: string): ParsedRoute {
       case 'job':
       case 'jobs':
         return { route: 'jobs', pathname, params, queryParams };
+      case 'live-job-portal':
+      case 'live-jobs':
+        return { route: 'live-job-portal', pathname, params, queryParams };
       case 'biotech-jobs':
         return { route: 'biotech-jobs', pathname, params, queryParams };
       case 'opportunity':

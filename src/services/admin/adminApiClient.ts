@@ -126,6 +126,12 @@ export interface AdminWorkshop {
   approvalStatus?: 'approved' | 'pending' | 'rejected';
   isApproved: boolean;
   isExpired?: boolean;
+  eligibility?: string;
+  certificateInfo?: string;
+  officialSource?: string;
+  verificationStatus?: string;
+  verifiedBy?: string;
+  lastCheckedDate?: string;
 }
 
 export interface AdminCourse {

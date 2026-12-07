@@ -390,6 +390,17 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
       );
     }
 
+    const rawSourceUrl = sanitizeString(payload.sourceUrl || payload.source?.originalUrl);
+    if (rawSourceUrl && !isValidHttpUrl(rawSourceUrl)) {
+      return errorResponse(
+        event,
+        400,
+        'Validation Error',
+        'sourceUrl must be a valid URL starting with http:// or https://',
+        { code: 'INVALID_URL', allowedMethods: ALLOWED_METHODS }
+      );
+    }
+
     if (!repo) {
       return serviceUnavailableResponse(
         event,
@@ -415,7 +426,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
       salaryTier: sanitizeString(payload.salaryTier) || 'not_disclosed',
       deadline: sanitizeString(payload.deadline),
       sourceName: sanitizeString(payload.sourceName) || 'Direct Employer / Organizer Submission',
-      sourceUrl: sanitizeString(payload.sourceUrl) || applicationUrl,
+      sourceUrl: rawSourceUrl || applicationUrl,
       applicationUrl,
       contactEmail: sanitizeString(payload.contactEmail),
       workshopDetails: payload.workshopDetails || null,

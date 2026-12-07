@@ -14,6 +14,7 @@ import {
   errorResponse,
   extractSubPath,
   handleCorsPreflight,
+  isValidHttpUrl,
   jsonResponse,
   methodNotAllowedResponse,
   NetlifyEvent,
@@ -25,7 +26,15 @@ import {
 import { requireServerlessAdminAuthAsync } from './_shared/serverlessAuth';
 import { SERVERLESS_WORKSHOPS } from './_shared/serverlessCatalog';
 import { getSupabaseRepository } from './_shared/supabaseDb';
-import { validateWorkshopRegistrationUrl } from '../../src/services/workshops/workshopHelpers';
+import {
+  isValidWorkshopImageUrl,
+  normalizeWorkshopApprovalStatus,
+  validateWorkshopRegistrationUrl,
+} from '../../src/services/workshops/workshopHelpers';
+import {
+  parseAndValidateImageDataUrl,
+  storeUploadedImage,
+} from '../../src/services/storage/mediaStorage';
 
 const ALLOWED_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
 const BASE_PREFIXES = ['/.netlify/functions/admin-workshops', '/api/admin/workshops'];
@@ -60,36 +69,45 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
       });
     }
 
-    const { dataUrl } = parsed.data;
-    if (typeof dataUrl !== 'string') {
-      return errorResponse(event, 400, 'Validation Error', 'Image data is required.', {
-        code: 'MISSING_IMAGE_DATA',
+    const { dataUrl, filename } = parsed.data;
+    const validated = parseAndValidateImageDataUrl(dataUrl, filename, 'workshop');
+    if (validated.valid === false) {
+      return errorResponse(event, 400, 'Validation Error', validated.error, {
+        code: 'INVALID_IMAGE_UPLOAD',
         allowedMethods: ['POST'],
       });
     }
 
-    const match = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp|gif);base64,([A-Za-z0-9+/=]+)$/i);
-    if (!match) {
-      return errorResponse(
-        event,
-        400,
-        'Validation Error',
-        'Unsupported image format. Please upload PNG, JPG, WEBP, or GIF.',
-        { code: 'UNSUPPORTED_IMAGE_FORMAT', allowedMethods: ['POST'] }
-      );
-    }
-
-    const buffer = Buffer.from(match[2], 'base64');
-    if (buffer.length > 5 * 1024 * 1024) {
-      return errorResponse(event, 400, 'Validation Error', 'Image must be 5 MB or smaller.', {
-        code: 'IMAGE_TOO_LARGE',
-        allowedMethods: ['POST'],
-      });
+    if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      try {
+        const stored = await storeUploadedImage({
+          dataUrl,
+          filename,
+          folder: 'workshops',
+        });
+        return jsonResponse(
+          event,
+          201,
+          {
+            success: true,
+            imageUrl: stored.imageUrl,
+            storage: stored.storage,
+            sizeBytes: stored.sizeBytes,
+          },
+          ['POST']
+        );
+      } catch (err) {
+        console.error('[admin-workshops upload-image] Storage failed:', err);
+        return errorResponse(event, 502, 'Upload Error', 'Failed to store workshop banner image.', {
+          code: 'IMAGE_STORAGE_FAILED',
+          allowedMethods: ['POST'],
+        });
+      }
     }
 
     return serviceUnavailableResponse(
       event,
-      'Local disk uploads are unavailable in Netlify serverless functions. Provide a verified HTTPS image URL.',
+      'Local disk uploads are unavailable in Netlify serverless functions. Configure Supabase Storage or provide a verified HTTPS image URL.',
       'PERSISTENT_STORAGE_NOT_CONFIGURED',
       ['POST']
     );
@@ -182,6 +200,28 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
       );
     }
 
+    const imageUrl = sanitizeString(body.imageUrl || '');
+    if (imageUrl && !isValidWorkshopImageUrl(imageUrl)) {
+      return errorResponse(
+        event,
+        400,
+        'Validation Error',
+        'Banner image URL must be a valid https:// or uploaded image path.',
+        { code: 'INVALID_IMAGE_URL', allowedMethods: ['POST'] }
+      );
+    }
+
+    const officialSource = sanitizeString(body.officialSource || '');
+    if (officialSource && !isValidHttpUrl(officialSource)) {
+      return errorResponse(
+        event,
+        400,
+        'Validation Error',
+        'Official source URL must start with http:// or https://.',
+        { code: 'INVALID_URL', allowedMethods: ['POST'] }
+      );
+    }
+
     if (!repo) {
       return serviceUnavailableResponse(
         event,
@@ -191,11 +231,50 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
       );
     }
 
+    const approvalStatus = body.approvalStatus !== undefined
+      ? normalizeWorkshopApprovalStatus(body.approvalStatus, body.isApproved)
+      : 'approved';
+    const format: 'Online' | 'Offline' | 'Hybrid' =
+      body.format === 'Offline' || body.workMode === 'Offline' || body.workMode === 'In-Person'
+        ? 'Offline'
+        : body.format === 'Hybrid' || body.workMode === 'Hybrid'
+        ? 'Hybrid'
+        : 'Online';
+    const status =
+      body.status === 'ongoing' || body.status === 'completed' || body.status === 'upcoming'
+        ? body.status
+        : 'upcoming';
+
+    const todayIso = new Date().toISOString().split('T')[0];
     const workshop = await repo.createWorkshop({
-      ...body,
+      title: name,
+      name,
+      description: sanitizeString(body.description || ''),
       organizer,
       instructor,
+      category: sanitizeString(body.category || ''),
+      date: sanitizeString(body.startDate || body.date || ''),
+      time: sanitizeString(body.time || ''),
+      duration: sanitizeString(body.duration || ''),
+      format,
+      venue: sanitizeString(body.venue || body.location || ''),
+      registrationDeadline: sanitizeString(body.registrationDeadline || body.deadline || ''),
       registrationUrl: urlCheck.normalizedUrl || registrationLink,
+      availability: sanitizeString(body.availability || 'Open'),
+      status,
+      fees: sanitizeString(body.fees || ''),
+      capacity: body.capacity !== undefined && body.capacity !== null && body.capacity !== '' ? Number(body.capacity) : 0,
+      imageUrl,
+      featured: approvalStatus === 'approved' ? Boolean(body.featured) : false,
+      skillsCovered: Array.isArray(body.skillsCovered) ? body.skillsCovered.map((s: unknown) => sanitizeString(s)).filter(Boolean) : [],
+      approvalStatus,
+      isApproved: approvalStatus === 'approved',
+      eligibility: sanitizeString(body.eligibility || ''),
+      certificateInfo: sanitizeString(body.certificateInfo || ''),
+      officialSource: officialSource || urlCheck.normalizedUrl || registrationLink,
+      verificationStatus: sanitizeString(body.verificationStatus || '') || (approvalStatus === 'approved' ? 'Verified' : 'Pending Verification'),
+      verifiedBy: approvalStatus === 'approved' ? (sanitizeString(body.verifiedBy || '') || auth.user.username) : '',
+      lastCheckedDate: sanitizeString(body.lastCheckedDate || '') || (approvalStatus === 'approved' ? todayIso : ''),
     });
     await repo.recordAdminAuditLog({
       adminUserId: auth.user.id,
@@ -254,7 +333,16 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
         ['PATCH']
       );
     }
-    const workshop = await repo.updateWorkshop(workshopId, { approvalStatus: rawStatus });
+    const workshop = await repo.updateWorkshop(workshopId, {
+      approvalStatus: rawStatus,
+      verificationStatus: rawStatus === 'approved' ? 'Verified' : 'Pending Verification',
+      ...(rawStatus === 'approved'
+        ? {
+            verifiedBy: auth.user.username,
+            lastCheckedDate: new Date().toISOString().split('T')[0],
+          }
+        : {}),
+    });
     await repo.recordAdminAuditLog({
       adminUserId: auth.user.id,
       actorUsername: auth.user.username,
@@ -291,7 +379,17 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
     if (!parsed.ok) {
       return errorResponse(event, 400, 'Validation Error', parsed.message, { code: 'INVALID_JSON' });
     }
-    const workshop = await repo.updateWorkshop(workshopId, parsed.data);
+    const quickUpdates: Record<string, unknown> = {};
+    if (parsed.data.status === 'upcoming' || parsed.data.status === 'ongoing' || parsed.data.status === 'completed') {
+      quickUpdates.status = parsed.data.status;
+    }
+    if (parsed.data.availability !== undefined) {
+      quickUpdates.availability = sanitizeString(parsed.data.availability);
+    }
+    if (parsed.data.featured !== undefined) {
+      quickUpdates.featured = Boolean(parsed.data.featured);
+    }
+    const workshop = await repo.updateWorkshop(workshopId, quickUpdates);
     return jsonResponse(event, 200, { success: true, workshop }, ['PATCH']);
   }
 
@@ -324,7 +422,62 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
         allowedMethods: ['PUT', 'DELETE'],
       });
     }
-    const regUrl = sanitizeString(parsed.data.registrationUrl || parsed.data.registrationLink);
+    const body = parsed.data;
+    const allowedUpdates: Record<string, unknown> = {};
+
+    if (body.title !== undefined || body.name !== undefined) allowedUpdates.title = sanitizeString(body.title ?? body.name);
+    if (body.description !== undefined) allowedUpdates.description = sanitizeString(body.description);
+    if (body.organizer !== undefined) allowedUpdates.organizer = sanitizeString(body.organizer);
+    if (body.instructor !== undefined) allowedUpdates.instructor = sanitizeString(body.instructor);
+    if (body.category !== undefined) allowedUpdates.category = sanitizeString(body.category);
+    if (body.date !== undefined || body.startDate !== undefined) allowedUpdates.date = sanitizeString(body.date ?? body.startDate);
+    if (body.time !== undefined) allowedUpdates.time = sanitizeString(body.time);
+    if (body.duration !== undefined) allowedUpdates.duration = sanitizeString(body.duration);
+    if (body.format || body.workMode) {
+      const mode = body.format || body.workMode;
+      allowedUpdates.format = mode === 'Offline' || mode === 'In-Person' ? 'Offline' : mode === 'Hybrid' ? 'Hybrid' : 'Online';
+    }
+    if (body.venue !== undefined || body.location !== undefined) allowedUpdates.venue = sanitizeString(body.venue ?? body.location);
+    if (body.registrationDeadline !== undefined) allowedUpdates.registrationDeadline = sanitizeString(body.registrationDeadline);
+    if (body.fees !== undefined) allowedUpdates.fees = sanitizeString(body.fees);
+    if (body.capacity !== undefined) allowedUpdates.capacity = body.capacity;
+    if (body.availability !== undefined) allowedUpdates.availability = sanitizeString(body.availability);
+    if (body.status === 'upcoming' || body.status === 'ongoing' || body.status === 'completed') {
+      allowedUpdates.status = body.status;
+    }
+    if (Array.isArray(body.skillsCovered)) {
+      allowedUpdates.skillsCovered = body.skillsCovered.map((s: unknown) => sanitizeString(s)).filter(Boolean);
+    }
+    if (body.eligibility !== undefined) allowedUpdates.eligibility = sanitizeString(body.eligibility);
+    if (body.certificateInfo !== undefined) allowedUpdates.certificateInfo = sanitizeString(body.certificateInfo);
+    if (body.officialSource !== undefined) {
+      const nextSrc = sanitizeString(body.officialSource);
+      if (nextSrc && !isValidHttpUrl(nextSrc)) {
+        return errorResponse(
+          event,
+          400,
+          'Validation Error',
+          'Official source URL must start with http:// or https://.',
+          { code: 'INVALID_URL', allowedMethods: ['PUT', 'DELETE'] }
+        );
+      }
+      allowedUpdates.officialSource = nextSrc;
+    }
+    if (body.verificationStatus !== undefined) allowedUpdates.verificationStatus = sanitizeString(body.verificationStatus);
+    if (body.verifiedBy !== undefined) allowedUpdates.verifiedBy = sanitizeString(body.verifiedBy);
+    if (body.lastCheckedDate !== undefined) allowedUpdates.lastCheckedDate = sanitizeString(body.lastCheckedDate);
+    if (body.featured !== undefined) allowedUpdates.featured = Boolean(body.featured);
+    if (body.approvalStatus !== undefined) {
+      const nextApproval = normalizeWorkshopApprovalStatus(body.approvalStatus);
+      allowedUpdates.approvalStatus = nextApproval;
+      if (nextApproval === 'approved') {
+        allowedUpdates.verificationStatus = allowedUpdates.verificationStatus || 'Verified';
+        allowedUpdates.verifiedBy = allowedUpdates.verifiedBy || auth.user.username;
+        allowedUpdates.lastCheckedDate = allowedUpdates.lastCheckedDate || new Date().toISOString().split('T')[0];
+      }
+    }
+
+    const regUrl = sanitizeString(body.registrationUrl || body.registrationLink);
     if (regUrl) {
       const urlCheck = validateWorkshopRegistrationUrl(regUrl);
       if (!urlCheck.valid) {
@@ -336,8 +489,23 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
           { code: 'INVALID_URL', allowedMethods: ['PUT', 'DELETE'] }
         );
       }
-      parsed.data.registrationUrl = urlCheck.normalizedUrl || regUrl;
+      allowedUpdates.registrationUrl = urlCheck.normalizedUrl || regUrl;
     }
+
+    if (body.imageUrl !== undefined) {
+      const nextImg = sanitizeString(body.imageUrl);
+      if (nextImg && !isValidWorkshopImageUrl(nextImg)) {
+        return errorResponse(
+          event,
+          400,
+          'Validation Error',
+          'Banner image URL must be a valid https:// or uploaded image path.',
+          { code: 'INVALID_IMAGE_URL', allowedMethods: ['PUT', 'DELETE'] }
+        );
+      }
+      allowedUpdates.imageUrl = nextImg;
+    }
+
     if (!repo) {
       return serviceUnavailableResponse(
         event,
@@ -346,7 +514,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
         ['PUT', 'DELETE']
       );
     }
-    const workshop = await repo.updateWorkshop(workshopId, parsed.data);
+    const workshop = await repo.updateWorkshop(workshopId, allowedUpdates);
     await repo.recordAdminAuditLog({
       adminUserId: auth.user.id,
       actorUsername: auth.user.username,
