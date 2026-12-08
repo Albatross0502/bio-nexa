@@ -1,6 +1,7 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Navbar } from './components/layout/Navbar';
+import { UniversalOpportunityNav } from './components/layout/UniversalOpportunityNav';
 import { Footer } from './components/layout/Footer';
 import { ToastContainer } from './components/common/Toast';
 import { HomePage } from './components/home/HomePage';
@@ -320,6 +321,7 @@ const MainContent: React.FC = () => {
       {!hasEntered && <WelcomeLandingPage onEnter={handleEnterWebsite} />}
       <div className="min-h-screen flex flex-col bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
         <Navbar />
+        <UniversalOpportunityNav />
         <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
           <Suspense fallback={<RouteLoadingFallback />}>{renderRoute()}</Suspense>
         </main>

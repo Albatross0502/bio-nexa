@@ -5,10 +5,6 @@ import {
   Filter,
   Sparkles,
   ShieldCheck,
-  Layers,
-  GraduationCap,
-  Briefcase,
-  BookOpen,
   Plus,
   X,
   RefreshCw,
@@ -18,8 +14,7 @@ import {
   Building2,
   MapPin,
   ExternalLink,
-  FlaskConical,
-  Compass
+  FlaskConical
 } from 'lucide-react';
 import { WorkshopCard, UnifiedWorkshop } from './WorkshopCard';
 import { WorkshopDetailModal } from './WorkshopDetailModal';
@@ -44,7 +39,7 @@ import {
 } from '../../services/workshops/workshopHelpers';
 
 export const WorkshopsPage: React.FC = () => {
-  const { navigate, isItemSaved, toggleSaveItem, addToast } = useApp();
+  const { isItemSaved, toggleSaveItem, addToast } = useApp();
 
   const [workshops, setWorkshops] = useState<UnifiedWorkshop[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -285,36 +280,8 @@ export const WorkshopsPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950 py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-8">
-        {/* Navigation Breadcrumb / Opportunity Categories Switcher */}
-        <div className="flex flex-wrap items-center justify-between gap-3 p-1.5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs">
-          <div className="flex flex-wrap items-center gap-2">
-            {[
-              { label: 'All Opportunities', path: '/opportunities', icon: Layers },
-              { label: 'Jobs', path: '/jobs', icon: Briefcase },
-              { label: 'Internships', path: '/internships', icon: GraduationCap },
-              { label: 'Workshops', path: '/workshops', active: true, icon: Calendar },
-              { label: 'Courses', path: '/courses', icon: BookOpen },
-              { label: 'Live Job Portal', path: '/live-job-portal', icon: Compass }
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <button
-                  key={item.label}
-                  type="button"
-                  onClick={() => navigate(item.path)}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                    item.active
-                      ? 'bg-[#0B2A5B] text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
+        {/* Submit Workshop Action Bar (Universal Opportunity Navigation is rendered in the shared top header) */}
+        <div className="flex items-center justify-end">
           <button
             type="button"
             onClick={() => {
