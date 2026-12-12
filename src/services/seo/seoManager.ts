@@ -56,7 +56,9 @@ export const PUBLIC_SITEMAP_ROUTES: SitemapRouteEntry[] = [
   { path: '/workshops', changefreq: 'weekly', priority: '0.8' },
   { path: '/courses', changefreq: 'weekly', priority: '0.8' },
   { path: '/exams', changefreq: 'weekly', priority: '0.8' },
-  { path: '/scholarships', changefreq: 'weekly', priority: '0.8' },
+  { path: '/scholarships', changefreq: 'weekly', priority: '0.85' },
+  { path: '/scholarships/masters-courses', changefreq: 'weekly', priority: '0.8' },
+  { path: '/scholarships/guidance', changefreq: 'monthly', priority: '0.8' },
   { path: '/research', changefreq: 'daily', priority: '0.8' },
   { path: '/career-guidance', changefreq: 'weekly', priority: '0.7' },
   { path: '/community', changefreq: 'daily', priority: '0.7' },
@@ -207,10 +209,22 @@ const ROUTE_SEO_PRESETS: Record<string, RouteSeoPreset> = {
     canonicalPath: '/exams',
   },
   scholarships: {
-    title: 'Biotech Scholarships, DBT-JRF & Research Grants | BIO-INEXA',
+    title: 'Biotech Scholarships India & Abroad Directory | BIO-INEXA',
     description:
-      'Find national and international life-science scholarships, PhD fellowships, DBT-JRF, PMRF, and travel grants for biotechnology students and scholars.',
+      'Explore 27 verified Indian and international biotechnology scholarships, Master’s courses abroad, eligibility guides, and 2028 planning tools on BIO-INEXA.',
     canonicalPath: '/scholarships',
+  },
+  'scholarships-masters-courses': {
+    title: 'Biotechnology Master’s Courses Abroad Directory | BIO-INEXA',
+    description:
+      'Compare English-taught biotechnology and bioinformatics Master’s programmes across Italy, Germany, Ireland, and Taiwan with scholarship routes on BIO-INEXA.',
+    canonicalPath: '/scholarships/masters-courses',
+  },
+  'scholarships-guidance': {
+    title: 'Biotech Scholarship Eligibility, Checklist & 2028 Calendar | BIO-INEXA',
+    description:
+      'Use BIO-INEXA’s biotechnology scholarship eligibility guide, interactive 12-document checklist, and suggested 2028 Master’s intake application calendar.',
+    canonicalPath: '/scholarships/guidance',
   },
   research: {
     title: 'PubMed & Crossref Life Science Research Hub | BIO-INEXA',
@@ -444,6 +458,23 @@ export function getRouteSeoMetadata(rawPath: string, siteUrl: string = CANONICAL
       title: 'Biotechnology Role Profile & Career Path | BIO-INEXA',
       description:
         'Detailed biotechnology role description, typical responsibilities, qualifications, skills, example Indian employers, and indicative salary band.',
+      canonicalPath,
+      canonicalUrl: resolveCanonicalUrl(canonicalPath, siteUrl),
+      robots: 'index, follow',
+      ogType: 'article',
+      ogImage: DEFAULT_OG_IMAGE_URL,
+      ogImageAlt: DEFAULT_OG_IMAGE_ALT,
+    };
+  }
+
+  if (parsed.route === 'scholarship-detail') {
+    const cleanId = encodeURIComponent((parsed.params.id || '').trim());
+    const canonicalPath = cleanId ? `/scholarships/${cleanId}` : '/scholarships';
+    return {
+      routeKey: 'scholarship-detail',
+      title: 'Biotechnology Scholarship Details & Official Portal | BIO-INEXA',
+      description:
+        'Review verified funding details, eligibility requirements, required documents, application deadlines, and official website links on BIO-INEXA.',
       canonicalPath,
       canonicalUrl: resolveCanonicalUrl(canonicalPath, siteUrl),
       robots: 'index, follow',

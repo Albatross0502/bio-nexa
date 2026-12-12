@@ -75,13 +75,16 @@ export const Navbar: React.FC = () => {
     { label: 'Home', path: '/' },
     { label: 'Career Directory', path: '/career-directory' },
     { label: 'Career Explorer', path: '/career-explorer' },
-    { label: 'Sectors', path: '/career-directory/sectors' },
-    { label: 'Employers', path: '/career-directory/employers' },
     { label: 'Jobs', path: '/jobs' },
+    { label: 'Scholarships', path: '/scholarships' },
     { label: 'Courses', path: '/courses' },
   ];
 
   const moreNavLinks = [
+    { label: '16 Biotech Sectors', path: '/career-directory/sectors' },
+    { label: 'Employers & Institutes', path: '/career-directory/employers' },
+    { label: 'Biotech Master’s Courses Abroad', path: '/scholarships/masters-courses' },
+    { label: 'Scholarship Checklist & 2028 Calendar', path: '/scholarships/guidance' },
     { label: 'Live Job Portal', path: '/live-job-portal' },
     { label: 'Roles Guide (200+)', path: '/career-directory/roles' },
     { label: 'Indian Hubs & Locations', path: '/career-directory/locations' },
@@ -90,7 +93,6 @@ export const Navbar: React.FC = () => {
     { label: 'Internships & Fellowships', path: '/internships' },
     { label: 'Workshops & Lab Training', path: '/workshops' },
     { label: 'CSIR NET / GATE Exams', path: '/exams' },
-    { label: 'Scholarships & Grants', path: '/scholarships' },
     { label: 'PubMed & Research Hub', path: '/research' },
     { label: 'Career Guidance', path: '/career-guidance' },
     { label: 'Community Forum', path: '/community' },
@@ -101,12 +103,15 @@ export const Navbar: React.FC = () => {
 
   const navLinks = [
     ...primaryNavLinks,
+    { label: 'Master’s Courses Abroad', path: '/scholarships/masters-courses' },
+    { label: 'Scholarship Guidance & 2028 Calendar', path: '/scholarships/guidance' },
+    { label: 'Sectors', path: '/career-directory/sectors' },
+    { label: 'Employers', path: '/career-directory/employers' },
     { label: 'Live Job Portal', path: '/live-job-portal' },
     { label: 'Opportunities', path: '/opportunities' },
     { label: 'Internships', path: '/internships' },
     { label: 'Workshops', path: '/workshops' },
     { label: 'Exams', path: '/exams' },
-    { label: 'Scholarships', path: '/scholarships' },
     { label: 'Research', path: '/research' },
     { label: 'Guidance', path: '/career-guidance' },
     { label: 'Community', path: '/community' },
@@ -117,12 +122,10 @@ export const Navbar: React.FC = () => {
     const cleanCurrent = currentPath.split('?')[0] || '/';
     if (path === '/') return cleanCurrent === '/' || cleanCurrent === '/home';
     if (path === '/career-directory') {
-      return (
-        cleanCurrent === '/career-directory' ||
-        (cleanCurrent.startsWith('/career-directory/') &&
-          !cleanCurrent.startsWith('/career-directory/sectors') &&
-          !cleanCurrent.startsWith('/career-directory/employers'))
-      );
+      return cleanCurrent === '/career-directory' || cleanCurrent.startsWith('/career-directory/');
+    }
+    if (path === '/scholarships') {
+      return cleanCurrent === '/scholarships' || cleanCurrent.startsWith('/scholarships/');
     }
     return cleanCurrent === path || cleanCurrent.startsWith(`${path}/`);
   };
@@ -168,8 +171,8 @@ export const Navbar: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-3 h-16">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between gap-2 sm:gap-3 h-14 sm:h-16">
           {/* Zone 1: Single Brand element */}
           <a
             href="/"
@@ -177,7 +180,7 @@ export const Navbar: React.FC = () => {
               e.preventDefault();
               handleNavClick('/');
             }}
-            className="flex items-center gap-2 whitespace-nowrap shrink-0 group focus:outline-none"
+            className="flex items-center gap-2 whitespace-nowrap shrink-0 group focus:outline-none min-w-0"
             aria-label="BIO-INEXA Home"
           >
             <picture>
@@ -188,13 +191,13 @@ export const Navbar: React.FC = () => {
                 width={48}
                 height={32}
                 decoding="async"
-                className="h-8 w-auto object-contain rounded-xs shrink-0"
+                className="h-7 sm:h-8 w-auto object-contain rounded-xs shrink-0"
                 onError={(e) => {
                   (e.target as HTMLElement).style.display = 'none';
                 }}
               />
             </picture>
-            <span className="text-lg font-bold tracking-tight text-[#0B2A5B] dark:text-sky-300">
+            <span className="text-base sm:text-lg font-bold tracking-tight text-[#0B2A5B] dark:text-sky-300">
               BIO-INEXA
             </span>
           </a>
@@ -270,11 +273,11 @@ export const Navbar: React.FC = () => {
             {/* Search Trigger */}
             <button
               onClick={() => setIsSearchOpen(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors whitespace-nowrap cursor-pointer"
+              className="flex items-center justify-center gap-1.5 min-h-[38px] min-w-[38px] px-2.5 py-1.5 text-xs text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors whitespace-nowrap cursor-pointer"
               title="Global Search (Ctrl+K)"
               aria-label="Global Search"
             >
-              <Search className="w-3.5 h-3.5" />
+              <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
               <span className="hidden sm:inline">Search</span>
               <kbd className="hidden 2xl:inline-block text-[10px] font-mono bg-white dark:bg-slate-900 text-slate-400 px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700">
                 ⌘K
@@ -284,7 +287,7 @@ export const Navbar: React.FC = () => {
             {/* Dark mode toggle */}
             <button
               onClick={toggleDarkMode}
-              className="p-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center min-h-[38px] min-w-[38px] p-1.5 text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               title="Toggle theme"
               aria-label="Toggle theme"
             >
@@ -327,7 +330,7 @@ export const Navbar: React.FC = () => {
                   aria-label="Account sign in and portals menu"
                   aria-haspopup="menu"
                   aria-expanded={accountDropdownOpen}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0B2A5B] hover:bg-blue-900 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                  className="flex items-center justify-center gap-1.5 min-h-[38px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-white bg-[#0B2A5B] hover:bg-blue-900 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
                 >
                   <LogIn className="w-3.5 h-3.5 text-teal-300" />
                   <span className="hidden sm:inline">Sign In</span>
@@ -491,7 +494,7 @@ export const Navbar: React.FC = () => {
             {/* Mobile menu hamburger */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+              className="lg:hidden inline-flex items-center justify-center min-h-[38px] min-w-[38px] p-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
               aria-label="Toggle mobile navigation"
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-nav-drawer"

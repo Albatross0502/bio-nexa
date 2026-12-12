@@ -6,13 +6,14 @@ import {
   shouldShowUniversalOpportunityNav,
 } from './opportunityNav';
 
-test('defines all six required opportunity navigation items in order with existing routes', () => {
+test('defines all seven required opportunity navigation items in order with existing routes', () => {
   assert.deepEqual(
     UNIVERSAL_OPPORTUNITY_NAV_ITEMS.map((item) => ({ label: item.label, path: item.path })),
     [
       { label: 'All Opportunities', path: '/opportunities' },
       { label: 'Jobs', path: '/jobs' },
       { label: 'Internships', path: '/internships' },
+      { label: 'Scholarships', path: '/scholarships' },
       { label: 'Workshops', path: '/workshops' },
       { label: 'Courses', path: '/courses' },
       { label: 'Live Job Portal', path: '/live-job-portal' },
@@ -36,6 +37,11 @@ test('resolves active tab across all opportunity routes, aliases, query params, 
   assert.equal(getActiveOpportunityNavId('/internships'), 'internships');
   assert.equal(getActiveOpportunityNavId('/internship'), 'internships');
   assert.equal(getActiveOpportunityNavId('/internships?id=int-9'), 'internships');
+
+  assert.equal(getActiveOpportunityNavId('/scholarships'), 'scholarships');
+  assert.equal(getActiveOpportunityNavId('/scholarships/masters-courses'), 'scholarships');
+  assert.equal(getActiveOpportunityNavId('/scholarships/guidance'), 'scholarships');
+  assert.equal(getActiveOpportunityNavId('/scholarships/erasmus-mundus-joint-masters-europe'), 'scholarships');
 
   assert.equal(getActiveOpportunityNavId('/workshops'), 'workshops');
   assert.equal(getActiveOpportunityNavId('/workshop'), 'workshops');
@@ -64,6 +70,8 @@ test('shows navigation on homepage, opportunity domains, and public pages while 
   assert.equal(shouldShowUniversalOpportunityNav('/jobs'), true);
   assert.equal(shouldShowUniversalOpportunityNav('/jobs/biocon-01'), true);
   assert.equal(shouldShowUniversalOpportunityNav('/internships'), true);
+  assert.equal(shouldShowUniversalOpportunityNav('/scholarships'), true);
+  assert.equal(shouldShowUniversalOpportunityNav('/scholarships/masters-courses'), true);
   assert.equal(shouldShowUniversalOpportunityNav('/workshops'), true);
   assert.equal(shouldShowUniversalOpportunityNav('/courses'), true);
   assert.equal(shouldShowUniversalOpportunityNav('/live-job-portal'), true);

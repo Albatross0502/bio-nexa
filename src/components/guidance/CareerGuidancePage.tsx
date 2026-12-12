@@ -47,6 +47,35 @@ export const CareerGuidancePage: React.FC = () => {
         </p>
       </div>
 
+      {/* Higher Education & Scholarship Guidance Callout */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F4F8FB] dark:bg-slate-900 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div className="text-sm font-bold text-[#0B2A5B] dark:text-white">
+            Planning a Biotechnology Master&apos;s or Scholarship Application?
+          </div>
+          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+            Use our Scholarship Eligibility Guide, interactive 12-item Document Checklist, and Suggested 2028 Intake Application Calendar.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => navigate('/scholarships/guidance')}
+            className="px-3.5 py-2 rounded-lg bg-[#0B2A5B] hover:bg-blue-900 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <span>Open Checklist &amp; 2028 Calendar</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/scholarships')}
+            className="px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-[#14A3A0] text-xs font-semibold transition-colors cursor-pointer"
+          >
+            Scholarship Directory
+          </button>
+        </div>
+      </div>
+
       {/* Nav Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
         {(

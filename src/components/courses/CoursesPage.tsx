@@ -686,6 +686,39 @@ export const CoursesPage: React.FC = () => {
         </button>
       </div>
 
+      {/* Cross-link to International Biotechnology Master's Courses & Scholarships */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F4F8FB] dark:bg-slate-900 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#14A3A0] shrink-0">
+            <GraduationCap className="w-4 h-4" />
+          </div>
+          <div>
+            <div className="text-sm font-bold text-[#0B2A5B] dark:text-white">
+              Looking for Biotechnology Master&apos;s Programmes Abroad &amp; Scholarships?
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+              Compare 10 verified MSc Biotechnology &amp; Bioinformatics programmes across Italy, Germany, Ireland &amp; Taiwan alongside 27 Indian &amp; international scholarship routes.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => navigate('/scholarships/masters-courses')}
+            className="px-3.5 py-2 rounded-lg bg-[#0B2A5B] hover:bg-blue-900 text-white text-xs font-semibold transition-colors cursor-pointer"
+          >
+            Master&apos;s Courses Directory
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/scholarships')}
+            className="px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-[#14A3A0] text-xs font-semibold transition-colors cursor-pointer"
+          >
+            Scholarships (27)
+          </button>
+        </div>
+      </div>
+
       {/* Phase 13 Database-Connected Course Discovery Catalog */}
       <section className="space-y-6" aria-label="Course Discovery Directory">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">

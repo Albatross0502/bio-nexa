@@ -105,6 +105,21 @@ export function parseRoute(rawPath: string): ParsedRoute {
           break;
       }
     }
+    if (prefix === 'scholarships' || prefix === 'scholarship') {
+      if (sub === 'masters-courses' || sub === 'courses') {
+        return { route: 'scholarships-masters-courses', pathname, params, queryParams };
+      }
+      if (sub === 'guidance' || sub === 'checklist' || sub === 'calendar') {
+        return { route: 'scholarships-guidance', pathname, params, queryParams };
+      }
+      params.id = decodeURIComponent(sub);
+      return {
+        route: 'scholarship-detail',
+        pathname,
+        params,
+        queryParams
+      };
+    }
     if (prefix === 'jobs' || prefix === 'job' || prefix === 'biotech-jobs' || prefix === 'opportunities' || prefix === 'opportunity') {
       params.id = sub;
       return {

@@ -399,6 +399,15 @@ export const OpportunitiesPortal: React.FC<OpportunitiesPortalProps> = ({
               >
                 <span>Saved Listings ({counts.saved})</span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('/scholarships')}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-300/35 text-teal-100 text-xs font-semibold backdrop-blur-xs transition-all cursor-pointer"
+              >
+                <Award className="w-4 h-4 text-teal-200" />
+                <span>Scholarships Directory (27)</span>
+              </button>
             </div>
           </div>
         </div>

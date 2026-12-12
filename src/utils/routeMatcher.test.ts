@@ -47,6 +47,15 @@ test('parseRoute matches standard app routes', () => {
   assert.equal(parseRoute('/about').route, 'about');
 });
 
+test('parseRoute matches scholarship directory, detail, masters courses, and guidance routes', () => {
+  assert.equal(parseRoute('/scholarships').route, 'scholarships');
+  assert.equal(parseRoute('/scholarships/masters-courses').route, 'scholarships-masters-courses');
+  assert.equal(parseRoute('/scholarships/guidance').route, 'scholarships-guidance');
+  const detail = parseRoute('/scholarships/erasmus-mundus-joint-masters-europe');
+  assert.equal(detail.route, 'scholarship-detail');
+  assert.equal(detail.params.id, 'erasmus-mundus-joint-masters-europe');
+});
+
 test('parseRoute flags unknown URLs as not-found', () => {
   assert.equal(parseRoute('/non-existent-page').route, 'not-found');
   assert.equal(parseRoute('/foo/bar/baz').route, 'not-found');

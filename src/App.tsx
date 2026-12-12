@@ -71,6 +71,11 @@ const ScholarshipsPage = lazy(() =>
     default: m.ScholarshipsPage
   }))
 );
+const ScholarshipDetailView = lazy(() =>
+  import('./components/scholarships/ScholarshipDetailView').then((m) => ({
+    default: m.ScholarshipDetailView
+  }))
+);
 const ResearchPage = lazy(() =>
   import('./components/research/ResearchPage').then((m) => ({ default: m.ResearchPage }))
 );
@@ -243,7 +248,13 @@ const MainContent: React.FC = () => {
       case 'exams':
         return <ExamsPage />;
       case 'scholarships':
-        return <ScholarshipsPage />;
+        return <ScholarshipsPage initialSection="directory" />;
+      case 'scholarships-masters-courses':
+        return <ScholarshipsPage initialSection="masters-courses" />;
+      case 'scholarships-guidance':
+        return <ScholarshipsPage initialSection="guidance" />;
+      case 'scholarship-detail':
+        return <ScholarshipDetailView slugOrId={parsed.params.id || ''} />;
       case 'research':
         return <ResearchPage />;
       case 'career-guidance':
@@ -319,7 +330,7 @@ const MainContent: React.FC = () => {
         Skip to main content
       </a>
       {!hasEntered && <WelcomeLandingPage onEnter={handleEnterWebsite} />}
-      <div className="min-h-screen flex flex-col bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+      <div className="min-h-screen flex flex-col overflow-x-clip bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
         <Navbar />
         <UniversalOpportunityNav />
         <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">

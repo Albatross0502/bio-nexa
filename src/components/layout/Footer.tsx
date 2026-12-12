@@ -31,7 +31,7 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="bg-slate-900 text-slate-300 pt-16 pb-12 border-t border-slate-800">
+    <footer className="bg-slate-900 text-slate-300 pt-16 pb-20 sm:pb-12 border-t border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-12 border-b border-slate-800">
           {/* Col 1 & 2: Brand Lockup & Newsletter */}
@@ -213,6 +213,33 @@ export const Footer: React.FC = () => {
                   className="hover:text-teal-400 transition-colors"
                 >
                   Internships &amp; Fellowships
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/scholarships"
+                  onClick={(e) => handleLinkClick(e, '/scholarships')}
+                  className="hover:text-teal-400 transition-colors font-semibold text-teal-300"
+                >
+                  Scholarships (India &amp; Abroad)
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/scholarships/masters-courses"
+                  onClick={(e) => handleLinkClick(e, '/scholarships/masters-courses')}
+                  className="hover:text-teal-400 transition-colors"
+                >
+                  Biotech Master&apos;s Abroad
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/scholarships/guidance"
+                  onClick={(e) => handleLinkClick(e, '/scholarships/guidance')}
+                  className="hover:text-teal-400 transition-colors"
+                >
+                  2028 Checklist &amp; Calendar
                 </a>
               </li>
               <li>

@@ -4,6 +4,7 @@ export type OpportunityNavId =
   | 'opportunities'
   | 'jobs'
   | 'internships'
+  | 'scholarships'
   | 'workshops'
   | 'courses'
   | 'live-job-portal';
@@ -18,6 +19,7 @@ export const UNIVERSAL_OPPORTUNITY_NAV_ITEMS: readonly OpportunityNavItem[] = [
   { id: 'opportunities', label: 'All Opportunities', path: '/opportunities' },
   { id: 'jobs', label: 'Jobs', path: '/jobs' },
   { id: 'internships', label: 'Internships', path: '/internships' },
+  { id: 'scholarships', label: 'Scholarships', path: '/scholarships' },
   { id: 'workshops', label: 'Workshops', path: '/workshops' },
   { id: 'courses', label: 'Courses', path: '/courses' },
   { id: 'live-job-portal', label: 'Live Job Portal', path: '/live-job-portal' },
@@ -88,6 +90,15 @@ export function getActiveOpportunityNavId(rawPath: string): OpportunityNavId | n
 
   if (parsed.route === 'internships') {
     return 'internships';
+  }
+
+  if (
+    parsed.route === 'scholarships' ||
+    parsed.route === 'scholarships-masters-courses' ||
+    parsed.route === 'scholarships-guidance' ||
+    parsed.route === 'scholarship-detail'
+  ) {
+    return 'scholarships';
   }
 
   if (parsed.route === 'workshops') {

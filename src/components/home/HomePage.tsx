@@ -153,45 +153,45 @@ export const HomePage: React.FC = () => {
   };
 
   return (
-    <div className="pb-20">
+    <div className="pb-28 sm:pb-24">
       {/* ==================================================================== */}
       {/* 1. HERO SECTION                                                      */}
       {/* ==================================================================== */}
       <section className="bg-gradient-to-b from-[#F4F8FB] to-white dark:from-slate-900 dark:to-slate-950 border-b border-slate-200 dark:border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
-          <div className="max-w-3xl space-y-6">
-            <div className="text-xs font-semibold uppercase tracking-wider text-[#14A3A0]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10 sm:py-16 lg:py-20">
+          <div className="max-w-3xl space-y-4 sm:space-y-6">
+            <div className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-[#14A3A0] leading-snug">
               India Biotechnology Industry &amp; Employment Portal
             </div>
 
             <h1
-              className="text-3xl sm:text-5xl font-extrabold text-[#0B2A5B] dark:text-white tracking-tight leading-[1.12]"
+              className="text-[28px] sm:text-5xl font-extrabold text-[#0B2A5B] dark:text-white tracking-tight leading-[1.15]"
               style={{ textWrap: 'balance' }}
             >
               Explore Biotechnology Careers Across India
             </h1>
 
-            <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-              Research verified Indian biotech employers, public research institutes, 16 industry sectors, and 200+ real job roles — then connect directly to live openings, fellowships, workshops, and CSIR/GATE preparation.
+            <p className="text-sm sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+              Research verified Indian biotech employers, public research institutes, 16 industry sectors, and 200+ real job roles — then connect directly to live openings, scholarships, workshops, and CSIR/GATE preparation.
             </p>
 
             {/* Working Search Bar -> /career-directory?q=... */}
-            <form onSubmit={handleHeroSearch} className="max-w-2xl pt-1">
+            <form onSubmit={handleHeroSearch} className="max-w-2xl pt-0.5">
               <div className="flex flex-col sm:flex-row items-stretch gap-2 p-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl shadow-sm">
-                <div className="flex-1 flex items-center gap-2.5 px-3 py-2">
+                <div className="flex-1 flex items-center gap-2.5 px-3 py-2 min-h-[44px] min-w-0">
                   <Search className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
                   <input
                     type="text"
                     value={heroQuery}
                     onChange={(e) => setHeroQuery(e.target.value)}
-                    placeholder="Search employers (Biocon, CCMB), roles (Bioprocess, QC), or cities..."
+                    placeholder="Search employers, roles, or cities..."
                     aria-label="Search India Biotechnology Career Directory"
-                    className="w-full bg-transparent text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none"
+                    className="w-full min-w-0 bg-transparent text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="px-6 py-2.5 bg-[#0B2A5B] hover:bg-blue-900 text-white text-sm font-semibold rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+                  className="min-h-[44px] px-5 sm:px-6 py-2.5 bg-[#0B2A5B] hover:bg-blue-900 text-white text-sm font-semibold rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
                 >
                   <span>Search Directory</span>
                   <ArrowRight className="w-4 h-4" />
@@ -199,53 +199,51 @@ export const HomePage: React.FC = () => {
               </div>
             </form>
 
-            {/* Primary & Secondary CTAs — Check Live Job Portal positioned directly below Try Career Explorer */}
-            <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-start gap-3 max-w-xl">
-              <div className="flex flex-col gap-2.5 sm:min-w-[235px]">
-                <button
-                  type="button"
-                  onClick={() => navigate('/career-directory')}
-                  className="px-4 py-2.5 text-xs sm:text-sm font-semibold bg-[#14A3A0] hover:bg-teal-700 text-white rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
-                >
-                  <span>Explore Career Directory</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-                <a
-                  href={summary.masterPdfUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-[#0B2A5B] dark:hover:text-white border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-lg inline-flex items-center justify-center gap-1.5 transition-colors bg-white/80 dark:bg-slate-900/60"
-                >
-                  <Download className="w-4 h-4 text-[#1F6FB2] dark:text-sky-400 shrink-0" />
-                  <span>Download Master Research PDF</span>
-                </a>
-              </div>
+            {/* Primary & Secondary CTAs — cleanly spaced on mobile with min 44px touch targets */}
+            <div className="pt-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 max-w-xl">
+              <button
+                type="button"
+                onClick={() => navigate('/career-directory')}
+                className="min-h-[44px] px-4 py-2.5 text-sm font-semibold bg-[#14A3A0] hover:bg-teal-700 text-white rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <span>Explore Career Directory</span>
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </button>
 
-              <div className="flex flex-col gap-2.5 sm:min-w-[240px]">
-                <button
-                  type="button"
-                  onClick={() => navigate('/career-explorer')}
-                  className="px-4 py-2.5 text-xs sm:text-sm font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[#0B2A5B] dark:text-sky-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Compass className="w-4 h-4 text-[#14A3A0] shrink-0" />
-                  <span>Try Career Explorer</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/live-job-portal')}
-                  data-testid="homepage-live-job-portal-cta"
-                  className="px-4 py-2.5 text-xs sm:text-sm font-semibold bg-[#0B2A5B] hover:bg-blue-900 text-white rounded-lg transition-colors inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm"
-                >
-                  <Briefcase className="w-4 h-4 text-[#14A3A0] shrink-0" />
-                  <span>Check Live Job Portal</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-sky-300 shrink-0" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/career-explorer')}
+                className="min-h-[44px] px-4 py-2.5 text-sm font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[#0B2A5B] dark:text-sky-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Compass className="w-4 h-4 text-[#14A3A0] shrink-0" />
+                <span>Try Career Explorer</span>
+              </button>
+
+              <a
+                href={summary.masterPdfUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[44px] px-3.5 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-[#0B2A5B] dark:hover:text-white border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-lg inline-flex items-center justify-center gap-1.5 transition-colors bg-white/90 dark:bg-slate-900/60"
+              >
+                <Download className="w-4 h-4 text-[#1F6FB2] dark:text-sky-400 shrink-0" />
+                <span>Download Master Research PDF</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => navigate('/live-job-portal')}
+                data-testid="homepage-live-job-portal-cta"
+                className="min-h-[44px] px-4 py-2.5 text-sm font-semibold bg-[#0B2A5B] hover:bg-blue-900 text-white rounded-lg transition-colors inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+              >
+                <Briefcase className="w-4 h-4 text-[#14A3A0] shrink-0" />
+                <span>Check Live Job Portal</span>
+                <ArrowRight className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+              </button>
             </div>
           </div>
 
           {/* Factual Counts Strip (Honest, Exact Dataset Counts) */}
-          <div className="mt-12 pt-8 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 md:grid-cols-4 gap-6">
+          <div className="mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 md:grid-cols-4 gap-5 sm:gap-6">
             <div>
               <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-[#0B2A5B] dark:text-sky-300">
                 {summary.counts.employers}
@@ -537,10 +535,10 @@ export const HomePage: React.FC = () => {
             </button>
           </div>
 
-          {/* 5 Prominent Homepage Opportunity Shortcuts */}
+          {/* 6 Prominent Homepage Opportunity Shortcuts */}
           <div
             data-testid="homepage-opportunity-shortcuts"
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
           >
             {[
               {
@@ -558,6 +556,14 @@ export const HomePage: React.FC = () => {
                 path: '/internships',
                 accent: 'text-[#1F6FB2] dark:text-sky-300',
                 ctaLabel: 'View internships',
+              },
+              {
+                icon: Award,
+                title: 'Scholarships',
+                desc: '27 Indian & International biotech scholarships, Master’s courses & 2028 planner.',
+                path: '/scholarships',
+                accent: 'text-[#14A3A0] dark:text-teal-300',
+                ctaLabel: 'Explore scholarships',
               },
               {
                 icon: Calendar,
@@ -639,8 +645,25 @@ export const HomePage: React.FC = () => {
             })}
           </div>
 
-          {/* Secondary Preparation & Reference Strip */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+          {/* Secondary Preparation & Higher Education Reference Strip */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+            <button
+              type="button"
+              onClick={() => navigate('/scholarships/masters-courses')}
+              className="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 hover:border-[#14A3A0] transition-colors flex items-center justify-between gap-3 cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#14A3A0] shrink-0">
+                  <GraduationCap className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-[#0B2A5B] dark:text-white">Biotech Master&apos;s Abroad</div>
+                  <p className="text-xs text-slate-600 dark:text-slate-400">10 university programmes across Italy, Germany, Ireland &amp; Taiwan.</p>
+                </div>
+              </div>
+              <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+            </button>
+
             <button
               type="button"
               onClick={() => navigate('/exams')}
@@ -660,16 +683,16 @@ export const HomePage: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => navigate('/opportunities')}
+              onClick={() => navigate('/scholarships/guidance')}
               className="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 hover:border-[#14A3A0] transition-colors flex items-center justify-between gap-3 cursor-pointer"
             >
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#14A3A0] shrink-0">
+                <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#1F6FB2] dark:text-sky-300 shrink-0">
                   <Layers className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="text-sm font-bold text-[#0B2A5B] dark:text-white">Unified Opportunities Across 13 Branches</div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">Filter jobs, fellowships, workshops &amp; courses by life-science specialization.</p>
+                  <div className="text-sm font-bold text-[#0B2A5B] dark:text-white">2028 Intake Checklist &amp; Guide</div>
+                  <p className="text-xs text-slate-600 dark:text-slate-400">Interactive 12-item document checklist, eligibility &amp; suggested calendar.</p>
                 </div>
               </div>
               <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
