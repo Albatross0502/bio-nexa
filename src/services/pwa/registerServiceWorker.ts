@@ -11,6 +11,7 @@
 import { registerSW } from 'virtual:pwa-register';
 import {
   PWA_UPDATE_PERIODIC_INTERVAL_MS,
+  shouldRegisterServiceWorker,
   shouldTriggerUpdateCheck,
 } from '../../utils/pwaUpdateHelpers';
 
@@ -77,10 +78,31 @@ async function runThrottledUpdateCheck(force: boolean = false): Promise<void> {
   }
 }
 
+function isEmbeddedInIframe(): boolean {
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+}
+
 export function initBioInexaServiceWorker(): void {
   if (initialized || typeof window === 'undefined' || !('serviceWorker' in navigator)) {
     return;
   }
+
+  if (
+    !shouldRegisterServiceWorker({
+      isDev: Boolean(import.meta.env.DEV),
+      hostname: window.location.hostname,
+      protocol: window.location.protocol,
+      isEmbeddedIframe: isEmbeddedInIframe(),
+    })
+  ) {
+    initialized = true;
+    return;
+  }
+
   initialized = true;
 
   // Listen once for SW controller handoff triggered by user clicking "Update Now"
@@ -127,6 +149,11 @@ export function initBioInexaServiceWorker(): void {
       }, PWA_UPDATE_PERIODIC_INTERVAL_MS);
     },
     onRegisterError(error) {
+      const message = error instanceof Error ? error.message : String(error ?? '');
+      // Redirected or sandboxed preview proxies disallow SW registration by browser spec
+      if (/redirect|security/i.test(message)) {
+        return;
+      }
       console.warn('[BIO-INEXA PWA] Service worker registration skipped:', error);
     },
   });

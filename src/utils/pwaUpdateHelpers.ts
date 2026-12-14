@@ -23,3 +23,48 @@ export function shouldTriggerUpdateCheck(ctx: UpdateCheckContext): boolean {
   }
   return ctx.nowMs - ctx.lastCheckAtMs >= minInterval;
 }
+
+export interface ServiceWorkerRegistrationEnv {
+  isDev: boolean;
+  hostname: string;
+  protocol: string;
+  isEmbeddedIframe: boolean;
+}
+
+const PREVIEW_PROXY_HOST_RE = /^ais-(?:dev|pre)-.+\.run\.app$/i;
+
+function isLoopbackHostname(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1';
+}
+
+/**
+ * Determines whether Service Worker registration should run in the current browser environment.
+ * Skips embedded preview iframes and authenticated cloud preview proxies (e.g. ais-dev/ais-pre *.run.app)
+ * where auth redirects cause browsers to reject Service Worker scripts per the SW specification.
+ */
+export function shouldRegisterServiceWorker(env: ServiceWorkerRegistrationEnv): boolean {
+  const host = (env.hostname || '').trim().toLowerCase();
+  const proto = (env.protocol || '').trim().toLowerCase();
+
+  if (env.isEmbeddedIframe) {
+    return false;
+  }
+
+  if (PREVIEW_PROXY_HOST_RE.test(host)) {
+    return false;
+  }
+
+  const loopback = isLoopbackHostname(host);
+
+  if (proto !== 'https:' && !loopback) {
+    return false;
+  }
+
+  if (env.isDev && !loopback) {
+    return false;
+  }
+
+  return true;
+}
+

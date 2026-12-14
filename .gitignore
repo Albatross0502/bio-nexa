@@ -13,3 +13,5 @@ db/backups/
 public/uploads/
 .playwright-cli/
 .aistudio/
+.backups/
+.pwa-backup/

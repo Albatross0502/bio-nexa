@@ -331,6 +331,8 @@ export const HomePage: React.FC = () => {
                 <div className="flex-1 flex items-center gap-2.5 px-2.5 min-h-[44px] min-w-0">
                   <Search className="w-4 h-4 text-[#5A6B82] dark:text-slate-400 shrink-0" aria-hidden="true" />
                   <input
+                    id="hero-search-query"
+                    name="q"
                     type="search"
                     value={heroQuery}
                     onChange={(e) => setHeroQuery(e.target.value)}

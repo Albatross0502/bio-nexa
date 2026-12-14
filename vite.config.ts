@@ -81,8 +81,8 @@ export default defineConfig(() => {
       },
     },
     build: {
-      // Static 301-employer / 204-role career directory JSON chunk is lazy-loaded on demand
-      chunkSizeWarningLimit: 1400,
+      // Static 331-employer / 204-role career directory JSON chunk is lazy-loaded on demand
+      chunkSizeWarningLimit: 1600,
       rollupOptions: {
         output: {
           manualChunks(id) {
