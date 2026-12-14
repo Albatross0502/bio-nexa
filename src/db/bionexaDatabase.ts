@@ -3712,9 +3712,9 @@ export class BionexaDatabase {
       }
     }
 
-    const internshipCount = (this.db.prepare('SELECT COUNT(*) as count FROM internships').get() as any).count;
-    if (internshipCount === 0 && seedInternships.length > 0) {
+    if (seedInternships.length > 0) {
       for (const intern of seedInternships) {
+        if (this.getInternshipById(intern.id)) continue;
         this.createInternship({
           id: intern.id,
           slug: intern.slug,
@@ -3735,7 +3735,7 @@ export class BionexaDatabase {
           applicationUrl: intern.applicationUrl,
           verificationStatus: intern.verificationStatus || 'Verified',
           verificationNotes: intern.verificationNotes || 'Verified against official host institute portal.',
-          lastVerificationDate: intern.lastVerificationDate || '2026-11-07',
+          lastVerificationDate: intern.lastVerificationDate || '2026-12-14',
           isApproved: intern.isApproved !== undefined ? intern.isApproved : true,
           isActive: intern.isActive !== undefined ? intern.isActive : true,
           featured: !!intern.featured,

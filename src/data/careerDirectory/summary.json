@@ -1,15 +1,15 @@
 {
   "counts": {
-    "employers": 301,
-    "verifiedEmployers": 301,
+    "employers": 331,
+    "verifiedEmployers": 331,
     "partiallyVerifiedEmployers": 0,
     "roles": 204,
     "locations": 308,
     "sectors": 16,
     "skills": 49,
     "qualifications": 16,
-    "statistics": 24,
-    "sources": 40,
+    "statistics": 30,
+    "sources": 45,
     "salaryRanges": 27
   },
   "dataDate": "2026-11-29",

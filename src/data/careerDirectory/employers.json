@@ -16652,5 +16652,1565 @@
     "verificationStatus": "Verified",
     "lastCheckedDate": "2026-11-29",
     "confidenceNotes": "Organization profile and India location presence referenced from official corporate/institutional portals. Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0302",
+    "slug": "akums-drugs-and-pharmaceuticals",
+    "name": "Akums Drugs & Pharmaceuticals",
+    "alternateNames": [],
+    "category": "Pharmaceutical / Biopharmaceutical",
+    "sectorId": "sec-pharma-api-formulation",
+    "sectorName": "Pharmaceutical Manufacturing, APIs & Formulations",
+    "description": "Contract pharmaceutical manufacturer producing formulations across multiple dosage forms with quality control, microbiology, and regulatory teams.",
+    "biotechActivities": [
+      "Contract manufacturing",
+      "Formulations",
+      "QC & microbiology",
+      "GMP compliance"
+    ],
+    "headquarters": "Haridwar",
+    "headquartersState": "Uttarakhand",
+    "verifiedLocations": [
+      {
+        "city": "Haridwar",
+        "state": "Uttarakhand",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Quality, Analytical & Regulatory",
+      "Bioprocess & Manufacturing"
+    ],
+    "commonQualifications": [
+      "B.Sc. Biotechnology",
+      "B.Tech. Biotechnology",
+      "M.Sc. Microbiology",
+      "B.Pharm"
+    ],
+    "usefulSkills": [
+      "cGMP",
+      "QC Microbiology",
+      "HPLC / UPLC",
+      "SOP Documentation"
+    ],
+    "officialWebsite": "https://www.akums.in/",
+    "officialCareersUrl": "https://www.akums.in/careers/",
+    "sourceIds": [
+      "SRC-027",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.akums.in/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0303",
+    "slug": "shilpa-medicare",
+    "name": "Shilpa Medicare",
+    "alternateNames": [],
+    "category": "Pharmaceutical / Biopharmaceutical",
+    "sectorId": "sec-pharma-api-formulation",
+    "sectorName": "Pharmaceutical Manufacturing, APIs & Formulations",
+    "description": "Indian pharmaceutical and oncology company operating API, formulations, and biologics-related manufacturing facilities.",
+    "biotechActivities": [
+      "APIs",
+      "Oncology formulations",
+      "Biologics-related manufacturing",
+      "Quality assurance"
+    ],
+    "headquarters": "Raichur",
+    "headquartersState": "Karnataka",
+    "verifiedLocations": [
+      {
+        "city": "Raichur",
+        "state": "Karnataka",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Bioprocess & Manufacturing",
+      "Quality, Analytical & Regulatory",
+      "Research & R&D"
+    ],
+    "commonQualifications": [
+      "M.Sc. Biotechnology",
+      "B.Tech. Biotechnology",
+      "M.Pharm",
+      "M.Sc. Microbiology"
+    ],
+    "usefulSkills": [
+      "cGMP",
+      "Analytical Method Validation",
+      "Aseptic Processing",
+      "HPLC / UPLC"
+    ],
+    "officialWebsite": "https://www.vbshilpa.com/",
+    "officialCareersUrl": "https://www.vbshilpa.com/careers",
+    "sourceIds": [
+      "SRC-027",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.vbshilpa.com/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0304",
+    "slug": "aizant-drug-research-solutions",
+    "name": "Aizant Drug Research Solutions",
+    "alternateNames": [],
+    "category": "CRO / CDMO",
+    "sectorId": "sec-pharma-api-formulation",
+    "sectorName": "Pharmaceutical Manufacturing, APIs & Formulations",
+    "description": "Integrated drug development, formulation research, bioanalytical, and clinical manufacturing services provider in Hyderabad.",
+    "biotechActivities": [
+      "Development services",
+      "Formulation research",
+      "Manufacturing services",
+      "Bioanalysis"
+    ],
+    "headquarters": "Hyderabad",
+    "headquartersState": "Telangana",
+    "verifiedLocations": [
+      {
+        "city": "Hyderabad",
+        "state": "Telangana",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Research & R&D",
+      "Quality, Analytical & Regulatory",
+      "Clinical Research & Pharmacovigilance"
+    ],
+    "commonQualifications": [
+      "M.Sc. Biotechnology",
+      "M.Pharm",
+      "B.Tech. Biotechnology",
+      "M.Sc. Biochemistry"
+    ],
+    "usefulSkills": [
+      "Analytical Development",
+      "GLP / cGMP",
+      "HPLC / LC-MS",
+      "Documentation"
+    ],
+    "officialWebsite": "https://www.aizant.com/",
+    "officialCareersUrl": "https://www.aizant.com/careers/",
+    "sourceIds": [
+      "SRC-028",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.aizant.com/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0305",
+    "slug": "curia-india",
+    "name": "Curia India",
+    "alternateNames": [
+      "Curia",
+      "AMRI India"
+    ],
+    "category": "CRO / CDMO",
+    "sectorId": "sec-cro-cdmo",
+    "sectorName": "Contract Research & Manufacturing (CRO / CDMO)",
+    "description": "Global contract research, development, and manufacturing organization supporting drug discovery and contract manufacturing from Hyderabad.",
+    "biotechActivities": [
+      "Drug discovery",
+      "Contract manufacturing",
+      "Analytical development",
+      "Process research"
+    ],
+    "headquarters": "Hyderabad",
+    "headquartersState": "Telangana",
+    "verifiedLocations": [
+      {
+        "city": "Hyderabad",
+        "state": "Telangana",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Research & R&D",
+      "Bioprocess & Manufacturing",
+      "Quality, Analytical & Regulatory"
+    ],
+    "commonQualifications": [
+      "M.Sc. Biotechnology",
+      "M.Tech. Biotechnology",
+      "M.Pharm",
+      "Ph.D. Life Sciences"
+    ],
+    "usefulSkills": [
+      "Assay Development",
+      "Analytical Instruments",
+      "cGMP / GLP",
+      "Documentation"
+    ],
+    "officialWebsite": "https://curiaglobal.com/",
+    "officialCareersUrl": "https://curiaglobal.com/careers/",
+    "sourceIds": [
+      "SRC-028",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://curiaglobal.com/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0306",
+    "slug": "siro-clinpharm",
+    "name": "SIRO Clinpharm",
+    "alternateNames": [],
+    "category": "Clinical Research / Pharmacovigilance",
+    "sectorId": "sec-cro-cdmo",
+    "sectorName": "Contract Research & Manufacturing (CRO / CDMO)",
+    "description": "Clinical research organization based in Thane providing clinical trial operations, biometrics, clinical data management, and medical writing services.",
+    "biotechActivities": [
+      "Clinical research services",
+      "Clinical data management",
+      "Medical writing",
+      "Biostatistics"
+    ],
+    "headquarters": "Thane",
+    "headquartersState": "Maharashtra",
+    "verifiedLocations": [
+      {
+        "city": "Thane",
+        "state": "Maharashtra",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Clinical Research & Pharmacovigilance",
+      "Quality, Analytical & Regulatory"
+    ],
+    "commonQualifications": [
+      "B.Sc. Biotechnology",
+      "M.Sc. Life Sciences",
+      "B.Pharm",
+      "Pharm.D"
+    ],
+    "usefulSkills": [
+      "ICH-GCP",
+      "Clinical Data Management",
+      "Medical Terminology",
+      "Regulatory Documentation"
+    ],
+    "officialWebsite": "https://www.siroclinpharm.com/",
+    "officialCareersUrl": "https://www.siroclinpharm.com/careers/",
+    "sourceIds": [
+      "SRC-011",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.siroclinpharm.com/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0307",
+    "slug": "aptar-pharma-india",
+    "name": "Aptar Pharma India",
+    "alternateNames": [
+      "Aptar",
+      "Aptar / pharma development service operations"
+    ],
+    "category": "CRO / CDMO",
+    "sectorId": "sec-cro-cdmo",
+    "sectorName": "Contract Research & Manufacturing (CRO / CDMO)",
+    "description": "Drug delivery systems and pharmaceutical development service operations supporting inhalation, injectable, and nasal biopharma products across India.",
+    "biotechActivities": [
+      "Drug delivery systems",
+      "Pharma development services",
+      "Analytical testing",
+      "Regulatory support"
+    ],
+    "headquarters": "Mumbai",
+    "headquartersState": "Maharashtra",
+    "verifiedLocations": [
+      {
+        "city": "Mumbai",
+        "state": "Maharashtra",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Research & R&D",
+      "Quality, Analytical & Regulatory",
+      "Technical, Commercial & Scientific Support"
+    ],
+    "commonQualifications": [
+      "B.Tech. Biotechnology",
+      "M.Sc. Biotechnology",
+      "B.Pharm",
+      "M.Pharm"
+    ],
+    "usefulSkills": [
+      "Analytical Testing",
+      "Quality Systems",
+      "Regulatory Documentation",
+      "Project Coordination"
+    ],
+    "officialWebsite": "https://www.aptar.com/pharmaceutical/",
+    "officialCareersUrl": "https://www.aptar.com/careers/",
+    "sourceIds": [
+      "SRC-028",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.aptar.com/pharmaceutical/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0308",
+    "slug": "accenture-life-sciences-india",
+    "name": "Accenture Life Sciences India",
+    "alternateNames": [
+      "Accenture Life Sciences"
+    ],
+    "category": "Clinical Research / Pharmacovigilance",
+    "sectorId": "sec-cro-cdmo",
+    "sectorName": "Contract Research & Manufacturing (CRO / CDMO)",
+    "description": "Pan-India life-sciences consulting, clinical data operations, pharmacovigilance, regulatory, and healthcare analytics practice.",
+    "biotechActivities": [
+      "Clinical operations",
+      "Regulatory & safety services",
+      "Life-sciences consulting",
+      "Healthcare data analytics"
+    ],
+    "headquarters": "Bengaluru",
+    "headquartersState": "Karnataka",
+    "verifiedLocations": [
+      {
+        "city": "Bengaluru",
+        "state": "Karnataka",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Clinical Research & Pharmacovigilance",
+      "Bioinformatics & Data Science",
+      "Quality, Analytical & Regulatory"
+    ],
+    "commonQualifications": [
+      "B.Tech. Biotechnology",
+      "M.Sc. Biotechnology",
+      "B.Pharm",
+      "Pharm.D"
+    ],
+    "usefulSkills": [
+      "ICH-GCP",
+      "Pharmacovigilance",
+      "Data Analytics",
+      "Regulatory Compliance"
+    ],
+    "officialWebsite": "https://www.accenture.com/in-en/industries/life-sciences",
+    "officialCareersUrl": "https://www.accenture.com/in-en/careers",
+    "sourceIds": [
+      "SRC-011",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.accenture.com/in-en/industries/life-sciences",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0309",
+    "slug": "core-diagnostics",
+    "name": "CORE Diagnostics",
+    "alternateNames": [],
+    "category": "Diagnostics / Genomics",
+    "sectorId": "sec-diagnostics-genomics",
+    "sectorName": "Diagnostics, Molecular Testing & Genomics",
+    "description": "Specialty clinical diagnostics and oncology testing reference laboratory headquartered in Gurugram with molecular pathology and genomic testing workflows.",
+    "biotechActivities": [
+      "Specialty diagnostics",
+      "Oncology testing",
+      "Molecular pathology",
+      "Genomic profiling"
+    ],
+    "headquarters": "Gurugram",
+    "headquartersState": "Haryana",
+    "verifiedLocations": [
+      {
+        "city": "Gurugram",
+        "state": "Haryana",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Diagnostics & Genomics",
+      "Quality, Analytical & Regulatory"
+    ],
+    "commonQualifications": [
+      "M.Sc. Biotechnology",
+      "M.Sc. Microbiology",
+      "B.Sc. Biotechnology",
+      "M.Sc. Genetics"
+    ],
+    "usefulSkills": [
+      "PCR / qPCR",
+      "NGS Workflows",
+      "Biosafety",
+      "Quality Control"
+    ],
+    "officialWebsite": "https://www.corediagnostics.in/",
+    "officialCareersUrl": "https://www.corediagnostics.in/careers",
+    "sourceIds": [
+      "SRC-029",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.corediagnostics.in/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0310",
+    "slug": "oncquest-laboratories",
+    "name": "Oncquest Laboratories",
+    "alternateNames": [],
+    "category": "Diagnostics / Genomics",
+    "sectorId": "sec-diagnostics-genomics",
+    "sectorName": "Diagnostics, Molecular Testing & Genomics",
+    "description": "National specialty pathology and molecular diagnostics laboratory network offering oncology, infectious-disease, and genetic testing.",
+    "biotechActivities": [
+      "Specialty pathology",
+      "Molecular diagnostics",
+      "Genetic testing",
+      "Sample processing"
+    ],
+    "headquarters": "New Delhi",
+    "headquartersState": "Delhi",
+    "verifiedLocations": [
+      {
+        "city": "New Delhi",
+        "state": "Delhi",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Diagnostics & Genomics",
+      "Quality, Analytical & Regulatory"
+    ],
+    "commonQualifications": [
+      "M.Sc. Biotechnology",
+      "M.Sc. Microbiology",
+      "B.Sc. Life Sciences"
+    ],
+    "usefulSkills": [
+      "PCR / qPCR",
+      "Sample Handling",
+      "NABL Quality Systems",
+      "Molecular Diagnostics"
+    ],
+    "officialWebsite": "https://www.oncquestlabs.com/",
+    "officialCareersUrl": "https://www.oncquestlabs.com/careers",
+    "sourceIds": [
+      "SRC-029",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.oncquestlabs.com/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0311",
+    "slug": "scigenom-labs",
+    "name": "SciGenom Labs",
+    "alternateNames": [],
+    "category": "Bioinformatics / Computational Biology",
+    "sectorId": "sec-bioinformatics-compbio",
+    "sectorName": "Bioinformatics & Computational Biology",
+    "description": "Genomics, next-generation sequencing, and bioinformatics services company operating from Kochi (Cochin), Kerala.",
+    "biotechActivities": [
+      "Genomics",
+      "NGS sequencing",
+      "Bioinformatics analysis",
+      "Clinical & research genomics"
+    ],
+    "headquarters": "Kochi",
+    "headquartersState": "Kerala",
+    "verifiedLocations": [
+      {
+        "city": "Kochi",
+        "state": "Kerala",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Bioinformatics & Data Science",
+      "Diagnostics & Genomics"
+    ],
+    "commonQualifications": [
+      "M.Sc. Bioinformatics",
+      "M.Sc. Biotechnology",
+      "B.Tech. Biotechnology",
+      "M.Sc. Genetics"
+    ],
+    "usefulSkills": [
+      "NGS Pipelines",
+      "Python / R",
+      "Linux",
+      "Variant Analysis"
+    ],
+    "officialWebsite": "https://www.scigenom.com/",
+    "officialCareersUrl": "https://www.scigenom.com/careers/",
+    "sourceIds": [
+      "SRC-029",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.scigenom.com/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0312",
+    "slug": "xcode-life",
+    "name": "Xcode Life",
+    "alternateNames": [],
+    "category": "Bioinformatics / Computational Biology",
+    "sectorId": "sec-bioinformatics-compbio",
+    "sectorName": "Bioinformatics & Computational Biology",
+    "description": "Consumer genomics and genetic data interpretation company in Chennai combining bioinformatics, variant annotation, and preventive health reporting.",
+    "biotechActivities": [
+      "Genetic data analysis",
+      "Consumer genomics",
+      "Variant annotation",
+      "Bioinformatics reporting"
+    ],
+    "headquarters": "Chennai",
+    "headquartersState": "Tamil Nadu",
+    "verifiedLocations": [
+      {
+        "city": "Chennai",
+        "state": "Tamil Nadu",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Bioinformatics & Data Science",
+      "Diagnostics & Genomics"
+    ],
+    "commonQualifications": [
+      "M.Sc. Bioinformatics",
+      "B.Tech. Biotechnology",
+      "M.Sc. Genetics",
+      "M.Sc. Biotechnology"
+    ],
+    "usefulSkills": [
+      "Python / R",
+      "Genomic Databases",
+      "Statistics",
+      "Scientific Reporting"
+    ],
+    "officialWebsite": "https://www.xcode.life/",
+    "officialCareersUrl": "https://www.xcode.life/careers/",
+    "sourceIds": [
+      "SRC-029",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.xcode.life/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0313",
+    "slug": "rallis-india",
+    "name": "Rallis India",
+    "alternateNames": [],
+    "category": "Agricultural / Plant Biotechnology",
+    "sectorId": "sec-agri-plant-biotech",
+    "sectorName": "Agricultural, Plant & Seed Biotechnology",
+    "description": "Tata enterprise active in crop protection, seeds, plant growth nutrients, and agricultural inputs across India.",
+    "biotechActivities": [
+      "Crop protection",
+      "Agricultural inputs",
+      "Seed research",
+      "Agri-biotech trials"
+    ],
+    "headquarters": "Mumbai",
+    "headquartersState": "Maharashtra",
+    "verifiedLocations": [
+      {
+        "city": "Mumbai",
+        "state": "Maharashtra",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Agriculture, Food & Environment",
+      "Research & R&D",
+      "Quality, Analytical & Regulatory"
+    ],
+    "commonQualifications": [
+      "B.Sc. Agriculture",
+      "M.Sc. Biotechnology",
+      "B.Tech. Biotechnology",
+      "M.Sc. Botany"
+    ],
+    "usefulSkills": [
+      "Field Trials",
+      "Seed Testing",
+      "Microbiology",
+      "Quality Analysis"
+    ],
+    "officialWebsite": "https://www.rallis.com/",
+    "officialCareersUrl": "https://www.rallis.com/careers",
+    "sourceIds": [
+      "SRC-030",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.rallis.com/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0314",
+    "slug": "coromandel-international",
+    "name": "Coromandel International",
+    "alternateNames": [],
+    "category": "Agricultural / Plant Biotechnology",
+    "sectorId": "sec-agri-plant-biotech",
+    "sectorName": "Agricultural, Plant & Seed Biotechnology",
+    "description": "Major Indian agri-solutions enterprise operating across fertilisers, crop protection, specialty nutrients, and biological inputs.",
+    "biotechActivities": [
+      "Biologicals",
+      "Crop protection",
+      "Fertilisers & agri-inputs",
+      "Agronomic research"
+    ],
+    "headquarters": "Hyderabad",
+    "headquartersState": "Telangana",
+    "verifiedLocations": [
+      {
+        "city": "Hyderabad",
+        "state": "Telangana",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Agriculture, Food & Environment",
+      "Quality, Analytical & Regulatory",
+      "Research & R&D"
+    ],
+    "commonQualifications": [
+      "B.Sc. Agriculture",
+      "M.Sc. Microbiology",
+      "M.Sc. Biotechnology",
+      "B.Tech. Biotechnology"
+    ],
+    "usefulSkills": [
+      "Biofertilizers & Biopesticides",
+      "Microbiology",
+      "Field Trials",
+      "Analytical Testing"
+    ],
+    "officialWebsite": "https://www.coromandel.biz/",
+    "officialCareersUrl": "https://www.coromandel.biz/careers/",
+    "sourceIds": [
+      "SRC-030",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.coromandel.biz/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0315",
+    "slug": "dhanuka-agritech",
+    "name": "Dhanuka Agritech",
+    "alternateNames": [],
+    "category": "Agricultural / Plant Biotechnology",
+    "sectorId": "sec-agri-plant-biotech",
+    "sectorName": "Agricultural, Plant & Seed Biotechnology",
+    "description": "Indian crop protection and agri-inputs company headquartered in Gurugram with R&D, regulatory, and field-testing operations.",
+    "biotechActivities": [
+      "Crop protection",
+      "Agri-inputs",
+      "Biological formulations",
+      "Field testing"
+    ],
+    "headquarters": "Gurugram",
+    "headquartersState": "Haryana",
+    "verifiedLocations": [
+      {
+        "city": "Gurugram",
+        "state": "Haryana",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Agriculture, Food & Environment",
+      "Quality, Analytical & Regulatory"
+    ],
+    "commonQualifications": [
+      "B.Sc. Agriculture",
+      "M.Sc. Biotechnology",
+      "M.Sc. Microbiology"
+    ],
+    "usefulSkills": [
+      "Field Trials",
+      "Plant Pathology",
+      "Regulatory Compliance",
+      "Quality Control"
+    ],
+    "officialWebsite": "https://www.dhanuka.com/",
+    "officialCareersUrl": "https://www.dhanuka.com/careers",
+    "sourceIds": [
+      "SRC-030",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.dhanuka.com/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0316",
+    "slug": "nacl-industries",
+    "name": "NACL Industries",
+    "alternateNames": [],
+    "category": "Agricultural / Plant Biotechnology",
+    "sectorId": "sec-agri-plant-biotech",
+    "sectorName": "Agricultural, Plant & Seed Biotechnology",
+    "description": "Agrochemicals and crop-protection formulations manufacturer headquartered in Hyderabad with R&D and analytical QC facilities.",
+    "biotechActivities": [
+      "Agrochemicals",
+      "Crop formulations",
+      "Analytical QC",
+      "Agri-research"
+    ],
+    "headquarters": "Hyderabad",
+    "headquartersState": "Telangana",
+    "verifiedLocations": [
+      {
+        "city": "Hyderabad",
+        "state": "Telangana",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Agriculture, Food & Environment",
+      "Quality, Analytical & Regulatory"
+    ],
+    "commonQualifications": [
+      "B.Sc. Agriculture",
+      "M.Sc. Biotechnology",
+      "B.Sc. Chemistry",
+      "M.Sc. Microbiology"
+    ],
+    "usefulSkills": [
+      "Analytical Testing",
+      "Quality Control",
+      "Field Trials",
+      "SOP Compliance"
+    ],
+    "officialWebsite": "https://www.naclind.com/",
+    "officialCareersUrl": "https://www.naclind.com/careers/",
+    "sourceIds": [
+      "SRC-030",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.naclind.com/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0317",
+    "slug": "indo-american-hybrid-seeds",
+    "name": "Indo-American Hybrid Seeds",
+    "alternateNames": [],
+    "category": "Agricultural / Plant Biotechnology",
+    "sectorId": "sec-agri-plant-biotech",
+    "sectorName": "Agricultural, Plant & Seed Biotechnology",
+    "description": "Bengaluru-headquartered hybrid seed and horticulture biotechnology company specializing in plant breeding, tissue culture, and seed quality testing.",
+    "biotechActivities": [
+      "Hybrid seeds",
+      "Horticulture",
+      "Plant tissue culture",
+      "Molecular breeding"
+    ],
+    "headquarters": "Bengaluru",
+    "headquartersState": "Karnataka",
+    "verifiedLocations": [
+      {
+        "city": "Bengaluru",
+        "state": "Karnataka",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Agriculture, Food & Environment",
+      "Research & R&D"
+    ],
+    "commonQualifications": [
+      "B.Sc. Agriculture",
+      "M.Sc. Biotechnology",
+      "M.Sc. Botany",
+      "B.Sc. Biotechnology"
+    ],
+    "usefulSkills": [
+      "Plant Tissue Culture",
+      "Molecular Markers",
+      "Seed Testing",
+      "Greenhouse Trials"
+    ],
+    "officialWebsite": "https://www.indamseeds.com/",
+    "officialCareersUrl": "https://www.indamseeds.com/careers/",
+    "sourceIds": [
+      "SRC-030",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.indamseeds.com/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0318",
+    "slug": "mother-dairy-fruit-and-vegetable",
+    "name": "Mother Dairy Fruit & Vegetable",
+    "alternateNames": [
+      "Mother Dairy"
+    ],
+    "category": "Food / Industrial Biotechnology",
+    "sectorId": "sec-food-dairy-probiotics",
+    "sectorName": "Food Technology, Dairy, Probiotics & Nutraceuticals",
+    "description": "National dairy and food enterprise operating multiple processing plants with food safety, dairy microbiology, and quality assurance teams.",
+    "biotechActivities": [
+      "Dairy processing",
+      "Food safety",
+      "Dairy microbiology",
+      "Quality assurance"
+    ],
+    "headquarters": "New Delhi",
+    "headquartersState": "Delhi",
+    "verifiedLocations": [
+      {
+        "city": "New Delhi",
+        "state": "Delhi",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Agriculture, Food & Environment",
+      "Quality, Analytical & Regulatory"
+    ],
+    "commonQualifications": [
+      "B.Tech. Food Technology",
+      "B.Sc. Dairy Technology",
+      "M.Sc. Microbiology",
+      "B.Sc. Biotechnology"
+    ],
+    "usefulSkills": [
+      "HACCP",
+      "FSSAI Compliance",
+      "Food Microbiology",
+      "Quality Systems"
+    ],
+    "officialWebsite": "https://www.motherdairy.com/",
+    "officialCareersUrl": "https://www.motherdairy.com/careers",
+    "sourceIds": [
+      "SRC-032",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.motherdairy.com/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0319",
+    "slug": "hatsun-agro-product",
+    "name": "Hatsun Agro Product",
+    "alternateNames": [],
+    "category": "Food / Industrial Biotechnology",
+    "sectorId": "sec-food-dairy-probiotics",
+    "sectorName": "Food Technology, Dairy, Probiotics & Nutraceuticals",
+    "description": "Large private dairy processing enterprise headquartered in Chennai with dairy microbiology, food quality, and plant processing roles.",
+    "biotechActivities": [
+      "Dairy processing",
+      "Food quality control",
+      "Microbiology testing",
+      "Cold-chain QA"
+    ],
+    "headquarters": "Chennai",
+    "headquartersState": "Tamil Nadu",
+    "verifiedLocations": [
+      {
+        "city": "Chennai",
+        "state": "Tamil Nadu",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Agriculture, Food & Environment",
+      "Quality, Analytical & Regulatory"
+    ],
+    "commonQualifications": [
+      "B.Tech. Food Technology",
+      "B.Sc. Microbiology",
+      "B.Sc. Biotechnology",
+      "M.Sc. Food Science"
+    ],
+    "usefulSkills": [
+      "Food Microbiology",
+      "HACCP",
+      "FSSAI Awareness",
+      "Quality Assurance"
+    ],
+    "officialWebsite": "https://www.hap.in/",
+    "officialCareersUrl": "https://www.hap.in/careers.php",
+    "sourceIds": [
+      "SRC-032",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.hap.in/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0320",
+    "slug": "parag-milk-foods",
+    "name": "Parag Milk Foods",
+    "alternateNames": [],
+    "category": "Food / Industrial Biotechnology",
+    "sectorId": "sec-food-dairy-probiotics",
+    "sectorName": "Food Technology, Dairy, Probiotics & Nutraceuticals",
+    "description": "Dairy and value-added food products company in Pune employing dairy technologists, food microbiologists, and quality assurance specialists.",
+    "biotechActivities": [
+      "Dairy & whey processing",
+      "Food safety & QC",
+      "Food microbiology",
+      "Product development"
+    ],
+    "headquarters": "Pune",
+    "headquartersState": "Maharashtra",
+    "verifiedLocations": [
+      {
+        "city": "Pune",
+        "state": "Maharashtra",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Agriculture, Food & Environment",
+      "Quality, Analytical & Regulatory"
+    ],
+    "commonQualifications": [
+      "B.Tech. Food Technology",
+      "M.Sc. Microbiology",
+      "B.Sc. Biotechnology",
+      "Dairy Technology"
+    ],
+    "usefulSkills": [
+      "Food Microbiology",
+      "HACCP",
+      "FSSAI Standards",
+      "Quality Control"
+    ],
+    "officialWebsite": "https://www.paragmilkfoods.com/",
+    "officialCareersUrl": "https://www.paragmilkfoods.com/careers.php",
+    "sourceIds": [
+      "SRC-032",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.paragmilkfoods.com/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0321",
+    "slug": "godrej-agrovet",
+    "name": "Godrej Agrovet",
+    "alternateNames": [],
+    "category": "Food / Industrial Biotechnology",
+    "sectorId": "sec-food-dairy-probiotics",
+    "sectorName": "Food Technology, Dairy, Probiotics & Nutraceuticals",
+    "description": "Diversified agribusiness company operating across animal feed, dairy, crop protection, and food value chains with nutrition and quality R&D.",
+    "biotechActivities": [
+      "Animal feed & nutrition",
+      "Agri & food value chains",
+      "Microbiology & QC",
+      "Dairy quality"
+    ],
+    "headquarters": "Mumbai",
+    "headquartersState": "Maharashtra",
+    "verifiedLocations": [
+      {
+        "city": "Mumbai",
+        "state": "Maharashtra",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Agriculture, Food & Environment",
+      "Research & R&D",
+      "Quality, Analytical & Regulatory"
+    ],
+    "commonQualifications": [
+      "M.Sc. Biotechnology",
+      "B.Sc. Agriculture",
+      "B.Tech. Food Technology",
+      "M.Sc. Microbiology"
+    ],
+    "usefulSkills": [
+      "Food & Feed Microbiology",
+      "Quality Systems",
+      "Analytical Testing",
+      "Process Monitoring"
+    ],
+    "officialWebsite": "https://www.godrejagrovet.com/",
+    "officialCareersUrl": "https://www.godrejagrovet.com/careers",
+    "sourceIds": [
+      "SRC-032",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.godrejagrovet.com/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0322",
+    "slug": "marico",
+    "name": "Marico",
+    "alternateNames": [],
+    "category": "Food / Industrial Biotechnology",
+    "sectorId": "sec-food-dairy-probiotics",
+    "sectorName": "Food Technology, Dairy, Probiotics & Nutraceuticals",
+    "description": "Indian consumer goods and nutrition company headquartered in Mumbai with R&D, food quality, microbiology, and product formulation teams.",
+    "biotechActivities": [
+      "Food & nutrition products",
+      "Quality & food safety",
+      "Product R&D",
+      "Microbiological testing"
+    ],
+    "headquarters": "Mumbai",
+    "headquartersState": "Maharashtra",
+    "verifiedLocations": [
+      {
+        "city": "Mumbai",
+        "state": "Maharashtra",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Agriculture, Food & Environment",
+      "Quality, Analytical & Regulatory",
+      "Research & R&D"
+    ],
+    "commonQualifications": [
+      "B.Tech. Food Technology",
+      "M.Sc. Biotechnology",
+      "M.Sc. Microbiology",
+      "M.Sc. Biochemistry"
+    ],
+    "usefulSkills": [
+      "FSSAI Compliance",
+      "HACCP",
+      "Food Microbiology",
+      "Analytical QC"
+    ],
+    "officialWebsite": "https://marico.com/",
+    "officialCareersUrl": "https://marico.com/india/careers",
+    "sourceIds": [
+      "SRC-032",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://marico.com/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0323",
+    "slug": "jubilant-ingrevia",
+    "name": "Jubilant Ingrevia",
+    "alternateNames": [],
+    "category": "Food / Industrial Biotechnology",
+    "sectorId": "sec-industrial-fermentation",
+    "sectorName": "Industrial Biotechnology, Fermentation & Enzymes",
+    "description": "Life-science ingredients, specialty chemicals, nutrition, and fermentation-linked industrial biotechnology company headquartered in Noida.",
+    "biotechActivities": [
+      "Specialty ingredients",
+      "Fermentation",
+      "Life-science ingredients",
+      "Process quality"
+    ],
+    "headquarters": "Noida",
+    "headquartersState": "Uttar Pradesh",
+    "verifiedLocations": [
+      {
+        "city": "Noida",
+        "state": "Uttar Pradesh",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Bioprocess & Manufacturing",
+      "Quality, Analytical & Regulatory",
+      "Research & R&D"
+    ],
+    "commonQualifications": [
+      "B.Tech. Biotechnology",
+      "M.Sc. Biotechnology",
+      "M.Sc. Microbiology",
+      "M.Sc. Chemistry"
+    ],
+    "usefulSkills": [
+      "Fermentation",
+      "Bioprocess Monitoring",
+      "GMP / Quality Systems",
+      "Analytical Methods"
+    ],
+    "officialWebsite": "https://www.jubilantingrevia.com/",
+    "officialCareersUrl": "https://www.jubilantingrevia.com/careers",
+    "sourceIds": [
+      "SRC-031",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.jubilantingrevia.com/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0324",
+    "slug": "medpace-india",
+    "name": "Medpace India",
+    "alternateNames": [
+      "Medpace"
+    ],
+    "category": "Clinical Research / Pharmacovigilance",
+    "sectorId": "sec-clinical-pv-medwriting",
+    "sectorName": "Clinical Research, Pharmacovigilance & Medical Writing",
+    "description": "Global full-service clinical contract research organization conducting Phase I–IV clinical trial management, clinical monitoring, and safety operations in India.",
+    "biotechActivities": [
+      "Clinical research",
+      "Clinical trial management",
+      "Pharmacovigilance",
+      "Regulatory start-up"
+    ],
+    "headquarters": "Navi Mumbai",
+    "headquartersState": "Maharashtra",
+    "verifiedLocations": [
+      {
+        "city": "Navi Mumbai",
+        "state": "Maharashtra",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Clinical Research & Pharmacovigilance",
+      "Quality, Analytical & Regulatory"
+    ],
+    "commonQualifications": [
+      "M.Sc. Life Sciences",
+      "B.Pharm",
+      "M.Pharm",
+      "Pharm.D"
+    ],
+    "usefulSkills": [
+      "ICH-GCP",
+      "Clinical Trial Phases",
+      "Safety Reporting",
+      "Data Accuracy"
+    ],
+    "officialWebsite": "https://www.medpace.com/",
+    "officialCareersUrl": "https://careers.medpace.com/",
+    "sourceIds": [
+      "SRC-011",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.medpace.com/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0325",
+    "slug": "clario-india",
+    "name": "Clario India",
+    "alternateNames": [
+      "Clario"
+    ],
+    "category": "Clinical Research / Pharmacovigilance",
+    "sectorId": "sec-clinical-pv-medwriting",
+    "sectorName": "Clinical Research, Pharmacovigilance & Medical Writing",
+    "description": "Clinical trial endpoint technology and digital clinical evidence provider with India operations supporting global clinical studies and trial data.",
+    "biotechActivities": [
+      "Clinical trial endpoint technology",
+      "Clinical data review",
+      "eCOA & digital endpoints",
+      "Trial quality"
+    ],
+    "headquarters": "Bengaluru",
+    "headquartersState": "Karnataka",
+    "verifiedLocations": [
+      {
+        "city": "Bengaluru",
+        "state": "Karnataka",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Clinical Research & Pharmacovigilance",
+      "Bioinformatics & Data Science"
+    ],
+    "commonQualifications": [
+      "B.Sc. Biotechnology",
+      "M.Sc. Life Sciences",
+      "B.Pharm",
+      "B.Tech. Biotechnology"
+    ],
+    "usefulSkills": [
+      "ICH-GCP",
+      "Clinical Data Management",
+      "Excel & Data QC",
+      "Medical Terminology"
+    ],
+    "officialWebsite": "https://clario.com/",
+    "officialCareersUrl": "https://clario.com/careers/",
+    "sourceIds": [
+      "SRC-011",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://clario.com/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0326",
+    "slug": "novotech-india",
+    "name": "Novotech India",
+    "alternateNames": [
+      "Novotech"
+    ],
+    "category": "Clinical Research / Pharmacovigilance",
+    "sectorId": "sec-clinical-pv-medwriting",
+    "sectorName": "Clinical Research, Pharmacovigilance & Medical Writing",
+    "description": "Asia-Pacific focused clinical contract research organization supporting biotech clinical development, site management, regulatory submissions, and data operations in India.",
+    "biotechActivities": [
+      "Clinical development services",
+      "Site monitoring",
+      "Regulatory start-up",
+      "Clinical data management"
+    ],
+    "headquarters": "Bengaluru",
+    "headquartersState": "Karnataka",
+    "verifiedLocations": [
+      {
+        "city": "Bengaluru",
+        "state": "Karnataka",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Clinical Research & Pharmacovigilance",
+      "Quality, Analytical & Regulatory"
+    ],
+    "commonQualifications": [
+      "M.Sc. Biotechnology",
+      "B.Pharm",
+      "M.Pharm",
+      "Pharm.D"
+    ],
+    "usefulSkills": [
+      "ICH-GCP",
+      "Clinical Trial Operations",
+      "Regulatory Documentation",
+      "Safety Reporting"
+    ],
+    "officialWebsite": "https://novotech-cro.com/",
+    "officialCareersUrl": "https://novotech-cro.com/careers",
+    "sourceIds": [
+      "SRC-011",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://novotech-cro.com/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0327",
+    "slug": "indian-oil-corporation-r-and-d-and-biofuels",
+    "name": "Indian Oil Corporation (R&D & Biofuels)",
+    "alternateNames": [
+      "Indian Oil Corporation",
+      "IOCL"
+    ],
+    "category": "Environmental Biotechnology",
+    "sectorId": "sec-env-bioenergy",
+    "sectorName": "Environmental Biotechnology, Bioenergy & Waste Treatment",
+    "description": "National energy enterprise with pan-India biofuels, ethanol, compressed biogas, and industrial biotechnology R&D initiatives (including Faridabad R&D centre).",
+    "biotechActivities": [
+      "Biofuels",
+      "Sustainable aviation fuel & ethanol",
+      "Industrial bioenergy R&D",
+      "Bioprocess monitoring"
+    ],
+    "headquarters": "New Delhi",
+    "headquartersState": "Delhi",
+    "verifiedLocations": [
+      {
+        "city": "New Delhi",
+        "state": "Delhi",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Agriculture, Food & Environment",
+      "Research & R&D",
+      "Bioprocess & Manufacturing"
+    ],
+    "commonQualifications": [
+      "M.Sc. Biotechnology",
+      "M.Tech. Biotechnology",
+      "M.Sc. Microbiology",
+      "Ph.D. Life Sciences"
+    ],
+    "usefulSkills": [
+      "Fermentation",
+      "Environmental Microbiology",
+      "Process Monitoring",
+      "Analytical Testing"
+    ],
+    "officialWebsite": "https://iocl.com/",
+    "officialCareersUrl": "https://iocl.com/latest-job-opening",
+    "sourceIds": [
+      "SRC-031",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://iocl.com/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0328",
+    "slug": "ecolab-india",
+    "name": "Ecolab India",
+    "alternateNames": [],
+    "category": "Environmental Biotechnology",
+    "sectorId": "sec-env-bioenergy",
+    "sectorName": "Environmental Biotechnology, Bioenergy & Waste Treatment",
+    "description": "Water treatment, industrial hygiene, cleanroom sanitation, and process sustainability solutions provider operating across India.",
+    "biotechActivities": [
+      "Water treatment",
+      "Industrial hygiene",
+      "Environmental monitoring",
+      "Process solutions"
+    ],
+    "headquarters": "Mumbai",
+    "headquartersState": "Maharashtra",
+    "verifiedLocations": [
+      {
+        "city": "Mumbai",
+        "state": "Maharashtra",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Agriculture, Food & Environment",
+      "Technical, Commercial & Scientific Support",
+      "Quality, Analytical & Regulatory"
+    ],
+    "commonQualifications": [
+      "B.Sc. Microbiology",
+      "B.Tech. Biotechnology",
+      "M.Sc. Environmental Science"
+    ],
+    "usefulSkills": [
+      "Wastewater Processes",
+      "Environmental Microbiology",
+      "Sampling & Testing",
+      "Technical Support"
+    ],
+    "officialWebsite": "https://en-in.ecolab.com/",
+    "officialCareersUrl": "https://jobs.ecolab.com/",
+    "sourceIds": [
+      "SRC-031",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://en-in.ecolab.com/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0329",
+    "slug": "ramky-enviro-engineers",
+    "name": "Ramky Enviro Engineers",
+    "alternateNames": [
+      "Re Sustainability"
+    ],
+    "category": "Environmental Biotechnology",
+    "sectorId": "sec-env-bioenergy",
+    "sectorName": "Environmental Biotechnology, Bioenergy & Waste Treatment",
+    "description": "Integrated waste management, effluent treatment, bioremediation, and environmental services company headquartered in Hyderabad.",
+    "biotechActivities": [
+      "Waste management",
+      "Environmental services",
+      "Effluent treatment",
+      "Environmental monitoring"
+    ],
+    "headquarters": "Hyderabad",
+    "headquartersState": "Telangana",
+    "verifiedLocations": [
+      {
+        "city": "Hyderabad",
+        "state": "Telangana",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Agriculture, Food & Environment",
+      "Quality, Analytical & Regulatory"
+    ],
+    "commonQualifications": [
+      "B.Sc. Environmental Science",
+      "M.Sc. Environmental Science",
+      "B.Tech. Biotechnology",
+      "M.Sc. Microbiology"
+    ],
+    "usefulSkills": [
+      "Wastewater Treatment",
+      "Environmental Sampling",
+      "Analytical Testing",
+      "Regulatory Compliance"
+    ],
+    "officialWebsite": "https://resustainability.com/",
+    "officialCareersUrl": "https://resustainability.com/careers/",
+    "sourceIds": [
+      "SRC-031",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://resustainability.com/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0330",
+    "slug": "antony-waste-handling-cell",
+    "name": "Antony Waste Handling Cell",
+    "alternateNames": [],
+    "category": "Environmental Biotechnology",
+    "sectorId": "sec-env-bioenergy",
+    "sectorName": "Environmental Biotechnology, Bioenergy & Waste Treatment",
+    "description": "Municipal solid waste management, waste-to-energy, and environmental processing company headquartered in Mumbai/Thane.",
+    "biotechActivities": [
+      "Waste management services",
+      "Waste-to-value processing",
+      "Environmental compliance",
+      "Biological waste treatment"
+    ],
+    "headquarters": "Mumbai",
+    "headquartersState": "Maharashtra",
+    "verifiedLocations": [
+      {
+        "city": "Mumbai",
+        "state": "Maharashtra",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Agriculture, Food & Environment",
+      "Quality, Analytical & Regulatory"
+    ],
+    "commonQualifications": [
+      "B.Sc. Environmental Science",
+      "M.Sc. Environmental Science",
+      "B.Tech. Biotechnology"
+    ],
+    "usefulSkills": [
+      "Waste Processing",
+      "Environmental Monitoring",
+      "Regulatory Awareness",
+      "Process Analysis"
+    ],
+    "officialWebsite": "https://www.antony-waste.com/",
+    "officialCareersUrl": "https://www.antony-waste.com/careers/",
+    "sourceIds": [
+      "SRC-031",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.antony-waste.com/",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
+  },
+  {
+    "id": "EMP-0331",
+    "slug": "siemens-healthineers-india",
+    "name": "Siemens Healthineers India",
+    "alternateNames": [],
+    "category": "Medical Devices / Laboratory Technology",
+    "sectorId": "sec-medtech-devices",
+    "sectorName": "Medical Devices & In-Vitro Diagnostic Hardware",
+    "description": "Global diagnostics and medical technology company with India operations spanning clinical laboratory diagnostics, instrumentation, applications support, and R&D.",
+    "biotechActivities": [
+      "Diagnostics platforms",
+      "Medical technology",
+      "Application support",
+      "Quality & regulatory"
+    ],
+    "headquarters": "Mumbai",
+    "headquartersState": "Maharashtra",
+    "verifiedLocations": [
+      {
+        "city": "Mumbai",
+        "state": "Maharashtra",
+        "presenceType": "Headquarters"
+      }
+    ],
+    "commonJobFamilies": [
+      "Technical, Commercial & Scientific Support",
+      "Diagnostics & Genomics",
+      "Quality, Analytical & Regulatory"
+    ],
+    "commonQualifications": [
+      "B.Tech. Biotechnology",
+      "M.Sc. Biotechnology",
+      "M.Sc. Biochemistry",
+      "B.Sc. Life Sciences"
+    ],
+    "usefulSkills": [
+      "Instrument Knowledge",
+      "Troubleshooting",
+      "Application Support",
+      "Regulatory Compliance"
+    ],
+    "officialWebsite": "https://www.siemens-healthineers.com/en-in",
+    "officialCareersUrl": "https://www.siemens-healthineers.com/en-in/careers",
+    "sourceIds": [
+      "SRC-033",
+      "SRC-041"
+    ],
+    "sourceUrl": "https://www.siemens-healthineers.com/en-in",
+    "verificationStatus": "Verified",
+    "lastCheckedDate": "2026-11-29",
+    "confidenceNotes": "Added from India Biotechnology Industry & Employment Directory (November 2026). Inclusion does not indicate active hiring."
   }
 ]

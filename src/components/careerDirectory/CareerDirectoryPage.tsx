@@ -42,6 +42,10 @@ import {
   SkillsMatrixView,
   SourcesAndDownloadsView,
 } from './CareerDirectoryReferenceViews';
+import {
+  PDF_2026_ELIGIBILITY_CAUTIONS,
+  PDF_2026_JOB_FAMILY_MAP,
+} from '../../data/careerDirectory/industryDirectoryPdf2026';
 
 export type CareerDirectorySection =
   | 'overview'
@@ -896,6 +900,42 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
               </div>
             </div>
           )}
+          {/* Nov 2026 Directory PDF — Job Family Map & Important Eligibility Cautions */}
+          <section className="space-y-4 pt-6 border-t border-slate-200 dark:border-slate-800">
+            <h3 className="text-base font-bold text-[#0B2A5B] dark:text-white">
+              Job Family Map: Where a Biotechnology Degree Can Be Applied
+            </h3>
+            <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-400">
+                    <th className="py-2.5 px-4 font-semibold">Work Area</th>
+                    <th className="py-2.5 px-4 font-semibold">Typical Tasks</th>
+                    <th className="py-2.5 px-4 font-semibold">Useful Skills / Tools</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  {PDF_2026_JOB_FAMILY_MAP.map((row) => (
+                    <tr key={row.workArea} className="align-top">
+                      <td className="py-2.5 px-4 font-bold text-[#0B2A5B] dark:text-white whitespace-nowrap">
+                        {row.workArea}
+                      </td>
+                      <td className="py-2.5 px-4 text-slate-700 dark:text-slate-300">{row.typicalTasks}</td>
+                      <td className="py-2.5 px-4 text-slate-600 dark:text-slate-400">{row.usefulSkills}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 space-y-2 text-xs text-amber-950 dark:text-amber-200">
+              <h4 className="font-bold">Important Eligibility Cautions</h4>
+              <ul className="list-disc pl-5 space-y-1">
+                {PDF_2026_ELIGIBILITY_CAUTIONS.map((caution) => (
+                  <li key={caution}>{caution}</li>
+                ))}
+              </ul>
+            </div>
+          </section>
         </div>
       )}
 

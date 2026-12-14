@@ -1,4 +1,5 @@
 import { Job, Internship, Course, Exam, Scholarship, ResearchPaper, DiscussionTopic, Mentor, NewsArticle, Certificate, ExternalSyncLog, ReportItem } from '../types';
+import { PDF_2027_INTERNSHIPS } from './internshipsDirectoryPdf2027';
 
 export const SEED_JOBS: Job[] = [
   {
@@ -368,7 +369,8 @@ export const SEED_INTERNSHIPS: Internship[] = [
     skillsRequired: ['Tissue Culture', 'Sterile Handling', 'Immunocytochemistry', 'Biosafety'],
     source: { name: 'Reliance Life Sciences Careers', url: 'https://www.rellife.com/careers.html', isExternal: true },
     applicationUrl: 'https://www.rellife.com/careers.html'
-  }
+  },
+  ...PDF_2027_INTERNSHIPS
 ];
 
 export const SEED_COURSES: Course[] = [

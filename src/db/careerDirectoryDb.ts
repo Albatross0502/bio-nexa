@@ -111,11 +111,6 @@ export class CareerDirectoryDb {
   }
 
   private seedIfEmpty(): void {
-    const row = this.db
-      .prepare('SELECT COUNT(*) as cnt FROM career_directory_employers')
-      .get() as { cnt: number };
-    if (row.cnt > 0) return;
-
     const now = new Date().toISOString();
     const stmt = this.db.prepare(`
       INSERT OR IGNORE INTO career_directory_employers (

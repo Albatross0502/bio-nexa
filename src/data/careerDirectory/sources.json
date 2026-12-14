@@ -438,5 +438,60 @@
     "accessDate": "2026-11-29",
     "supportedInformation": "Broad indicative annual CTC ranges across R&D, QA/QC, clinical research, pharmacovigilance, regulatory, bioinformatics, and commercial roles in India.",
     "notes": "Used strictly as broad indicative context alongside statutory DST fellowship norms; never presented as guaranteed salaries."
+  },
+  {
+    "id": "SRC-041",
+    "publisher": "Biotechnology Industry Research Assistance Council (BIRAC)",
+    "title": "India BioEconomy Report 2026 (IBER 2026)",
+    "url": "https://birac.nic.in/webcontent/IBER_2026.pdf",
+    "sourceTier": "Primary Government",
+    "publicationDate": "2026-09",
+    "accessDate": "2026-11-29",
+    "supportedInformation": "2025 bioeconomy value (US$195.3B), 11,855 cumulative biotech startups, 1,780 new biotech startups in 2025, and state-level startup registrations.",
+    "notes": "Cited in India Biotechnology Industry & Employment Directory (November 2026)."
+  },
+  {
+    "id": "SRC-042",
+    "publisher": "Association of Biotechnology Led Enterprises (ABLE)",
+    "title": "ABLE Industry Reports & Sector Material",
+    "url": "https://ableindia.in/reports",
+    "sourceTier": "Reputable Secondary",
+    "publicationDate": "2026-09",
+    "accessDate": "2026-11-29",
+    "supportedInformation": "Gateway to Indian biotechnology industry reports and sector material.",
+    "notes": "Cited in India Biotechnology Industry & Employment Directory (November 2026)."
+  },
+  {
+    "id": "SRC-043",
+    "publisher": "Biotech Careers",
+    "title": "India Employer Directory Snapshot",
+    "url": "https://www.biotech.org/employer-table-world/IN",
+    "sourceTier": "Reputable Secondary",
+    "publicationDate": "2026-11",
+    "accessDate": "2026-11-29",
+    "supportedInformation": "Supplementary employer-directory cross-check (154 employers across 196 locations snapshot; not a national census).",
+    "notes": "Cited in India Biotechnology Industry & Employment Directory (November 2026)."
+  },
+  {
+    "id": "SRC-044",
+    "publisher": "Indian Biotech Database",
+    "title": "Life Sciences Map of India",
+    "url": "https://www.indianbiotech.com/in/portal/map.php",
+    "sourceTier": "Reputable Secondary",
+    "publicationDate": "2026-11",
+    "accessDate": "2026-11-29",
+    "supportedInformation": "Supplementary source for mapping Indian life-sciences companies by sector and location.",
+    "notes": "Cited in India Biotechnology Industry & Employment Directory (November 2026)."
+  },
+  {
+    "id": "SRC-045",
+    "publisher": "Press Information Bureau (PIB), Government of India",
+    "title": "India: A Global Bioeconomy Powerhouse (5 September 2025)",
+    "url": "https://www.pib.gov.in/PressNoteDetails.aspx?ModuleId=3&NoteId=155153",
+    "sourceTier": "Primary Government",
+    "publicationDate": "2025-09",
+    "accessDate": "2026-11-29",
+    "supportedInformation": "Government-published bioeconomy context and historical ecosystem framing.",
+    "notes": "Cited in India Biotechnology Industry & Employment Directory (November 2026)."
   }
 ]
