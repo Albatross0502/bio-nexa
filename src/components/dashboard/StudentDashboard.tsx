@@ -8,6 +8,7 @@ import {
   StudentDashboardPayload,
   StudentSessionSummary,
 } from '../../services/student/studentApiClient';
+import { formatUserFriendlyError } from '../../services/opportunities/opportunityJourneyHelpers';
 import {
   User,
   Briefcase,
@@ -186,7 +187,12 @@ export const StudentDashboard: React.FC = () => {
       const res = await studentApi.getDashboard();
       setDashboardData(res);
     } catch (err: any) {
-      setDashboardError(err?.message || 'Unable to load student dashboard records from database.');
+      setDashboardError(
+        formatUserFriendlyError(
+          err,
+          'We could not load your student dashboard right now. Please try refreshing.'
+        )
+      );
     } finally {
       setDashboardLoading(false);
     }
@@ -567,18 +573,18 @@ export const StudentDashboard: React.FC = () => {
         </div>
       )}
 
-      {/* Profile Header Card (Preserving Existing Visual Layout) */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
+      {/* Profile Header Card */}
+      <div className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-6 sm:p-7 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-start gap-4">
-          <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-[#0B2A5B] to-[#14A3A0] text-white font-bold text-xl flex items-center justify-center border-2 border-teal-500/30 shrink-0 shadow-xs">
+          <div className="w-16 h-16 rounded-xl bg-[#071D38] text-white font-bold text-xl flex items-center justify-center border-2 border-[#26B7A5]/40 shrink-0 shadow-xs">
             {initials}
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
+              <h1 className="text-xl sm:text-2xl font-bold text-[#071D38] dark:text-white">
                 {studentUser.fullName}
               </h1>
-              <span className="text-[10px] uppercase font-bold text-teal-700 bg-teal-50 dark:bg-teal-950/60 dark:text-teal-300 px-2 py-0.5 rounded border border-teal-200 dark:border-teal-800">
+              <span className="text-[10px] uppercase font-bold text-[#0F514A] bg-[#E6F6F3] dark:bg-teal-950/60 dark:text-[#66DCCB] px-2 py-0.5 rounded border border-[#BDE7DF] dark:border-teal-800">
                 Student / Scholar
               </span>
               {studentUser.emailVerified ? (
@@ -590,26 +596,26 @@ export const StudentDashboard: React.FC = () => {
                   Verification Pending
                 </span>
               )}
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700">
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#5A6B82] dark:text-slate-400 bg-[#F7FAFD] dark:bg-[#12243B] px-2 py-0.5 rounded border border-[#E3EAF1] dark:border-[#243B55]">
                 <Lock className="w-2.5 h-2.5" /> Private Profile
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+            <p className="text-xs text-[#47586E] dark:text-slate-300 mt-1">
               {studentUser.degreeTitle || 'Biotechnology Student'}
               {studentUser.institution ? (
                 <>
                   {' '}
-                  · <span className="text-slate-500">{studentUser.institution}</span>
+                  · <span className="text-[#5A6B82] dark:text-slate-400">{studentUser.institution}</span>
                 </>
               ) : null}
               {studentUser.specialization ? (
                 <>
                   {' '}
-                  · <span className="text-teal-700 dark:text-teal-400 font-medium">{studentUser.specialization}</span>
+                  · <span className="text-[#0F7A6E] dark:text-[#66DCCB] font-medium">{studentUser.specialization}</span>
                 </>
               ) : null}
             </p>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[#5A6B82] dark:text-slate-400 mt-0.5">
               {studentUser.email}
               {studentUser.location ? ` · ${studentUser.location}` : ''}
             </p>
@@ -617,38 +623,82 @@ export const StudentDashboard: React.FC = () => {
         </div>
 
         {/* Quick KPI stats (Real DB Counts Only — BIO-INEXA Portal strictly separate from External Redirects) */}
-        <div className="flex flex-wrap items-center gap-5 border-t md:border-t-0 md:border-l border-slate-100 dark:border-slate-800 pt-4 md:pt-0 md:pl-6 text-center text-xs">
+        <div className="flex flex-wrap items-center gap-5 border-t md:border-t-0 md:border-l border-[#E3EAF1] dark:border-[#1E334D] pt-4 md:pt-0 md:pl-6 text-center text-xs">
           <div>
-            <div className="text-xl font-bold font-mono text-[#0B2A5B] dark:text-sky-300">
+            <div className="text-xl font-bold bio-mono text-[#071D38] dark:text-white">
               {portalApplications.length}
             </div>
-            <div className="text-slate-500 mt-0.5">BIO-INEXA Apps</div>
+            <div className="text-[#5A6B82] mt-0.5">BIO-INEXA Apps</div>
           </div>
           <div>
-            <div className="text-xl font-bold font-mono text-slate-600 dark:text-slate-300">
+            <div className="text-xl font-bold bio-mono text-[#47586E] dark:text-slate-300">
               {externalRedirects.length}
             </div>
-            <div className="text-slate-500 mt-0.5">External Links</div>
+            <div className="text-[#5A6B82] mt-0.5">External Links</div>
           </div>
           <div>
-            <div className="text-xl font-bold font-mono text-teal-600">
+            <div className="text-xl font-bold bio-mono text-[#0F7A6E] dark:text-[#66DCCB]">
               {totalSavedCount}
             </div>
-            <div className="text-slate-500 mt-0.5">Saved Items</div>
+            <div className="text-[#5A6B82] mt-0.5">Saved Items</div>
           </div>
           <div>
-            <div className="text-xl font-bold font-mono text-amber-600">
+            <div className="text-xl font-bold bio-mono text-[#B45309] dark:text-amber-400">
               {unreadNotificationsCount}
             </div>
-            <div className="text-slate-500 mt-0.5">Unread Alerts</div>
+            <div className="text-[#5A6B82] mt-0.5">Unread Alerts</div>
           </div>
           <button
             type="button"
             onClick={handleSignOut}
-            className="ml-auto md:ml-2 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 dark:hover:bg-rose-950/40 text-slate-700 dark:text-slate-200 font-semibold transition-colors cursor-pointer"
+            className="ml-auto md:ml-2 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 dark:hover:bg-rose-950/40 text-[#13243B] dark:text-slate-200 font-semibold transition-colors cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Sign Out</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Quick Opportunity Discovery Strip (Seamless Student Journey) */}
+      <div className="bg-[#F7FAFD] dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <span className="font-semibold text-[#071D38] dark:text-slate-200">
+          Explore &amp; save new opportunities:
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => navigate('/jobs')}
+            className="px-3 py-1.5 rounded-lg bg-[#0F7A6E] hover:bg-[#0C655B] text-white font-semibold transition-colors cursor-pointer"
+          >
+            Browse Jobs
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/scholarships')}
+            className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#12243B] border border-[#CBD8E4] dark:border-[#2B4566] text-[#071D38] dark:text-slate-200 hover:border-[#0F7A6E] font-semibold transition-colors cursor-pointer"
+          >
+            Scholarships
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/internships')}
+            className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#12243B] border border-[#CBD8E4] dark:border-[#2B4566] text-[#071D38] dark:text-slate-200 hover:border-[#0F7A6E] font-semibold transition-colors cursor-pointer"
+          >
+            Internships
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/workshops')}
+            className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#12243B] border border-[#CBD8E4] dark:border-[#2B4566] text-[#071D38] dark:text-slate-200 hover:border-[#0F7A6E] font-semibold transition-colors cursor-pointer"
+          >
+            Workshops
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/courses')}
+            className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#12243B] border border-[#CBD8E4] dark:border-[#2B4566] text-[#071D38] dark:text-slate-200 hover:border-[#0F7A6E] font-semibold transition-colors cursor-pointer"
+          >
+            Courses
           </button>
         </div>
       </div>

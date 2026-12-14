@@ -49,6 +49,13 @@ import {
   savePrivacyConsent,
   toPrivacyEnhancedYouTubeUrl,
 } from '../../services/legal/legalCompliance';
+import {
+  extractUniqueDurations,
+  matchesDurationFilter,
+  sortCourses,
+  type CourseSortOption
+} from '../../services/opportunities/opportunitySortHelpers';
+import { Badge, Button, EmptyState, ErrorState, SearchField } from '../ui';
 
 interface SubmitCourseFormState {
   title: string;
@@ -113,6 +120,8 @@ export const CoursesPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'all' | 'available' | 'closed'>('all');
   const [pricingFilter, setPricingFilter] = useState<'all' | 'free' | 'paid'>('all');
   const [deliveryModeFilter, setDeliveryModeFilter] = useState<string>('all');
+  const [durationFilter, setDurationFilter] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<CourseSortOption>('featured');
   const [showExpired, setShowExpired] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [visibleCount, setVisibleCount] = useState<number>(12);
@@ -194,20 +203,33 @@ export const CoursesPage: React.FC = () => {
     return Array.from(seen.values()).sort((a, b) => a.localeCompare(b));
   }, [liveCourses]);
 
+  const availableDurations = useMemo(() => extractUniqueDurations(liveCourses), [liveCourses]);
+
   const filteredLiveCourses = useMemo(() => {
-    return filterCourses(liveCourses, {
+    const matched = filterCourses(liveCourses, {
       category: selectedCategory,
       status: statusFilter,
       pricingType: pricingFilter,
       deliveryMode: deliveryModeFilter,
       includeExpired: showExpired,
       search: searchQuery
-    });
-  }, [liveCourses, selectedCategory, statusFilter, pricingFilter, deliveryModeFilter, showExpired, searchQuery]);
+    }).filter((c) => matchesDurationFilter(c.duration, durationFilter));
+    return sortCourses(matched, sortBy);
+  }, [
+    liveCourses,
+    selectedCategory,
+    statusFilter,
+    pricingFilter,
+    deliveryModeFilter,
+    durationFilter,
+    showExpired,
+    searchQuery,
+    sortBy
+  ]);
 
   useEffect(() => {
     setVisibleCount(12);
-  }, [selectedCategory, statusFilter, pricingFilter, deliveryModeFilter, showExpired, searchQuery]);
+  }, [selectedCategory, statusFilter, pricingFilter, deliveryModeFilter, durationFilter, showExpired, searchQuery, sortBy]);
 
   const displayedCourses = useMemo(
     () => filteredLiveCourses.slice(0, visibleCount),
@@ -219,6 +241,8 @@ export const CoursesPage: React.FC = () => {
     statusFilter !== 'all' ||
     pricingFilter !== 'all' ||
     deliveryModeFilter !== 'all' ||
+    durationFilter !== 'all' ||
+    sortBy !== 'featured' ||
     showExpired ||
     Boolean(searchQuery.trim());
 
@@ -227,6 +251,8 @@ export const CoursesPage: React.FC = () => {
     setStatusFilter('all');
     setPricingFilter('all');
     setDeliveryModeFilter('all');
+    setDurationFilter('all');
+    setSortBy('featured');
     setShowExpired(false);
     setSearchQuery('');
     setVisibleCount(12);
@@ -666,482 +692,501 @@ export const CoursesPage: React.FC = () => {
       )}
 
       {/* Page Header */}
-      <div className="border-b border-slate-200 dark:border-slate-800 pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+      <header className="border-b border-[#E3EAF1] dark:border-[#1E334D] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5 max-w-3xl">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#0F7A6E] dark:text-[#66DCCB]">
+            BIO-INEXA Learning Directory
+          </p>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#071D38] dark:text-slate-100 tracking-tight">
             Biotechnology Courses &amp; Learning Directory
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p className="text-sm text-[#5A6B82] dark:text-slate-400 leading-relaxed">
             Browse verified third-party and institutional biotechnology courses with direct official portal enrollment, clear Free/Paid classification, and provider transparency.
           </p>
         </div>
 
-        <button
+        <Button
           type="button"
+          variant="navy"
+          size="md"
           onClick={handleOpenSubmitModal}
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0B2A5B] hover:bg-blue-900 text-white text-xs font-bold shadow-xs transition-colors shrink-0 cursor-pointer"
+          leadingIcon={<Plus className="w-4 h-4" />}
         >
-          <Plus className="w-4 h-4" />
-          <span>Submit Course</span>
-        </button>
-      </div>
+          Submit Course
+        </Button>
+      </header>
 
       {/* Cross-link to International Biotechnology Master's Courses & Scholarships */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F4F8FB] dark:bg-slate-900 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="rounded-2xl border border-[#CFE5FC] dark:border-[#1D3E66] bg-[#EDF6FF] dark:bg-[#0F233D] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#14A3A0] shrink-0">
-            <GraduationCap className="w-4 h-4" />
+          <div className="p-2.5 rounded-xl bg-white dark:bg-[#0D1B2E] border border-[#CFE5FC] dark:border-[#1D3E66] text-[#0F7A6E] dark:text-[#66DCCB] shrink-0">
+            <GraduationCap className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <div className="text-sm font-bold text-[#0B2A5B] dark:text-white">
+            <div className="text-sm font-bold text-[#071D38] dark:text-white">
               Looking for Biotechnology Master&apos;s Programmes Abroad &amp; Scholarships?
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-[#5A6B82] dark:text-slate-300 mt-0.5 leading-relaxed">
               Compare 10 verified MSc Biotechnology &amp; Bioinformatics programmes across Italy, Germany, Ireland &amp; Taiwan alongside 27 Indian &amp; international scholarship routes.
             </p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
+          <Button
             type="button"
+            variant="navy"
+            size="sm"
             onClick={() => navigate('/scholarships/masters-courses')}
-            className="px-3.5 py-2 rounded-lg bg-[#0B2A5B] hover:bg-blue-900 text-white text-xs font-semibold transition-colors cursor-pointer"
           >
             Master&apos;s Courses Directory
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
             onClick={() => navigate('/scholarships')}
-            className="px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-[#14A3A0] text-xs font-semibold transition-colors cursor-pointer"
           >
             Scholarships (27)
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Phase 13 Database-Connected Course Discovery Catalog */}
       <section className="space-y-6" aria-label="Course Discovery Directory">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
-              Course Discovery Directory
-            </span>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 mt-0.5">
-              All Biotechnology Educational Courses ({filteredLiveCourses.length})
-            </h2>
+        {/* Unified Search, Filters & Sort Panel */}
+        <div className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-4 sm:p-5 space-y-4 shadow-[0_1px_2px_rgba(7,29,56,0.04)]">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg sm:text-xl font-bold text-[#071D38] dark:text-slate-100">
+                All Biotechnology Courses{' '}
+                <span className="font-mono text-[#0F7A6E] dark:text-[#66DCCB]">
+                  ({filteredLiveCourses.length})
+                </span>
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Free / Paid Filter */}
+              <div
+                className="flex items-center gap-1 bg-[#F0F6FA] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] p-1 rounded-xl text-xs"
+                role="group"
+                aria-label="Filter by pricing"
+              >
+                {(['all', 'free', 'paid'] as const).map((tier) => (
+                  <button
+                    key={tier}
+                    type="button"
+                    onClick={() => setPricingFilter(tier)}
+                    className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
+                      pricingFilter === tier
+                        ? 'bg-white dark:bg-[#071D38] text-[#071D38] dark:text-white shadow-2xs'
+                        : 'text-[#5A6B82] dark:text-slate-300 hover:text-[#13243B] dark:hover:text-white'
+                    }`}
+                  >
+                    {tier === 'all' ? 'All Fees' : tier === 'free' ? 'Free' : 'Paid'}
+                  </button>
+                ))}
+              </div>
+
+              {/* Availability Filter */}
+              <div
+                className="flex items-center gap-1 bg-[#F0F6FA] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] p-1 rounded-xl text-xs"
+                role="group"
+                aria-label="Filter by availability"
+              >
+                {(['all', 'available', 'closed'] as const).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setStatusFilter(st)}
+                    className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
+                      statusFilter === st
+                        ? 'bg-white dark:bg-[#071D38] text-[#071D38] dark:text-white shadow-2xs'
+                        : 'text-[#5A6B82] dark:text-slate-300 hover:text-[#13243B] dark:hover:text-white'
+                    }`}
+                  >
+                    {st === 'all' ? 'All Status' : st === 'available' ? 'Available' : 'Closed'}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
-          {/* Search, Pricing, Availability & Expired Controls */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="relative flex-1 min-w-[220px] sm:w-64">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search courses, providers, topics..."
-                aria-label="Search biotechnology courses"
-                className="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500"
-              />
-              {searchQuery && (
+          <div className="flex flex-col md:flex-row gap-3">
+            <SearchField
+              id="courses-search-input"
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search courses, providers, bioinformatics, bioprocessing, regulatory topics..."
+              ariaLabel="Search biotechnology courses"
+              className="flex-1"
+            />
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {availableDeliveryModes.length > 0 && (
+                <select
+                  aria-label="Filter courses by delivery mode"
+                  value={deliveryModeFilter}
+                  onChange={(e) => setDeliveryModeFilter(e.target.value)}
+                  className="min-h-[44px] px-3 py-2 rounded-xl text-xs font-medium border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 focus:outline-none focus:border-[#0F7A6E]"
+                >
+                  <option value="all">All Delivery Modes</option>
+                  {availableDeliveryModes.map((mode) => (
+                    <option key={mode} value={mode}>
+                      {mode}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {availableDurations.length > 0 && (
+                <select
+                  aria-label="Filter courses by duration"
+                  value={durationFilter}
+                  onChange={(e) => setDurationFilter(e.target.value)}
+                  className="min-h-[44px] px-3 py-2 rounded-xl text-xs font-medium border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 focus:outline-none focus:border-[#0F7A6E]"
+                >
+                  <option value="all">All Durations</option>
+                  {availableDurations.map((dur) => (
+                    <option key={dur} value={dur}>
+                      {dur}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              <select
+                aria-label="Sort courses"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as CourseSortOption)}
+                className="min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold border border-[#CBD8E4] dark:border-[#2B4566] bg-white dark:bg-[#0D1B2E] text-[#071D38] dark:text-slate-100 focus:outline-none focus:border-[#0F7A6E]"
+              >
+                <option value="featured">Sort: Featured &amp; Open</option>
+                <option value="deadline">Sort: Soonest Deadline</option>
+                <option value="title">Sort: Title (A–Z)</option>
+              </select>
+
+              {expiredCount > 0 && (
                 <button
                   type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Clear course search"
-                  className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  onClick={() => setShowExpired((prev) => !prev)}
+                  className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                    showExpired
+                      ? 'bg-[#FFF1F2] dark:bg-rose-950/40 border-[#FECDD3] dark:border-rose-800 text-[#9F1239] dark:text-rose-300'
+                      : 'bg-[#F7FAFD] dark:bg-[#12243B] border-[#CBD8E4] dark:border-[#2B4566] text-[#13243B] dark:text-slate-200 hover:border-[#26B7A5]'
+                  }`}
                 >
-                  <X className="w-3.5 h-3.5" />
+                  {showExpired ? `Showing expired (${expiredCount})` : `Show expired (${expiredCount})`}
                 </button>
               )}
-            </div>
 
-            {/* Free / Paid Filter */}
-            <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs" role="group" aria-label="Filter by pricing">
-              {(['all', 'free', 'paid'] as const).map((tier) => (
-                <button
-                  key={tier}
+              {hasActiveCourseFilters && (
+                <Button
                   type="button"
-                  onClick={() => setPricingFilter(tier)}
-                  className={`px-3 py-1 rounded-lg font-semibold capitalize transition-colors cursor-pointer ${
-                    pricingFilter === tier
-                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
-                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                  }`}
+                  variant="secondary"
+                  size="sm"
+                  onClick={resetCourseFilters}
+                  leadingIcon={<RotateCcw className="w-3.5 h-3.5" />}
+                  className="min-h-[44px]"
                 >
-                  {tier === 'all' ? 'All Fees' : tier === 'free' ? 'Free' : 'Paid'}
-                </button>
-              ))}
+                  Reset
+                </Button>
+              )}
             </div>
-
-            {/* Availability Filter */}
-            <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs" role="group" aria-label="Filter by availability">
-              {(['all', 'available', 'closed'] as const).map((st) => (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => setStatusFilter(st)}
-                  className={`px-3 py-1 rounded-lg font-semibold capitalize transition-colors cursor-pointer ${
-                    statusFilter === st
-                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
-                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                  }`}
-                >
-                  {st === 'all' ? 'All Status' : st === 'available' ? 'Available' : 'Closed'}
-                </button>
-              ))}
-            </div>
-
-            {availableDeliveryModes.length > 0 && (
-              <select
-                aria-label="Filter courses by delivery mode"
-                value={deliveryModeFilter}
-                onChange={(e) => setDeliveryModeFilter(e.target.value)}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:outline-none"
-              >
-                <option value="all">All Delivery Modes</option>
-                {availableDeliveryModes.map((mode) => (
-                  <option key={mode} value={mode}>
-                    {mode}
-                  </option>
-                ))}
-              </select>
-            )}
-
-            {expiredCount > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowExpired((prev) => !prev)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                  showExpired
-                    ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50'
-                }`}
-              >
-                {showExpired ? `Showing expired (${expiredCount})` : `Show expired (${expiredCount})`}
-              </button>
-            )}
-
-            {hasActiveCourseFilters && (
-              <button
-                type="button"
-                onClick={resetCourseFilters}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Clear all filters</span>
-              </button>
-            )}
           </div>
-        </div>
 
-        {/* Managed Course Categories Filter Strip */}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setSelectedCategory('all')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
-              selectedCategory === 'all'
-                ? 'bg-[#0B2A5B] text-white shadow-xs'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-            }`}
-          >
-            <span>All Categories</span>
-            <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-              selectedCategory === 'all' ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
-            }`}>
-              {categoryCounts.all || 0}
-            </span>
-          </button>
-
-          {availableCategories.map((cat) => (
+          {/* Managed Course Categories Filter Strip */}
+          <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[#E3EAF1] dark:border-[#1E334D]">
             <button
-              key={cat}
               type="button"
-              onClick={() => setSelectedCategory(cat)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
-                selectedCategory.toLowerCase() === cat.toLowerCase()
-                  ? 'bg-[#14A3A0] text-white shadow-xs'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+              onClick={() => setSelectedCategory('all')}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer min-h-[34px] ${
+                selectedCategory === 'all'
+                  ? 'bg-[#071D38] text-white shadow-xs dark:bg-[#12385A]'
+                  : 'bg-[#F0F6FA] dark:bg-[#12243B] text-[#13243B] dark:text-slate-300 hover:bg-[#E3EAF1] dark:hover:bg-[#1A3352]'
               }`}
             >
-              <span>{cat}</span>
-              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                selectedCategory.toLowerCase() === cat.toLowerCase() ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
-              }`}>
-                {categoryCounts[cat] || 0}
+              <span>All Categories</span>
+              <span
+                className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
+                  selectedCategory === 'all'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-white dark:bg-[#0D1B2E] text-[#5A6B82] dark:text-slate-400'
+                }`}
+              >
+                {categoryCounts.all || 0}
               </span>
             </button>
-          ))}
+
+            {availableCategories.map((cat) => {
+              const active = selectedCategory.toLowerCase() === cat.toLowerCase();
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer min-h-[34px] ${
+                    active
+                      ? 'bg-[#0F7A6E] text-white shadow-xs'
+                      : 'bg-[#F0F6FA] dark:bg-[#12243B] text-[#13243B] dark:text-slate-300 hover:bg-[#E3EAF1] dark:hover:bg-[#1A3352]'
+                  }`}
+                >
+                  <span>{cat}</span>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
+                      active
+                        ? 'bg-white/20 text-white'
+                        : 'bg-white dark:bg-[#0D1B2E] text-[#5A6B82] dark:text-slate-400'
+                    }`}
+                  >
+                    {categoryCounts[cat] || 0}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Discovery Course Grid */}
         {catalogLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {[1, 2, 3].map((idx) => (
-              <div key={idx} className="h-80 rounded-3xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
+              <div key={idx} className="h-80 rounded-2xl bg-[#E3EAF1]/60 dark:bg-[#12243B] animate-pulse" />
             ))}
           </div>
         ) : catalogError ? (
-          <div className="p-10 text-center bg-white dark:bg-slate-900 rounded-2xl border border-rose-200 dark:border-rose-800 space-y-3">
-            <AlertCircle className="w-9 h-9 mx-auto text-rose-500" />
-            <h3 className="text-base font-bold text-slate-800 dark:text-slate-200">
-              Unable to load courses right now
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-              {catalogError}
-            </p>
-            <button
-              type="button"
-              onClick={loadCourses}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-[#0B2A5B] text-white rounded-xl hover:bg-blue-900 cursor-pointer"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Retry</span>
-            </button>
-          </div>
+          <ErrorState
+            title="Unable to load courses right now"
+            description={catalogError}
+            retryLabel="Retry Loading"
+            onRetry={loadCourses}
+          />
         ) : filteredLiveCourses.length === 0 ? (
-          <div className="p-10 text-center bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 space-y-3">
-            <BookOpen className="w-9 h-9 mx-auto text-slate-400" />
-            <h3 className="text-base font-bold text-slate-800 dark:text-slate-200">
-              No courses match your selected category or filters
-            </h3>
-            <button
-              type="button"
-              onClick={resetCourseFilters}
-              className="px-4 py-2 text-xs font-bold bg-[#0B2A5B] text-white rounded-xl hover:bg-blue-900 cursor-pointer"
-            >
-              Show All Courses
-            </button>
-          </div>
+          <EmptyState
+            icon={<BookOpen className="w-6 h-6" />}
+            title="No courses match your selected filters"
+            description="Try clearing one or more filters or broadening your search query to browse all verified biotechnology courses."
+            actionLabel="Show All Courses"
+            onAction={resetCourseFilters}
+          />
         ) : (
           <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {displayedCourses.map((course) => {
-              const expired = isCourseExpired(course);
-              const closed = isCourseRegistrationClosed(course);
-              const urlCheck = validateCourseRegistrationUrl(course.registrationUrl);
-              const providerType = normalizeCourseProviderType(course.providerType);
-              const isThirdParty = providerType === 'third_party';
-              const pricingType = classifyCoursePricing(course.fees, course.pricingType);
-              const rawImgSrc = (course.imageUrl || '').trim();
-              const showFallbackHeader = !rawImgSrc || Boolean(imgErrors[course.id]);
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {displayedCourses.map((course) => {
+                const expired = isCourseExpired(course);
+                const closed = isCourseRegistrationClosed(course);
+                const urlCheck = validateCourseRegistrationUrl(course.registrationUrl);
+                const providerType = normalizeCourseProviderType(course.providerType);
+                const isThirdParty = providerType === 'third_party';
+                const pricingType = classifyCoursePricing(course.fees, course.pricingType);
+                const rawImgSrc = (course.imageUrl || '').trim();
+                const showFallbackHeader = !rawImgSrc || Boolean(imgErrors[course.id]);
 
-              return (
-                <article
-                  key={course.id}
-                  className="group bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 hover:border-[#14A3A0]/60 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden"
-                >
-                  <div>
-                    {/* Course Image Header */}
-                    <div className="relative h-44 w-full overflow-hidden bg-gradient-to-br from-[#0B2A5B] via-[#144D8C] to-[#14A3A0]">
-                      {showFallbackHeader ? (
-                        <div className="w-full h-full flex flex-col items-center justify-center px-6 text-center text-white/90">
-                          <GraduationCap className="w-10 h-10 text-teal-200 mb-2" aria-hidden="true" />
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-teal-100">
-                            {course.category || 'Biotechnology Course'}
-                          </span>
-                        </div>
-                      ) : (
-                        <img
-                          src={optimizeRemoteImageUrl(rawImgSrc, 640)}
-                          alt={`${course.title} — ${course.category || 'Biotechnology'} course by ${course.provider || 'BIO-INEXA'}`}
-                          onError={() => setImgErrors((prev) => ({ ...prev, [course.id]: true }))}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      )}
-                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent" />
+                return (
+                  <article
+                    key={course.id}
+                    className="group bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] hover:border-[#26B7A5]/70 shadow-[0_1px_2px_rgba(7,29,56,0.04)] hover:shadow-[0_8px_24px_rgba(7,29,56,0.09)] transition-all duration-200 flex flex-col justify-between overflow-hidden"
+                  >
+                    <div>
+                      {/* Course Image Header (Clean 2-badge overlay) */}
+                      <div className="relative h-40 w-full overflow-hidden bg-gradient-to-br from-[#071D38] via-[#12385A] to-[#0F7A6E]">
+                        {showFallbackHeader ? (
+                          <div className="w-full h-full flex flex-col items-center justify-center px-6 text-center text-white/90">
+                            <GraduationCap className="w-9 h-9 text-[#66DCCB] mb-2" aria-hidden="true" />
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-sky-100">
+                              {course.category || 'Biotechnology Course'}
+                            </span>
+                          </div>
+                        ) : (
+                          <img
+                            src={optimizeRemoteImageUrl(rawImgSrc, 640)}
+                            alt={`${course.title} — ${course.category || 'Biotechnology'} course by ${course.provider || 'BIO-INEXA'}`}
+                            onError={() => setImgErrors((prev) => ({ ...prev, [course.id]: true }))}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#071D38]/85 via-[#071D38]/25 to-transparent" />
 
-                      <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#0B2A5B]/90 text-white backdrop-blur-md">
+                        <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                          <span className="px-2.5 py-1 rounded-md text-[10px] font-bold bg-[#071D38]/90 text-white backdrop-blur-md truncate max-w-[65%]">
                             {course.category || 'Biotechnology'}
                           </span>
                           <span
-                            className={`px-2 py-1 rounded-full text-[10px] font-bold backdrop-blur-md ${
-                              isThirdParty
-                                ? 'bg-slate-900/85 text-sky-200'
-                                : 'bg-[#14A3A0]/95 text-white'
-                            }`}
-                          >
-                            {isThirdParty ? 'Third-Party' : 'BIO-INEXA'}
-                          </span>
-                          {(pricingType === 'free' || pricingType === 'paid') && (
-                            <span
-                              className={`inline-flex items-center gap-0.5 px-2 py-1 rounded-full text-[10px] font-bold uppercase backdrop-blur-md ${
-                                pricingType === 'free'
-                                  ? 'bg-emerald-600/90 text-white'
-                                  : 'bg-indigo-600/90 text-white'
-                              }`}
-                            >
-                              <Tag className="w-2.5 h-2.5" />
-                              <span>{pricingType === 'free' ? 'Free' : 'Paid'}</span>
-                            </span>
-                          )}
-                          <span
-                            className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ${
+                            className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider backdrop-blur-md shrink-0 ${
                               expired
-                                ? 'bg-rose-700/90 text-white'
+                                ? 'bg-rose-700/95 text-white'
                                 : closed
-                                ? 'bg-slate-700/90 text-slate-200'
-                                : 'bg-emerald-600/90 text-white'
+                                ? 'bg-slate-700/95 text-slate-200'
+                                : 'bg-emerald-600/95 text-white'
                             }`}
                           >
                             {expired ? 'Expired' : closed ? 'Closed' : 'Available'}
                           </span>
-                          {course.featured && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/90 text-white">
-                              <Sparkles className="w-3 h-3" />
-                              <span>Featured</span>
+                        </div>
+
+                        <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2 text-[11px] text-white">
+                          <span className="flex items-center gap-1 font-semibold text-[#66DCCB] min-w-0">
+                            <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span className="truncate">{course.duration || 'Duration TBA'}</span>
+                          </span>
+                          {course.deliveryMode && (
+                            <span className="px-2 py-0.5 rounded-md bg-[#071D38]/85 text-sky-100 font-medium truncate max-w-[55%]">
+                              {course.deliveryMode}
                             </span>
                           )}
                         </div>
                       </div>
 
-                      <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[11px] text-white">
-                        <span className="flex items-center gap-1 font-semibold text-teal-200">
-                          <Clock className="w-3.5 h-3.5" />
-                          <span>{course.duration || 'Duration TBA'}</span>
-                        </span>
-                        {course.deliveryMode && (
-                          <span className="px-2 py-0.5 rounded-md bg-slate-900/80 text-sky-200 font-medium">
-                            {course.deliveryMode}
-                          </span>
-                        )}
-                      </div>
-                    </div>
+                      {/* Course Card Body */}
+                      <div className="p-5 space-y-3">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge variant={isThirdParty ? 'external' : 'verified'}>
+                            {isThirdParty ? 'Third-Party' : 'BIO-INEXA'}
+                          </Badge>
+                          {(pricingType === 'free' || pricingType === 'paid') && (
+                            <Badge
+                              variant={pricingType === 'free' ? 'open' : 'funded'}
+                              icon={<Tag className="w-3 h-3" />}
+                            >
+                              {pricingType === 'free' ? 'Free' : 'Paid'}
+                            </Badge>
+                          )}
+                          {course.featured && !expired && (
+                            <Badge variant="info" icon={<Sparkles className="w-3 h-3" />}>
+                              Featured
+                            </Badge>
+                          )}
+                        </div>
 
-                    {/* Course Card Body */}
-                    <div className="p-5 space-y-3">
-                      <div>
-                        <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#14A3A0] mb-1">
-                          <span className="flex items-center gap-1.5 min-w-0">
-                            <Building2 className="w-3.5 h-3.5 shrink-0" />
+                        <div>
+                          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB] mb-1">
+                            <Building2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                             <span className="truncate">{course.provider || 'Course Provider'}</span>
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setDetailCourse(course)}
-                          className="text-left text-base font-bold text-slate-900 dark:text-slate-100 hover:text-[#1F6FB2] dark:hover:text-sky-400 transition-colors line-clamp-2 cursor-pointer"
-                        >
-                          {course.title}
-                        </button>
-                      </div>
-
-                      <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
-                        {course.description}
-                      </p>
-
-                      {/* Key Specs (saved fields only) */}
-                      <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400">
-                        {course.eligibility && (
-                          <div className="flex items-start gap-1.5">
-                            <GraduationCap className="w-3.5 h-3.5 text-sky-500 shrink-0 mt-0.5" />
-                            <span className="line-clamp-1" title={course.eligibility}>
-                              <strong className="text-slate-700 dark:text-slate-200">Eligibility:</strong> {course.eligibility}
-                            </span>
                           </div>
-                        )}
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate" title={course.fees}>
-                            <strong className="text-slate-700 dark:text-slate-200">Fees:</strong>{' '}
-                            <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
-                              {course.fees || 'Not specified'}
+                          <button
+                            type="button"
+                            onClick={() => setDetailCourse(course)}
+                            className="text-left text-base font-bold text-[#071D38] dark:text-slate-100 hover:text-[#0F7A6E] dark:hover:text-[#66DCCB] transition-colors line-clamp-2 cursor-pointer leading-snug"
+                          >
+                            {course.title}
+                          </button>
+                        </div>
+
+                        <p className="text-xs text-[#5A6B82] dark:text-slate-300 line-clamp-2 leading-relaxed">
+                          {course.description}
+                        </p>
+
+                        {/* Key Specs (saved fields only) */}
+                        <div className="space-y-1.5 pt-2.5 border-t border-[#E3EAF1] dark:border-[#1E334D] text-xs text-[#5A6B82] dark:text-slate-400">
+                          {course.eligibility && (
+                            <div className="flex items-start gap-1.5">
+                              <GraduationCap className="w-3.5 h-3.5 text-[#0F7A6E] dark:text-[#66DCCB] shrink-0 mt-0.5" aria-hidden="true" />
+                              <span className="line-clamp-1" title={course.eligibility}>
+                                <strong className="text-[#13243B] dark:text-slate-200">Eligibility:</strong> {course.eligibility}
+                              </span>
+                            </div>
+                          )}
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate" title={course.fees}>
+                              <strong className="text-[#13243B] dark:text-slate-200">Fees:</strong>{' '}
+                              <span className="text-[#0F7A6E] dark:text-[#66DCCB] font-semibold">
+                                {course.fees || 'Not specified'}
+                              </span>
                             </span>
-                          </span>
-                          {course.registrationDeadline && (
-                            <span className="flex items-center gap-1 shrink-0 font-mono text-[10px]">
-                              <Calendar className="w-3 h-3 text-amber-500" />
-                              <span>{course.registrationDeadline}</span>
-                            </span>
+                            {course.registrationDeadline && (
+                              <span className="flex items-center gap-1 shrink-0 font-mono text-[11px]">
+                                <Calendar className="w-3 h-3 text-amber-500" aria-hidden="true" />
+                                <span>{course.registrationDeadline}</span>
+                              </span>
+                            )}
+                          </div>
+                          {urlCheck.valid && (
+                            <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#5A6B82] dark:text-slate-400">
+                              <ExternalLink className="w-3 h-3 text-[#5A6B82] shrink-0" aria-hidden="true" />
+                              <span className="truncate">Official portal: {urlCheck.domain}</span>
+                            </div>
+                          )}
+                          {course.certificateInfo && (
+                            <div className="flex items-start gap-1.5 text-[11px] text-[#78350F] dark:text-amber-300 bg-[#FFFBEB] dark:bg-amber-950/30 px-2.5 py-1.5 rounded-lg border border-[#FDE68A] dark:border-amber-800/40">
+                              <Award className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" aria-hidden="true" />
+                              <span className="line-clamp-1">
+                                {isThirdParty ? 'Provider Certificate: ' : ''}
+                                {course.certificateInfo}
+                              </span>
+                            </div>
                           )}
                         </div>
-                        {urlCheck.valid && (
-                          <div className="flex items-center gap-1.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
-                            <ExternalLink className="w-3 h-3 text-slate-400 shrink-0" />
-                            <span className="truncate">Official portal: {urlCheck.domain}</span>
-                          </div>
-                        )}
-                        {course.certificateInfo && (
-                          <div className="flex items-start gap-1.5 text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50/70 dark:bg-amber-950/30 px-2.5 py-1.5 rounded-lg border border-amber-200/70 dark:border-amber-800/40">
-                            <Award className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
-                            <span className="line-clamp-1">
-                              {isThirdParty ? 'Provider Certificate: ' : ''}
-                              {course.certificateInfo}
-                            </span>
-                          </div>
-                        )}
                       </div>
                     </div>
-                  </div>
 
-                  {/* Course Card Actions */}
-                  <div className="p-5 pt-0 space-y-2">
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setDetailCourse(course)}
-                        className="flex-1 py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                      >
-                        <Info className="w-3.5 h-3.5 text-slate-400" />
-                        <span>Details &amp; Curriculum</span>
-                      </button>
-
-                      {expired ? (
-                        <button
-                          type="button"
-                          disabled
-                          className="flex-1 py-2.5 px-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 text-xs font-bold cursor-not-allowed text-center"
-                        >
-                          Expired
-                        </button>
-                      ) : closed ? (
-                        <button
-                          type="button"
-                          disabled
-                          className="flex-1 py-2.5 px-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 text-xs font-bold cursor-not-allowed text-center"
-                        >
-                          Registration Closed
-                        </button>
-                      ) : !urlCheck.valid ? (
+                    {/* Course Card Actions */}
+                    <div className="p-5 pt-0">
+                      <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => setDetailCourse(course)}
-                          className="flex-1 py-2.5 px-3 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 text-xs font-bold text-center cursor-pointer"
+                          className="flex-1 min-h-[38px] py-2 px-3 rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-white dark:bg-[#0D1B2E] text-[#13243B] dark:text-slate-200 hover:bg-[#F7FAFD] dark:hover:bg-[#12243B] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          View Details
+                          <Info className="w-3.5 h-3.5 text-[#5A6B82]" aria-hidden="true" />
+                          <span>Details</span>
                         </button>
-                      ) : (
-                        <a
-                          href={urlCheck.normalizedUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] hover:from-blue-900 hover:to-teal-700 text-white text-xs font-bold transition-all shadow-xs hover:shadow-md flex items-center justify-center gap-1.5"
-                        >
-                          <span>Register</span>
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </a>
-                      )}
+
+                        {expired ? (
+                          <button
+                            type="button"
+                            disabled
+                            className="flex-1 min-h-[38px] py-2 px-3 rounded-xl bg-[#F0F6FA] dark:bg-[#12243B] text-[#5A6B82] dark:text-slate-500 text-xs font-semibold cursor-not-allowed text-center"
+                          >
+                            Expired
+                          </button>
+                        ) : closed ? (
+                          <button
+                            type="button"
+                            disabled
+                            className="flex-1 min-h-[38px] py-2 px-3 rounded-xl bg-[#F0F6FA] dark:bg-[#12243B] text-[#5A6B82] dark:text-slate-500 text-xs font-semibold cursor-not-allowed text-center"
+                          >
+                            Registration Closed
+                          </button>
+                        ) : !urlCheck.valid ? (
+                          <button
+                            type="button"
+                            onClick={() => setDetailCourse(course)}
+                            className="flex-1 min-h-[38px] py-2 px-3 rounded-xl bg-[#FFFBEB] dark:bg-amber-950/60 border border-[#FDE68A] dark:border-amber-800 text-[#92400E] dark:text-amber-200 text-xs font-semibold text-center cursor-pointer"
+                          >
+                            View Details
+                          </button>
+                        ) : (
+                          <a
+                            href={urlCheck.normalizedUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex-1 min-h-[38px] py-2 px-3 rounded-xl bg-[#0F7A6E] hover:bg-[#0C655B] text-white text-xs font-semibold transition-colors shadow-xs flex items-center justify-center gap-1.5"
+                          >
+                            <span>Register</span>
+                            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                          </a>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-          {filteredLiveCourses.length > visibleCount && (
-            <div className="pt-4 flex justify-center">
-              <button
-                type="button"
-                onClick={() => setVisibleCount((prev) => prev + 12)}
-                className="px-5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-[#0B2A5B] text-xs font-bold text-slate-800 dark:text-slate-100 shadow-xs transition-colors cursor-pointer"
-              >
-                Load More Courses ({filteredLiveCourses.length - visibleCount} remaining)
-              </button>
+                  </article>
+                );
+              })}
             </div>
-          )}
+            {filteredLiveCourses.length > visibleCount && (
+              <div className="pt-4 flex justify-center">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  onClick={() => setVisibleCount((prev) => prev + 12)}
+                >
+                  Load More Courses ({filteredLiveCourses.length - visibleCount} remaining)
+                </Button>
+              </div>
+            )}
           </>
         )}
       </section>

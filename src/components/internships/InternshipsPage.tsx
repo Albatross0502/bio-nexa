@@ -32,8 +32,23 @@ import {
   Plus,
   RefreshCw,
   Globe,
-  RotateCcw
+  RotateCcw,
+  ArrowUpDown,
 } from 'lucide-react';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  ErrorState,
+  SearchField,
+  mapVerificationToBadgeVariant,
+} from '../ui';
+import {
+  extractUniqueDurations,
+  matchesDurationFilter,
+  sortInternships,
+  type InternshipSortOption,
+} from '../../services/opportunities/opportunitySortHelpers';
 
 function mapPublicInternship(item: PublicInternship): Internship {
   const mode = (
@@ -141,6 +156,8 @@ export const InternshipsPage: React.FC = () => {
   const [selectedLocation, setSelectedLocation] = useState<string>('all');
   const [selectedCompensation, setSelectedCompensation] = useState<InternshipCompensationFilter>('all');
   const [selectedMode, setSelectedMode] = useState<string>('all');
+  const [selectedDuration, setSelectedDuration] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<InternshipSortOption>('deadline');
   const [showExpired, setShowExpired] = useState<boolean>(false);
   const INTERNSHIPS_PAGE_SIZE = 12;
   const [visibleCount, setVisibleCount] = useState<number>(INTERNSHIPS_PAGE_SIZE);
@@ -188,6 +205,7 @@ export const InternshipsPage: React.FC = () => {
   }, [records]);
 
   const locationOptions = useMemo(() => extractInternshipLocations(records), [records]);
+  const durationOptions = useMemo(() => extractUniqueDurations(records), [records]);
 
   const filteredInternships = useMemo(() => {
     const filtered = filterInternships(records, {
@@ -197,13 +215,16 @@ export const InternshipsPage: React.FC = () => {
       compensation: selectedCompensation,
       mode: selectedMode,
       includeExpired: showExpired
-    });
-    return sortInternshipsByUpcomingDeadline(filtered);
-  }, [records, searchTerm, selectedCategory, selectedLocation, selectedCompensation, selectedMode, showExpired]);
+    }).filter((item) => matchesDurationFilter(item.duration, selectedDuration));
+    if (sortBy === 'deadline') {
+      return sortInternshipsByUpcomingDeadline(filtered);
+    }
+    return sortInternships(filtered, sortBy);
+  }, [records, searchTerm, selectedCategory, selectedLocation, selectedCompensation, selectedMode, selectedDuration, showExpired, sortBy]);
 
   useEffect(() => {
     setVisibleCount(INTERNSHIPS_PAGE_SIZE);
-  }, [searchTerm, selectedCategory, selectedLocation, selectedCompensation, selectedMode, showExpired]);
+  }, [searchTerm, selectedCategory, selectedLocation, selectedCompensation, selectedMode, selectedDuration, showExpired, sortBy]);
 
   const displayedInternships = useMemo(
     () => filteredInternships.slice(0, visibleCount),
@@ -227,6 +248,7 @@ export const InternshipsPage: React.FC = () => {
     selectedLocation !== 'all' ||
     selectedCompensation !== 'all' ||
     selectedMode !== 'all' ||
+    selectedDuration !== 'all' ||
     showExpired;
 
   const resetFilters = () => {
@@ -235,6 +257,7 @@ export const InternshipsPage: React.FC = () => {
     setSelectedLocation('all');
     setSelectedCompensation('all');
     setSelectedMode('all');
+    setSelectedDuration('all');
     setShowExpired(false);
     setVisibleCount(INTERNSHIPS_PAGE_SIZE);
   };
@@ -395,113 +418,136 @@ export const InternshipsPage: React.FC = () => {
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="bio-container py-7 sm:py-9 space-y-6">
       {/* Header */}
-      <div className="border-b border-slate-200 dark:border-slate-800 pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+      <div className="border-b border-[#E3EAF1] dark:border-[#1E334D] pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#0F7A6E] dark:text-[#66DCCB]">
+            BIO-INEXA Research &amp; Industrial Training
+          </p>
+          <h1 className="bio-h1 text-[#071D38] dark:text-white">
             Biotechnology Internships &amp; Research Fellowships
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p className="text-sm text-[#5A6B82] dark:text-slate-400 max-w-2xl leading-relaxed">
             Verified summer research programs, national academy fellowships, and biopharma industrial training with official application portals.
           </p>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="primary"
+          size="md"
           onClick={openSubmitModal}
-          className="px-4 py-2.5 bg-gradient-to-r from-teal-600 to-sky-600 hover:from-teal-500 hover:to-sky-500 text-white text-xs font-bold rounded-xl transition-all inline-flex items-center justify-center gap-1.5 shadow-xs shrink-0 cursor-pointer"
+          leadingIcon={<Plus className="w-4 h-4" />}
+          className="shrink-0"
         >
-          <Plus className="w-4 h-4" />
-          <span>Submit Internship</span>
-        </button>
+          Submit Internship
+        </Button>
       </div>
 
       {/* Search & Filters */}
-      <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-        <div className="flex flex-col lg:flex-row gap-3">
-          <div className="flex-1 flex items-center gap-2 px-3 py-2 bg-slate-50 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
-            <Search className="w-4 h-4 text-slate-400 shrink-0" />
-            <input
-              type="text"
-              aria-label="Search internships"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search by program, institution (e.g. IISc, NCBS, Biocon), eligibility, or technique..."
-              className="w-full bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
-            />
-            {searchTerm && (
-              <button
-                type="button"
-                aria-label="Clear search"
-                onClick={() => setSearchTerm('')}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 text-xs">
+      <div className="bg-white dark:bg-[#0D1B2E] p-4 sm:p-5 rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] shadow-xs space-y-4">
+        <div className="flex flex-col md:flex-row gap-3">
+          <SearchField
+            value={searchTerm}
+            onChange={setSearchTerm}
+            placeholder="Search by program, institution (e.g. IISc, NCBS, Biocon), eligibility, or technique..."
+            ariaLabel="Search internships"
+            className="flex-1"
+          />
+          <div className="flex items-center gap-2 shrink-0">
+            <label htmlFor="internships-sort-select" className="text-xs font-semibold text-[#5A6B82] dark:text-slate-400 inline-flex items-center gap-1 whitespace-nowrap">
+              <ArrowUpDown className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Sort:</span>
+            </label>
             <select
-              aria-label="Filter by category"
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="px-3 py-2 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none"
+              id="internships-sort-select"
+              aria-label="Sort internships"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as InternshipSortOption)}
+              className="min-h-[44px] px-3 py-2 text-xs font-semibold bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
             >
-              <option value="all">All Categories</option>
-              {INTERNSHIP_CATEGORIES.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
-
-            <select
-              aria-label="Filter by location"
-              value={selectedLocation}
-              onChange={(e) => setSelectedLocation(e.target.value)}
-              className="px-3 py-2 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none max-w-[200px]"
-            >
-              <option value="all">All Locations</option>
-              {locationOptions.map((loc) => (
-                <option key={loc} value={loc}>
-                  {loc}
-                </option>
-              ))}
-            </select>
-
-            <select
-              aria-label="Filter by stipend"
-              value={selectedCompensation}
-              onChange={(e) => setSelectedCompensation(e.target.value as InternshipCompensationFilter)}
-              className="px-3 py-2 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none"
-            >
-              <option value="all">Paid &amp; Unpaid</option>
-              <option value="paid">Paid / Stipend</option>
-              <option value="unpaid">Unpaid / Volunteer</option>
-            </select>
-
-            <select
-              aria-label="Filter by work mode"
-              value={selectedMode}
-              onChange={(e) => setSelectedMode(e.target.value)}
-              className="px-3 py-2 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none"
-            >
-              <option value="all">All Modes</option>
-              <option value="On-site Lab">On-site Wet Lab</option>
-              <option value="Hybrid">Hybrid</option>
-              <option value="Remote / Dry Lab">Remote / Dry Lab</option>
+              <option value="deadline">Upcoming Deadline</option>
+              <option value="stipend">Highest Stipend</option>
+              <option value="title">Title (A–Z)</option>
             </select>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
-          <label className="inline-flex items-center gap-2 text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs">
+          <select
+            aria-label="Filter by category"
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+          >
+            <option value="all">All Research Areas</option>
+            {INTERNSHIP_CATEGORIES.map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by location"
+            value={selectedLocation}
+            onChange={(e) => setSelectedLocation(e.target.value)}
+            className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] max-w-[200px] cursor-pointer"
+          >
+            <option value="all">All Locations</option>
+            {locationOptions.map((loc) => (
+              <option key={loc} value={loc}>
+                {loc}
+              </option>
+            ))}
+          </select>
+
+          {durationOptions.length > 0 && (
+            <select
+              aria-label="Filter by duration"
+              value={selectedDuration}
+              onChange={(e) => setSelectedDuration(e.target.value)}
+              className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] max-w-[180px] cursor-pointer"
+            >
+              <option value="all">All Durations</option>
+              {durationOptions.map((dur) => (
+                <option key={dur} value={dur}>
+                  {dur}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <select
+            aria-label="Filter by stipend"
+            value={selectedCompensation}
+            onChange={(e) => setSelectedCompensation(e.target.value as InternshipCompensationFilter)}
+            className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+          >
+            <option value="all">Paid &amp; Unpaid</option>
+            <option value="paid">Paid / Stipend</option>
+            <option value="unpaid">Unpaid / Volunteer</option>
+          </select>
+
+          <select
+            aria-label="Filter by work mode"
+            value={selectedMode}
+            onChange={(e) => setSelectedMode(e.target.value)}
+            className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+          >
+            <option value="all">All Modes</option>
+            <option value="On-site Lab">On-site Wet Lab</option>
+            <option value="Hybrid">Hybrid</option>
+            <option value="Remote / Dry Lab">Remote / Dry Lab</option>
+          </select>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#E3EAF1] dark:border-[#1E334D] text-xs">
+          <label className="inline-flex items-center gap-2 text-[#47586E] dark:text-slate-300 font-medium cursor-pointer select-none">
             <input
               type="checkbox"
               checked={showExpired}
               onChange={(e) => setShowExpired(e.target.checked)}
-              className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+              className="rounded border-[#CBD8E4] text-[#0F7A6E] focus:ring-[#26B7A5]"
             />
             <span>Include expired internships</span>
           </label>
@@ -510,9 +556,9 @@ export const InternshipsPage: React.FC = () => {
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex items-center gap-1 text-teal-700 dark:text-teal-400 hover:underline font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-[#0F7A6E] dark:text-[#66DCCB] hover:underline font-semibold cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Reset filters</span>
             </button>
           )}
@@ -521,33 +567,27 @@ export const InternshipsPage: React.FC = () => {
 
       {/* Error State */}
       {loadError && (
-        <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-rose-800 dark:text-rose-200">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>{loadError}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => fetchInternships(showExpired)}
-            className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-700 font-semibold inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>Retry</span>
-          </button>
-        </div>
+        <ErrorState
+          title="Unable to reach the internship registry"
+          description={loadError}
+          retryLabel="Retry"
+          onRetry={() => fetchInternships(showExpired)}
+        />
       )}
 
       {/* Main Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Listings column */}
-        <div className="lg:col-span-5 space-y-3">
-          <div className="flex items-center justify-between text-xs text-slate-500 pb-1">
+        <div className="lg:col-span-5 space-y-3.5">
+          <div className="flex items-center justify-between text-xs text-[#5A6B82] dark:text-slate-400 pb-1">
             <span>
-              Showing <strong className="text-slate-900 dark:text-slate-100 font-mono">{displayedInternships.length}</strong> of{' '}
-              <strong className="text-slate-900 dark:text-slate-100 font-mono">{filteredInternships.length}</strong>{' '}
+              Showing <strong className="text-[#071D38] dark:text-white bio-mono">{displayedInternships.length}</strong> of{' '}
+              <strong className="text-[#071D38] dark:text-white bio-mono">{filteredInternships.length}</strong>{' '}
               {filteredInternships.length === 1 ? 'opportunity' : 'opportunities'}
             </span>
-            <span>Sorted by Upcoming Deadline</span>
+            <span className="font-medium">
+              {sortBy === 'stipend' ? 'Highest Stipend' : sortBy === 'title' ? 'Title (A–Z)' : 'Upcoming Deadline'}
+            </span>
           </div>
 
           {isLoading ? (
@@ -555,151 +595,148 @@ export const InternshipsPage: React.FC = () => {
               {[1, 2, 3].map((idx) => (
                 <div
                   key={idx}
-                  className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 animate-pulse space-y-3"
+                  className="p-5 rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] bg-white dark:bg-[#0D1B2E] animate-pulse space-y-3"
                 >
-                  <div className="h-3 w-32 bg-slate-200 dark:bg-slate-800 rounded" />
-                  <div className="h-4 w-3/4 bg-slate-200 dark:bg-slate-800 rounded" />
-                  <div className="h-3 w-1/2 bg-slate-200 dark:bg-slate-800 rounded" />
-                  <div className="h-8 w-full bg-slate-100 dark:bg-slate-800/70 rounded" />
+                  <div className="h-3 w-32 bg-[#E3EAF1] dark:bg-[#1E334D] rounded" />
+                  <div className="h-4 w-3/4 bg-[#E3EAF1] dark:bg-[#1E334D] rounded" />
+                  <div className="h-3 w-1/2 bg-[#E3EAF1] dark:bg-[#1E334D] rounded" />
                 </div>
               ))}
             </div>
           ) : filteredInternships.length === 0 ? (
-            <div className="p-8 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 space-y-2">
-              <GraduationCap className="w-8 h-8 mx-auto text-slate-300 dark:text-slate-600" />
-              <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                No verified internships match your current filters
-              </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {records.length === 0
+            <EmptyState
+              title="No verified internships match your current filters"
+              description={
+                records.length === 0
                   ? 'No approved internships are currently published in the registry. Check back soon or submit a verified fellowship for review.'
-                  : 'Try adjusting your category, location, compensation, or work mode filters.'}
-              </p>
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className="mt-2 px-3 py-1.5 text-xs font-semibold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 rounded-lg cursor-pointer"
-                >
-                  Clear All Filters
-                </button>
-              )}
-            </div>
+                  : 'Try adjusting your research area, location, duration, stipend, or work mode filters.'
+              }
+              actionLabel={hasActiveFilters ? 'Clear All Filters' : undefined}
+              onAction={hasActiveFilters ? resetFilters : undefined}
+            />
           ) : (
             <>
               {displayedInternships.map((intern) => {
-              const isSelected = selectedIntern?.id === intern.id;
-              const compType = intern.compensationType || classifyInternshipCompensation(intern.stipend);
-              const urlCheck = validateInternshipApplicationUrl(intern.applicationUrl || intern.source.url);
-              const deadlineInfo = getDeadlineSummary(intern);
-              const canApply =
-                urlCheck.valid &&
-                !deadlineInfo.isClosed &&
-                intern.verificationStatus !== 'Link Unavailable' &&
-                intern.verificationStatus !== 'Rejected';
+                const isSelected = selectedIntern?.id === intern.id;
+                const compType = intern.compensationType || classifyInternshipCompensation(intern.stipend);
+                const urlCheck = validateInternshipApplicationUrl(intern.applicationUrl || intern.source.url);
+                const deadlineInfo = getDeadlineSummary(intern);
+                const canApply =
+                  urlCheck.valid &&
+                  !deadlineInfo.isClosed &&
+                  intern.verificationStatus !== 'Link Unavailable' &&
+                  intern.verificationStatus !== 'Rejected';
 
-              return (
-                <article
-                  key={intern.id}
-                  onClick={() => setSelectedIntern(intern)}
-                  className={`p-4 rounded-xl border cursor-pointer transition-all ${
-                    isSelected
-                      ? 'border-teal-600 bg-teal-50/40 dark:bg-slate-800/90 shadow-sm'
-                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <span className="text-xs font-semibold text-teal-600 dark:text-teal-400">
+                return (
+                  <article
+                    key={intern.id}
+                    onClick={() => setSelectedIntern(intern)}
+                    className={`p-4 sm:p-5 rounded-2xl border cursor-pointer transition-all space-y-3 ${
+                      isSelected
+                        ? 'border-[#0F7A6E] bg-[#F7FAFD] dark:bg-[#12243B] shadow-sm ring-1 ring-[#26B7A5]/30'
+                        : 'border-[#E3EAF1] dark:border-[#1E334D] bg-white dark:bg-[#0D1B2E] hover:border-[#26B7A5]/60 hover:shadow-xs'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge variant="verified">{intern.category}</Badge>
+                        <Badge variant="neutral">{intern.mode}</Badge>
+                      </div>
+                      <Badge
+                        variant={
+                          mapVerificationToBadgeVariant(
+                            deadlineInfo.isClosed ? 'Expired' : intern.verificationStatus
+                          ).variant
+                        }
+                      >
+                        {deadlineInfo.isClosed ? 'Expired' : intern.verificationStatus || 'Pending'}
+                      </Badge>
+                    </div>
+
+                    <div>
+                      <p className="text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
                         {intern.organization}
-                      </span>
-                      <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug mt-0.5">
+                      </p>
+                      <h2 className="text-base font-bold text-[#071D38] dark:text-white leading-snug mt-0.5">
                         {intern.title}
                       </h2>
                     </div>
-                    <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0">
-                      {intern.mode}
-                    </span>
-                  </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                    {renderVerificationBadge(intern)}
-                    <span
-                      className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${
-                        compType === 'paid'
-                          ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-                      }`}
-                    >
-                      {compType === 'paid' ? 'Paid' : 'Unpaid'}
-                    </span>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                      <MapPin className="w-3 h-3 shrink-0" />
-                      {intern.location}
-                    </span>
-                  </div>
-
-                  <div className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-1 mt-2">
-                    <span>{intern.duration}</span>
-                    <span>·</span>
-                    <span className="font-mono text-emerald-700 dark:text-emerald-400 font-bold">
-                      {intern.stipend}
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 mt-2 leading-relaxed">
-                    {intern.description}
-                  </p>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pt-3 mt-3 border-t border-slate-100 dark:border-slate-800">
-                    <span className="inline-flex items-center gap-1">
-                      <Calendar className="w-3 h-3 text-slate-400" />
-                      <span>
-                        Deadline: <strong className="text-slate-700 dark:text-slate-300">{intern.deadline}</strong>
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#5A6B82] dark:text-slate-300">
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>{intern.location}</span>
                       </span>
-                    </span>
-                    <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedIntern(intern);
-                          if (window.innerWidth < 1024) {
-                            window.scrollTo({ top: 380, behavior: 'smooth' });
-                          }
-                        }}
-                        className="px-2.5 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-teal-600 dark:hover:text-teal-400 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                      >
-                        Details
-                      </button>
-                      {canApply ? (
-                        <a
-                          href={urlCheck.normalizedUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="px-3 py-1 bg-gradient-to-r from-teal-600 to-sky-600 hover:from-teal-500 hover:to-sky-500 text-white text-xs font-bold rounded-lg transition-all inline-flex items-center gap-1 shadow-xs"
-                        >
-                          <span>Apply</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
-                      ) : (
-                        <span className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-400 text-xs font-semibold rounded-lg">
-                          {deadlineInfo.isClosed ? 'Closed' : 'Unavailable'}
-                        </span>
+                      {intern.duration && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{intern.duration}</span>
+                        </>
                       )}
+                      <span aria-hidden="true">·</span>
+                      <span className="bio-mono font-bold text-[#0F7A6E] dark:text-[#66DCCB]">
+                        {intern.stipend || (compType === 'paid' ? 'Paid' : 'Unpaid')}
+                      </span>
                     </div>
-                  </div>
-                </article>
-              );
-            })}
+
+                    {intern.eligibility && (
+                      <p className="text-xs text-[#47586E] dark:text-slate-300 line-clamp-2 leading-relaxed">
+                        <strong className="text-[#13243B] dark:text-slate-200">Eligibility:</strong> {intern.eligibility}
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5A6B82] dark:text-slate-400 pt-3 border-t border-[#E3EAF1] dark:border-[#1E334D]">
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>
+                          Deadline:{' '}
+                          <strong className={deadlineInfo.isClosed ? 'text-[#BE123C] dark:text-rose-400' : 'text-[#13243B] dark:text-slate-200'}>
+                            {intern.deadline}
+                          </strong>
+                        </span>
+                      </span>
+                      <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedIntern(intern);
+                            if (window.innerWidth < 1024) {
+                              window.scrollTo({ top: 380, behavior: 'smooth' });
+                            }
+                          }}
+                          className="px-3 py-1.5 text-xs font-semibold text-[#071D38] dark:text-slate-200 border border-[#CBD8E4] dark:border-[#2B4566] hover:border-[#0F7A6E] rounded-lg transition-colors cursor-pointer"
+                        >
+                          Details
+                        </button>
+                        {canApply ? (
+                          <a
+                            href={urlCheck.normalizedUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3 py-1.5 bg-[#0F7A6E] hover:bg-[#0C655B] text-white text-xs font-semibold rounded-lg transition-colors inline-flex items-center gap-1"
+                          >
+                            <span>Apply</span>
+                            <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                          </a>
+                        ) : (
+                          <span className="px-2.5 py-1.5 bg-[#F0F6FA] dark:bg-[#12243B] text-[#5A6B82] dark:text-slate-500 text-xs font-semibold rounded-lg">
+                            {deadlineInfo.isClosed ? 'Closed' : 'Unavailable'}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
               {filteredInternships.length > visibleCount && (
                 <div className="pt-2 flex justify-center">
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setVisibleCount((prev) => prev + INTERNSHIPS_PAGE_SIZE)}
-                    className="px-4 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                   >
                     Load more internships ({filteredInternships.length - visibleCount} remaining)
-                  </button>
+                  </Button>
                 </div>
               )}
             </>
@@ -709,32 +746,44 @@ export const InternshipsPage: React.FC = () => {
         {/* Detail column */}
         <div className="lg:col-span-7 lg:sticky lg:top-20">
           {selectedIntern ? (
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 space-y-6 shadow-xs">
-              <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+            <div className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-6 space-y-6 shadow-xs">
+              <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#E3EAF1] dark:border-[#1E334D]">
                 <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-teal-600 dark:text-teal-400">
-                    <Building2 className="w-4 h-4 shrink-0" />
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
+                    <Building2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>{selectedIntern.organization}</span>
-                    <span>·</span>
-                    <span className="text-slate-500 dark:text-slate-400">{selectedIntern.category}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="text-[#5A6B82] dark:text-slate-400">{selectedIntern.category}</span>
                     {renderVerificationBadge(selectedIntern)}
                   </div>
-                  <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+                  <h2 className="text-xl font-bold text-[#071D38] dark:text-white leading-snug">
                     {selectedIntern.title}
                   </h2>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-600 dark:text-slate-400">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#47586E] dark:text-slate-300">
                     <span className="flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                      <MapPin className="w-3.5 h-3.5 text-[#5A6B82]" aria-hidden="true" />
                       {selectedIntern.location}
                     </span>
-                    <span>·</span>
-                    <span>Mode: <strong className="text-slate-800 dark:text-slate-200">{selectedIntern.mode}</strong></span>
-                    <span>·</span>
-                    <span>Duration: <strong className="text-slate-800 dark:text-slate-200">{selectedIntern.duration}</strong></span>
-                    <span>·</span>
-                    <span className="font-mono text-emerald-700 dark:text-emerald-400 font-bold">
-                      {selectedIntern.stipend}
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      Mode: <strong className="text-[#071D38] dark:text-white">{selectedIntern.mode}</strong>
                     </span>
+                    {selectedIntern.duration && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          Duration: <strong className="text-[#071D38] dark:text-white">{selectedIntern.duration}</strong>
+                        </span>
+                      </>
+                    )}
+                    {selectedIntern.stipend && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="bio-mono text-[#0F7A6E] dark:text-[#66DCCB] font-bold">
+                          {selectedIntern.stipend}
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -754,12 +803,12 @@ export const InternshipsPage: React.FC = () => {
                         },
                       })
                     }
-                    className={`p-2 rounded-lg border transition-colors cursor-pointer ${
+                    className={`p-2 rounded-xl border transition-colors cursor-pointer ${
                       isItemSaved(selectedIntern.id)
-                        ? 'bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-950/50 dark:border-amber-800'
-                        : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 border-slate-200 dark:border-slate-700'
+                        ? 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A] dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-300'
+                        : 'text-[#5A6B82] hover:text-[#071D38] dark:hover:text-white border-[#CBD8E4] dark:border-[#2B4566]'
                     }`}
-                    title="Save Internship"
+                    title={isItemSaved(selectedIntern.id) ? 'Saved Internship' : 'Save Internship'}
                   >
                     <Bookmark className="w-4 h-4" fill={isItemSaved(selectedIntern.id) ? 'currentColor' : 'none'} />
                   </button>
@@ -767,7 +816,7 @@ export const InternshipsPage: React.FC = () => {
                     type="button"
                     aria-label={`Share ${selectedIntern.title}`}
                     onClick={() => handleShare(selectedIntern)}
-                    className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                    className="p-2 rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] text-[#5A6B82] hover:text-[#071D38] dark:hover:text-white transition-colors cursor-pointer"
                     title="Copy Internship Link"
                   >
                     <Share2 className="w-4 h-4" />
@@ -779,21 +828,21 @@ export const InternshipsPage: React.FC = () => {
               <div
                 className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border ${
                   selectedCanApply
-                    ? 'bg-teal-50 dark:bg-teal-950/40 border-teal-200 dark:border-teal-800'
-                    : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700'
+                    ? 'bg-[#F0FAF8] dark:bg-teal-950/35 border-[#BDE7DF] dark:border-teal-800'
+                    : 'bg-[#F7FAFD] dark:bg-[#12243B] border-[#E3EAF1] dark:border-[#1E334D]'
                 }`}
               >
                 <div className="space-y-1 text-xs">
-                  <div className="text-slate-700 dark:text-slate-200">
+                  <div className="text-[#47586E] dark:text-slate-300">
                     Application Deadline:{' '}
-                    <strong className="font-mono text-slate-900 dark:text-white">{selectedIntern.deadline}</strong>
+                    <strong className="bio-mono text-[#071D38] dark:text-white">{selectedIntern.deadline}</strong>
                   </div>
                   {selectedDeadlineInfo && (
                     <div className={`inline-flex items-center gap-1 font-semibold ${selectedDeadlineInfo.tone}`}>
                       {selectedDeadlineInfo.isClosed ? (
-                        <Clock className="w-3.5 h-3.5" />
+                        <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                       ) : (
-                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                       )}
                       <span>{selectedDeadlineInfo.label}</span>
                     </div>
@@ -814,76 +863,72 @@ export const InternshipsPage: React.FC = () => {
                         externalUrl: selectedUrlCheck.normalizedUrl,
                       })
                     }
-                    className="px-5 py-2.5 bg-gradient-to-r from-teal-600 to-sky-600 hover:from-teal-500 hover:to-sky-500 text-white text-xs font-bold rounded-xl transition-all inline-flex items-center justify-center gap-1.5 shadow-xs shrink-0"
+                    className="px-5 py-2.5 bg-[#0F7A6E] hover:bg-[#0C655B] text-white text-xs font-semibold rounded-xl transition-colors inline-flex items-center justify-center gap-1.5 shadow-xs shrink-0"
                   >
                     <span>Apply on Official Fellowship Portal</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
+                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                   </a>
                 ) : (
-                  <button
-                    type="button"
-                    disabled
-                    className="px-4 py-2.5 bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 text-xs font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-not-allowed shrink-0"
-                  >
-                    <AlertTriangle className="w-3.5 h-3.5" />
+                  <Button type="button" variant="secondary" size="sm" disabled>
+                    <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>
                       {selectedDeadlineInfo?.isClosed
                         ? 'Application Window Closed'
                         : 'Official Link Unavailable'}
                     </span>
-                  </button>
+                  </Button>
                 )}
               </div>
 
               {/* Official Destination & Verification Audit */}
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs space-y-1.5">
+              <div className="p-4 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] text-xs space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5">
-                    <Globe className="w-3.5 h-3.5 text-teal-600" />
-                    <span>Official Portal Audit</span>
+                  <span className="font-semibold text-[#071D38] dark:text-white inline-flex items-center gap-1.5">
+                    <Globe className="w-3.5 h-3.5 text-[#0F7A6E]" aria-hidden="true" />
+                    <span>Official Portal &amp; Next Steps</span>
                   </span>
                   {selectedIntern.lastVerificationDate && (
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="text-[11px] text-[#5A6B82] dark:text-slate-400">
                       Verified: {selectedIntern.lastVerificationDate.slice(0, 10)}
                     </span>
                   )}
                 </div>
-                <div className="text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <div className="text-[#47586E] dark:text-slate-300 flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span>
                     Destination domain:{' '}
-                    <strong className="font-mono text-slate-900 dark:text-slate-100">
-                      {selectedUrlCheck?.valid ? selectedUrlCheck.domain : 'Invalid / Unavailable URL'}
+                    <strong className="bio-mono text-[#071D38] dark:text-white">
+                      {selectedUrlCheck?.valid ? selectedUrlCheck.domain : 'Link unavailable'}
                     </strong>
                   </span>
-                  <span>·</span>
+                  <span aria-hidden="true">·</span>
                   <span>
                     Compensation:{' '}
-                    <strong className="capitalize text-slate-900 dark:text-slate-100">
+                    <strong className="capitalize text-[#071D38] dark:text-white">
                       {selectedIntern.compensationType || classifyInternshipCompensation(selectedIntern.stipend)}
                     </strong>
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Applications are submitted directly on the host institution&apos;s official portal. BIO-INEXA does not simulate or intermediate fellowship submissions.
+                <p className="text-[11px] text-[#5A6B82] dark:text-slate-400 leading-relaxed">
+                  Review eligibility below, prepare your academic transcript/CV, and submit directly on the host institution&apos;s portal. BIO-INEXA never charges application fees.
                 </p>
               </div>
 
               {/* Eligibility */}
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#5A6B82] dark:text-slate-400 mb-1.5">
                   Eligibility Criteria
                 </h3>
-                <p className="text-sm text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 p-3 rounded-lg border border-slate-200 dark:border-slate-700">
+                <p className="text-sm text-[#13243B] dark:text-slate-200 bg-[#F7FAFD] dark:bg-[#12243B] p-3.5 rounded-xl border border-[#E3EAF1] dark:border-[#1E334D] leading-relaxed">
                   {selectedIntern.eligibility}
                 </p>
               </div>
 
               {/* Overview */}
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#5A6B82] dark:text-slate-400 mb-2">
                   Program Description &amp; Scope
                 </h3>
-                <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                <p className="text-sm text-[#47586E] dark:text-slate-300 leading-relaxed">
                   {selectedIntern.description}
                 </p>
               </div>
@@ -891,13 +936,13 @@ export const InternshipsPage: React.FC = () => {
               {/* Learning Outcomes */}
               {selectedIntern.learningOutcomes.length > 0 && (
                 <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#5A6B82] dark:text-slate-400 mb-2">
                     Hands-on Learning Outcomes
                   </h3>
-                  <ul className="space-y-2 text-sm text-slate-700 dark:text-slate-300">
+                  <ul className="space-y-2 text-sm text-[#47586E] dark:text-slate-300">
                     {selectedIntern.learningOutcomes.map((item, idx) => (
                       <li key={idx} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-4 h-4 text-[#0F7A6E] shrink-0 mt-0.5" aria-hidden="true" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -908,14 +953,14 @@ export const InternshipsPage: React.FC = () => {
               {/* Skills required */}
               {selectedIntern.skillsRequired.length > 0 && (
                 <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#5A6B82] dark:text-slate-400 mb-2">
                     Preferred Foundation
                   </h3>
                   <div className="flex flex-wrap gap-2 text-xs">
                     {selectedIntern.skillsRequired.map((s) => (
                       <span
                         key={s}
-                        className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded font-medium"
+                        className="px-2.5 py-1 bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] text-[#13243B] dark:text-slate-200 rounded-lg font-medium"
                       >
                         {s}
                       </span>
@@ -924,26 +969,26 @@ export const InternshipsPage: React.FC = () => {
                 </div>
               )}
 
-              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+              <div className="pt-4 border-t border-[#E3EAF1] dark:border-[#1E334D] text-xs text-[#5A6B82] dark:text-slate-400 flex flex-wrap items-center justify-between gap-2">
                 <span>
-                  Source: <strong className="text-slate-700 dark:text-slate-300">{selectedIntern.source.name}</strong>
+                  Source: <strong className="text-[#071D38] dark:text-slate-200">{selectedIntern.source.name}</strong>
                 </span>
                 {selectedUrlCheck?.valid && (
                   <a
                     href={selectedUrlCheck.normalizedUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:underline text-teal-600 dark:text-teal-400 font-medium inline-flex items-center gap-1"
+                    className="hover:underline text-[#0F7A6E] dark:text-[#66DCCB] font-semibold inline-flex items-center gap-1"
                   >
                     <span>Official Fellowship Portal</span>
-                    <ExternalLink className="w-3 h-3" />
+                    <ExternalLink className="w-3 h-3" aria-hidden="true" />
                   </a>
                 )}
               </div>
             </div>
           ) : (
-            <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-slate-400">
-              <GraduationCap className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+            <div className="p-12 text-center bg-white dark:bg-[#0D1B2E] rounded-2xl border border-dashed border-[#CBD8E4] dark:border-[#2B4566] text-[#5A6B82]">
+              <GraduationCap className="w-8 h-8 mx-auto mb-2 text-[#94A3B8]" aria-hidden="true" />
               <p className="text-sm">Select an internship or summer fellowship to review eligibility, duration, and official portal details.</p>
             </div>
           )}

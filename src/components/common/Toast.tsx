@@ -8,35 +8,58 @@ export const ToastContainer: React.FC = () => {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 max-w-md w-[calc(100vw-2.5rem)] pointer-events-none">
+    <div
+      aria-live="polite"
+      aria-atomic="false"
+      className="fixed bottom-5 right-5 z-[60] flex flex-col gap-2.5 max-w-md w-[calc(100vw-2.5rem)] pointer-events-none"
+    >
       {toasts.map((toast) => {
-        let icon = <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />;
-        let borderClass = 'border-emerald-200 bg-white dark:bg-slate-900';
+        let icon = (
+          <CheckCircle2
+            className="w-5 h-5 text-[#0F7A6E] dark:text-[#66DCCB] shrink-0 mt-0.5"
+            aria-hidden="true"
+          />
+        );
+        let borderClass =
+          'border-[#C5ECE2] dark:border-[#18494A] bg-white dark:bg-[#0D1B2E]';
 
         if (toast.type === 'error') {
-          icon = <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />;
-          borderClass = 'border-rose-200 bg-white dark:bg-slate-900';
+          icon = (
+            <AlertCircle
+              className="w-5 h-5 text-[#BE123C] dark:text-rose-400 shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+          );
+          borderClass =
+            'border-[#FECDD3] dark:border-rose-900/70 bg-white dark:bg-[#0D1B2E]';
         } else if (toast.type === 'info') {
-          icon = <Info className="w-5 h-5 text-sky-600 shrink-0" />;
-          borderClass = 'border-sky-200 bg-white dark:bg-slate-900';
+          icon = (
+            <Info
+              className="w-5 h-5 text-[#0369A1] dark:text-sky-400 shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+          );
+          borderClass =
+            'border-[#CFE5FC] dark:border-[#1D3E66] bg-white dark:bg-[#0D1B2E]';
         }
 
         return (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-lg border shadow-lg ${borderClass} transition-all duration-200`}
-            role="status"
+            className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-xl border shadow-[0_8px_24px_rgba(7,29,56,0.12)] ${borderClass} transition-all duration-200`}
+            role={toast.type === 'error' ? 'alert' : 'status'}
           >
             {icon}
-            <div className="flex-1 text-sm text-slate-800 dark:text-slate-200 leading-snug">
+            <div className="flex-1 text-sm text-[#13243B] dark:text-slate-100 leading-snug">
               {toast.text}
             </div>
             <button
+              type="button"
               onClick={() => removeToast(toast.id)}
-              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-0.5"
+              className="min-h-[32px] min-w-[32px] -mr-1 -mt-1 rounded-lg flex items-center justify-center text-[#5A6B82] hover:text-[#13243B] hover:bg-[#F0F6FA] dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-[#12243B] transition-colors cursor-pointer shrink-0"
               aria-label="Close notification"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         );

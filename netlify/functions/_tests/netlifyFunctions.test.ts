@@ -197,6 +197,10 @@ test('netlify.toml and public/_redirects route all /api/* paths before SPA /* ca
     '/api/admin/companies',
     '/api/admin/companies/*',
     '/api/company/*',
+    '/api/admin/career-directory',
+    '/api/admin/career-directory/*',
+    '/api/career-directory',
+    '/api/career-directory/*',
     '/api/*',
   ];
 

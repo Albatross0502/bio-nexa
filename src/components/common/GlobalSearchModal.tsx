@@ -190,10 +190,22 @@ export const GlobalSearchModal: React.FC = () => {
           <kbd className="hidden sm:inline-block text-[10px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-500 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700">
             ESC
           </kbd>
+          <button
+            type="button"
+            onClick={() => setIsSearchOpen(false)}
+            aria-label="Close global search"
+            className="inline-flex items-center justify-center min-h-[36px] min-w-[36px] p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
         </div>
 
         {/* Filter buttons */}
-        <div className="flex items-center gap-1.5 px-4 py-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 overflow-x-auto text-xs">
+        <div
+          role="group"
+          aria-label="Filter search results by module"
+          className="flex items-center gap-1.5 px-4 py-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 overflow-x-auto text-xs"
+        >
           {(
             [
               ['all', 'All Modules'],
@@ -208,10 +220,12 @@ export const GlobalSearchModal: React.FC = () => {
           ).map(([val, label]) => (
             <button
               key={val}
+              type="button"
+              aria-pressed={filterType === val}
               onClick={() => setFilterType(val)}
-              className={`px-2.5 py-1 rounded font-medium whitespace-nowrap transition-colors ${
+              className={`min-h-[34px] px-2.5 py-1 rounded-lg font-medium whitespace-nowrap transition-colors cursor-pointer ${
                 filterType === val
-                  ? 'bg-[#0B2A5B] text-white'
+                  ? 'bg-[#071D38] text-white'
                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800'
               }`}
             >
@@ -239,25 +253,26 @@ export const GlobalSearchModal: React.FC = () => {
               </div>
               <div className="space-y-1">
                 {matchedOpportunities.map((opp: Opportunity) => (
-                  <div
+                  <button
                     key={opp.id}
+                    type="button"
                     onClick={() => handleSelect(`/opportunities?id=${opp.id}`)}
-                    className="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer group transition-colors"
+                    className="w-full text-left flex items-center justify-between gap-2 p-2.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer group transition-colors"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="text-sm font-medium text-slate-900 dark:text-slate-100 group-hover:text-sky-600 transition-colors">
                         {opp.title}
                       </div>
-                      <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
+                      <div className="text-xs text-slate-500 flex flex-wrap items-center gap-1.5 mt-0.5">
                         <span>{opp.organization}</span>
-                        <span>·</span>
+                        <span aria-hidden="true">·</span>
                         <span className="capitalize">{opp.type.replace('_', ' ')}</span>
-                        <span>·</span>
+                        <span aria-hidden="true">·</span>
                         <span>{opp.location}</span>
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-600 shrink-0" />
-                  </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-slate-600 shrink-0" aria-hidden="true" />
+                  </button>
                 ))}
               </div>
             </div>
@@ -272,25 +287,26 @@ export const GlobalSearchModal: React.FC = () => {
               </div>
               <div className="space-y-1">
                 {matchedJobs.map((job) => (
-                  <div
+                  <button
                     key={job.id}
+                    type="button"
                     onClick={() => handleSelect(`/jobs/${job.id}`)}
-                    className="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer group transition-colors"
+                    className="w-full text-left flex items-center justify-between gap-2 p-2.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer group transition-colors"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="text-sm font-medium text-slate-900 dark:text-slate-100 group-hover:text-blue-600 transition-colors">
                         {job.title}
                       </div>
-                      <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
+                      <div className="text-xs text-slate-500 flex flex-wrap items-center gap-1.5 mt-0.5">
                         <span>{job.company}</span>
-                        <span>·</span>
+                        <span aria-hidden="true">·</span>
                         <span>{job.location}</span>
-                        <span>·</span>
-                        <span className="font-mono text-emerald-600">{job.salary}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono text-emerald-700 dark:text-emerald-400">{job.salary}</span>
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-600 shrink-0" />
-                  </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-slate-600 shrink-0" aria-hidden="true" />
+                  </button>
                 ))}
               </div>
             </div>
@@ -313,25 +329,26 @@ export const GlobalSearchModal: React.FC = () => {
               </div>
               <div className="space-y-1">
                 {matchedWorkshops.map((ws) => (
-                  <div
+                  <button
                     key={ws.id}
+                    type="button"
                     onClick={() => handleSelect(`/workshops?id=${ws.id}`)}
-                    className="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer group transition-colors"
+                    className="w-full text-left flex items-center justify-between gap-2 p-2.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer group transition-colors"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="text-sm font-medium text-slate-900 dark:text-slate-100 group-hover:text-purple-600 transition-colors">
                         {ws.title}
                       </div>
-                      <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
+                      <div className="text-xs text-slate-500 flex flex-wrap items-center gap-1.5 mt-0.5">
                         <span>{ws.instructor}</span>
-                        <span>·</span>
+                        <span aria-hidden="true">·</span>
                         <span>{ws.format}</span>
-                        <span>·</span>
+                        <span aria-hidden="true">·</span>
                         <span>{ws.date}</span>
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-600 shrink-0" />
-                  </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-slate-600 shrink-0" aria-hidden="true" />
+                  </button>
                 ))}
               </div>
             </div>
@@ -346,25 +363,26 @@ export const GlobalSearchModal: React.FC = () => {
               </div>
               <div className="space-y-1">
                 {matchedInternships.map((intern) => (
-                  <div
+                  <button
                     key={intern.id}
+                    type="button"
                     onClick={() => handleSelect(`/internships?id=${intern.id}`)}
-                    className="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer group transition-colors"
+                    className="w-full text-left flex items-center justify-between gap-2 p-2.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer group transition-colors"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="text-sm font-medium text-slate-900 dark:text-slate-100 group-hover:text-teal-600 transition-colors">
                         {intern.title}
                       </div>
-                      <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
+                      <div className="text-xs text-slate-500 flex flex-wrap items-center gap-1.5 mt-0.5">
                         <span>{intern.organization}</span>
-                        <span>·</span>
+                        <span aria-hidden="true">·</span>
                         <span>{intern.duration}</span>
-                        <span>·</span>
-                        <span className="font-mono text-emerald-600">{intern.stipend}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono text-emerald-700 dark:text-emerald-400">{intern.stipend}</span>
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-600 shrink-0" />
-                  </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-slate-600 shrink-0" aria-hidden="true" />
+                  </button>
                 ))}
               </div>
             </div>
@@ -379,31 +397,32 @@ export const GlobalSearchModal: React.FC = () => {
               </div>
               <div className="space-y-1">
                 {matchedCourses.map((c) => (
-                  <div
+                  <button
                     key={c.id}
+                    type="button"
                     onClick={() => handleSelect(`/courses?id=${c.id}`)}
-                    className="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer group transition-colors"
+                    className="w-full text-left flex items-center justify-between gap-2 p-2.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer group transition-colors"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="text-sm font-medium text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 transition-colors">
                         {c.title}
                       </div>
-                      <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
+                      <div className="text-xs text-slate-500 flex flex-wrap items-center gap-1.5 mt-0.5">
                         <span>{c.subtitle}</span>
-                        <span>·</span>
+                        <span aria-hidden="true">·</span>
                         <span>{c.category}</span>
-                        <span>·</span>
+                        <span aria-hidden="true">·</span>
                         <span>{c.meta}</span>
                         {c.status === 'closed' && (
                           <>
-                            <span>·</span>
-                            <span className="text-rose-500 font-semibold">Closed</span>
+                            <span aria-hidden="true">·</span>
+                            <span className="text-rose-600 font-semibold">Closed</span>
                           </>
                         )}
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-600 shrink-0" />
-                  </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-slate-600 shrink-0" aria-hidden="true" />
+                  </button>
                 ))}
               </div>
             </div>
@@ -418,23 +437,24 @@ export const GlobalSearchModal: React.FC = () => {
               </div>
               <div className="space-y-1">
                 {matchedExams.map((e) => (
-                  <div
+                  <button
                     key={e.id}
+                    type="button"
                     onClick={() => handleSelect(`/exams?slug=${e.slug}`)}
-                    className="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer group transition-colors"
+                    className="w-full text-left flex items-center justify-between gap-2 p-2.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer group transition-colors"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="text-sm font-medium text-slate-900 dark:text-slate-100 group-hover:text-amber-600 transition-colors">
                         {e.fullName} ({e.shortName})
                       </div>
-                      <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
+                      <div className="text-xs text-slate-500 flex flex-wrap items-center gap-1.5 mt-0.5">
                         <span>{e.conductingBody}</span>
-                        <span>·</span>
+                        <span aria-hidden="true">·</span>
                         <span>Next Date: {e.upcomingDate}</span>
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-600 shrink-0" />
-                  </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-slate-600 shrink-0" aria-hidden="true" />
+                  </button>
                 ))}
               </div>
             </div>
@@ -457,25 +477,26 @@ export const GlobalSearchModal: React.FC = () => {
               </div>
               <div className="space-y-1">
                 {matchedScholarships.map((s) => (
-                  <div
+                  <button
                     key={s.id}
+                    type="button"
                     onClick={() => handleSelect(`/scholarships/${s.slug}`)}
-                    className="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer group transition-colors"
+                    className="w-full text-left flex items-center justify-between gap-2 p-2.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer group transition-colors"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="text-sm font-medium text-slate-900 dark:text-slate-100 group-hover:text-emerald-600 transition-colors">
                         {s.name}
                       </div>
-                      <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
+                      <div className="text-xs text-slate-500 flex flex-wrap items-center gap-1.5 mt-0.5">
                         <span>{s.country}</span>
-                        <span>·</span>
+                        <span aria-hidden="true">·</span>
                         <span>{s.fundingType}</span>
-                        <span>·</span>
+                        <span aria-hidden="true">·</span>
                         <span className="truncate max-w-[220px]">{s.fundingAmount}</span>
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-600 shrink-0" />
-                  </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-slate-600 shrink-0" aria-hidden="true" />
+                  </button>
                 ))}
               </div>
             </div>
@@ -499,25 +520,26 @@ export const GlobalSearchModal: React.FC = () => {
                 </div>
                 <div className="space-y-1">
                   {matchedMastersCourses.map((c) => (
-                    <div
+                    <button
                       key={c.id}
+                      type="button"
                       onClick={() => handleSelect('/scholarships/masters-courses')}
-                      className="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer group transition-colors"
+                      className="w-full text-left flex items-center justify-between gap-2 p-2.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer group transition-colors"
                     >
-                      <div>
+                      <div className="min-w-0">
                         <div className="text-sm font-medium text-slate-900 dark:text-slate-100 group-hover:text-teal-600 transition-colors">
                           {c.courseName}
                         </div>
-                        <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
+                        <div className="text-xs text-slate-500 flex flex-wrap items-center gap-1.5 mt-0.5">
                           <span>{c.university}</span>
-                          <span>·</span>
+                          <span aria-hidden="true">·</span>
                           <span>{c.country}</span>
-                          <span>·</span>
+                          <span aria-hidden="true">·</span>
                           <span>{c.duration}</span>
                         </div>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-600 shrink-0" />
-                    </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-slate-600 shrink-0" aria-hidden="true" />
+                    </button>
                   ))}
                 </div>
               </div>
@@ -532,23 +554,24 @@ export const GlobalSearchModal: React.FC = () => {
               </div>
               <div className="space-y-1">
                 {matchedResearch.map((r) => (
-                  <div
+                  <button
                     key={r.id}
+                    type="button"
                     onClick={() => handleSelect(`/research?doi=${r.doi}`)}
-                    className="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer group transition-colors"
+                    className="w-full text-left flex items-center justify-between gap-2 p-2.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer group transition-colors"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="text-sm font-medium text-slate-900 dark:text-slate-100 group-hover:text-sky-600 transition-colors line-clamp-1">
                         {r.title}
                       </div>
-                      <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
+                      <div className="text-xs text-slate-500 flex flex-wrap items-center gap-1.5 mt-0.5">
                         <span>{r.journal}</span>
-                        <span>·</span>
+                        <span aria-hidden="true">·</span>
                         <span>DOI: {r.doi}</span>
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-600 shrink-0" />
-                  </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-slate-600 shrink-0" aria-hidden="true" />
+                  </button>
                 ))}
               </div>
             </div>

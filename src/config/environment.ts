@@ -153,12 +153,20 @@ export function resolveCorsOrigin(
   }
 
   // Allow Netlify deploy preview subdomains for bio-inexa / bio-nexa sites
+  // and hosted development preview origins (*.run.app) strictly in development mode
   try {
     const parsed = new URL(normalized);
     if (
       parsed.protocol === 'https:' &&
       parsed.hostname.endsWith('.netlify.app') &&
       (parsed.hostname.includes('bio-inexa') || parsed.hostname.includes('bio-nexa'))
+    ) {
+      return normalized;
+    }
+    if (
+      config.isDevelopment &&
+      parsed.protocol === 'https:' &&
+      parsed.hostname.endsWith('.run.app')
     ) {
       return normalized;
     }

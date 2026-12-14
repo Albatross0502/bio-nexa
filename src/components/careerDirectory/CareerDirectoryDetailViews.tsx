@@ -12,6 +12,10 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { careerDirectoryApi } from '../../services/careerDirectory/careerDirectoryApiClient';
+import {
+  applyDocumentSeo,
+  buildCareerDirectoryDetailSeoMetadata,
+} from '../../services/seo/seoManager';
 import type {
   EmployerRecord,
   QualificationRecord,
@@ -50,6 +54,18 @@ export const EmployerDetailView: React.FC<{ employerId: string }> = ({ employerI
       mounted = false;
     };
   }, [employerId]);
+
+  useEffect(() => {
+    if (!data?.employer) return;
+    applyDocumentSeo(
+      buildCareerDirectoryDetailSeoMetadata('employer', {
+        slug: data.employer.slug,
+        name: data.employer.name,
+        subtitle: `${data.employer.headquarters}, ${data.employer.headquartersState}`,
+        summary: data.employer.description,
+      })
+    );
+  }, [data]);
 
   if (loading) {
     return (
@@ -326,6 +342,18 @@ export const SectorDetailView: React.FC<{ sectorId: string }> = ({ sectorId }) =
     };
   }, [sectorId]);
 
+  useEffect(() => {
+    if (!data?.sector) return;
+    applyDocumentSeo(
+      buildCareerDirectoryDetailSeoMetadata('sector', {
+        slug: data.sector.slug,
+        name: data.sector.name,
+        subtitle: data.sector.ecosystemScope,
+        summary: data.sector.overview,
+      })
+    );
+  }, [data]);
+
   if (loading) {
     return (
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-sm text-slate-500 dark:text-slate-400">
@@ -561,6 +589,18 @@ export const RoleDetailView: React.FC<{ roleId: string }> = ({ roleId }) => {
       mounted = false;
     };
   }, [roleId]);
+
+  useEffect(() => {
+    if (!data?.role) return;
+    applyDocumentSeo(
+      buildCareerDirectoryDetailSeoMetadata('role', {
+        slug: data.role.slug,
+        name: data.role.title,
+        subtitle: `${data.role.jobFamily} · ${data.role.workType}`,
+        summary: data.role.workDescription,
+      })
+    );
+  }, [data]);
 
   if (loading) {
     return (

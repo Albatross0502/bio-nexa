@@ -6,7 +6,6 @@ export const Footer: React.FC = () => {
   const { navigate, subscribeNewsletter } = useApp();
   const [emailInput, setEmailInput] = useState('');
   const [subscribed, setSubscribed] = useState(false);
-
   const [isSubscribing, setIsSubscribing] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -31,10 +30,10 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="bg-slate-900 text-slate-300 pt-16 pb-20 sm:pb-12 border-t border-slate-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-12 border-b border-slate-800">
-          {/* Col 1 & 2: Brand Lockup & Newsletter */}
+    <footer className="bg-[#071D38] text-slate-300 pt-14 pb-20 sm:pb-12 border-t border-[#12385A]">
+      <div className="bio-container">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-12 border-b border-[#12385A]">
+          {/* Col 1 & 2: Brand Lockup & Existing Newsletter Subscription */}
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-3">
               <picture>
@@ -50,33 +49,36 @@ export const Footer: React.FC = () => {
                 />
               </picture>
               <div>
-                <span className="text-xl font-bold tracking-tight text-white">BIO-INEXA</span>
-                <p className="text-xs font-medium text-teal-400">
+                <span className="text-xl font-extrabold tracking-tight text-white">BIO-INEXA</span>
+                <p className="text-xs font-semibold text-[#66DCCB]">
                   Connecting Science. Creating Careers.
                 </p>
               </div>
             </div>
 
-            <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
-              The premier ecosystem connecting students, researchers, and biotech enterprises across India and worldwide. Unifying jobs, research fellowships, CSIR/GATE test prep, verified courses, and PubMed discoveries under one rigorous scientific umbrella.
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-sm">
+              Discover. Learn. Research. Grow. BIO-INEXA connects life-science students, researchers, and professionals with verified biotechnology jobs, internships, scholarships, workshops, courses, and Indian career intelligence.
             </p>
 
             <div className="pt-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-300 block mb-2">
-                Biotech Career & Research Dispatch
+              <span className="text-xs font-semibold text-white block mb-2">
+                Biotech Career &amp; Research Dispatch
               </span>
               {subscribed ? (
-                <div className="flex items-center gap-2 text-xs text-emerald-400 bg-emerald-950/40 p-2.5 rounded-lg border border-emerald-800">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>You are subscribed to weekly biotech alerts.</span>
+                <div className="flex items-center gap-2 text-xs text-[#66DCCB] bg-[#0C292A] p-3 rounded-xl border border-[#18494A] max-w-md">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>You are subscribed to weekly BIO-INEXA biotech alerts.</span>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="flex gap-2 max-w-md">
+                <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2 max-w-md">
                   <div className="relative flex-1">
                     <label htmlFor="footer-newsletter-email" className="sr-only">
                       Email address for weekly BIO-INEXA biotech alerts
                     </label>
-                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" aria-hidden="true" />
+                    <Mail
+                      className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
+                      aria-hidden="true"
+                    />
                     <input
                       id="footer-newsletter-email"
                       type="email"
@@ -84,15 +86,15 @@ export const Footer: React.FC = () => {
                       value={emailInput}
                       onChange={(e) => setEmailInput(e.target.value)}
                       placeholder="scientist@university.edu"
-                      className="w-full bg-slate-800 text-xs text-white placeholder-slate-500 pl-9 pr-3 py-2 rounded-lg border border-slate-700 focus:outline-none focus:border-teal-400"
+                      className="w-full min-h-[42px] bg-[#0D2847] text-xs sm:text-sm text-white placeholder-slate-400 pl-9 pr-3 py-2 rounded-xl border border-[#1E446E] focus:outline-none focus:border-[#66DCCB]"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={isSubscribing}
-                    className="px-3.5 py-2 text-xs font-semibold text-white bg-[#14A3A0] hover:bg-teal-600 disabled:opacity-50 rounded-lg transition-colors flex items-center gap-1 shrink-0 cursor-pointer"
+                    className="min-h-[42px] px-4 py-2 text-xs font-semibold text-[#071D38] bg-[#26B7A5] hover:bg-[#38C9B7] disabled:opacity-50 rounded-xl transition-colors inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
                   >
-                    <span>{isSubscribing ? 'Joining...' : 'Join'}</span>
+                    <span>{isSubscribing ? 'Joining...' : 'Subscribe'}</span>
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 </form>
@@ -100,17 +102,107 @@ export const Footer: React.FC = () => {
             </div>
           </div>
 
-          {/* Col 3: Career Directory & Research */}
+          {/* Col 3: Opportunities & Portals */}
+          <nav aria-label="Opportunities and portals">
+            <h4 className="text-xs font-bold tracking-wide text-white mb-3.5">
+              Opportunities &amp; Learning
+            </h4>
+            <ul className="space-y-2.5 text-xs text-slate-300">
+              <li>
+                <a
+                  href="/jobs"
+                  onClick={(e) => handleLinkClick(e, '/jobs')}
+                  className="hover:text-[#66DCCB] transition-colors"
+                >
+                  Biotechnology Jobs
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/live-job-portal"
+                  onClick={(e) => handleLinkClick(e, '/live-job-portal')}
+                  className="hover:text-[#66DCCB] transition-colors font-semibold text-[#66DCCB]"
+                >
+                  Live Job Portal
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/internships"
+                  onClick={(e) => handleLinkClick(e, '/internships')}
+                  className="hover:text-[#66DCCB] transition-colors"
+                >
+                  Internships &amp; Fellowships
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/scholarships"
+                  onClick={(e) => handleLinkClick(e, '/scholarships')}
+                  className="hover:text-[#66DCCB] transition-colors font-semibold text-[#66DCCB]"
+                >
+                  Scholarships (India &amp; Abroad)
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/scholarships/masters-courses"
+                  onClick={(e) => handleLinkClick(e, '/scholarships/masters-courses')}
+                  className="hover:text-[#66DCCB] transition-colors"
+                >
+                  Biotech Master&apos;s Abroad
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/scholarships/guidance"
+                  onClick={(e) => handleLinkClick(e, '/scholarships/guidance')}
+                  className="hover:text-[#66DCCB] transition-colors"
+                >
+                  2028 Checklist &amp; Calendar
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/workshops"
+                  onClick={(e) => handleLinkClick(e, '/workshops')}
+                  className="hover:text-[#66DCCB] transition-colors"
+                >
+                  Workshops &amp; Lab Training
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/courses"
+                  onClick={(e) => handleLinkClick(e, '/courses')}
+                  className="hover:text-[#66DCCB] transition-colors"
+                >
+                  Biotech Courses &amp; Guides
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/opportunities"
+                  onClick={(e) => handleLinkClick(e, '/opportunities')}
+                  className="hover:text-[#66DCCB] transition-colors"
+                >
+                  All Opportunities (13 Branches)
+                </a>
+              </li>
+            </ul>
+          </nav>
+
+          {/* Col 4: Career Directory & Industry */}
           <nav aria-label="Career Directory and Research">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200 mb-3">
+            <h4 className="text-xs font-bold tracking-wide text-white mb-3.5">
               Career Directory
             </h4>
-            <ul className="space-y-2 text-xs">
+            <ul className="space-y-2.5 text-xs text-slate-300">
               <li>
                 <a
                   href="/career-directory"
                   onClick={(e) => handleLinkClick(e, '/career-directory')}
-                  className="hover:text-teal-400 transition-colors font-semibold text-teal-300"
+                  className="hover:text-[#66DCCB] transition-colors font-semibold text-[#66DCCB]"
                 >
                   India Biotech Directory
                 </a>
@@ -119,7 +211,7 @@ export const Footer: React.FC = () => {
                 <a
                   href="/career-explorer"
                   onClick={(e) => handleLinkClick(e, '/career-explorer')}
-                  className="hover:text-teal-400 transition-colors"
+                  className="hover:text-[#66DCCB] transition-colors"
                 >
                   Career Explorer Matcher
                 </a>
@@ -128,7 +220,7 @@ export const Footer: React.FC = () => {
                 <a
                   href="/career-directory/sectors"
                   onClick={(e) => handleLinkClick(e, '/career-directory/sectors')}
-                  className="hover:text-teal-400 transition-colors"
+                  className="hover:text-[#66DCCB] transition-colors"
                 >
                   16 Biotech Sectors
                 </a>
@@ -137,7 +229,7 @@ export const Footer: React.FC = () => {
                 <a
                   href="/career-directory/employers"
                   onClick={(e) => handleLinkClick(e, '/career-directory/employers')}
-                  className="hover:text-teal-400 transition-colors"
+                  className="hover:text-[#66DCCB] transition-colors"
                 >
                   Employers &amp; Institutes
                 </a>
@@ -146,7 +238,7 @@ export const Footer: React.FC = () => {
                 <a
                   href="/career-directory/roles"
                   onClick={(e) => handleLinkClick(e, '/career-directory/roles')}
-                  className="hover:text-teal-400 transition-colors"
+                  className="hover:text-[#66DCCB] transition-colors"
                 >
                   200+ Career Roles
                 </a>
@@ -155,7 +247,7 @@ export const Footer: React.FC = () => {
                 <a
                   href="/career-directory/salary-guide"
                   onClick={(e) => handleLinkClick(e, '/career-directory/salary-guide')}
-                  className="hover:text-teal-400 transition-colors"
+                  className="hover:text-[#66DCCB] transition-colors"
                 >
                   Indicative Salary Guide
                 </a>
@@ -165,7 +257,7 @@ export const Footer: React.FC = () => {
                   href="/research/India_Biotechnology_Industry_Employment_Research_Master_Directory.pdf"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-teal-400 transition-colors"
+                  className="hover:text-[#66DCCB] transition-colors"
                 >
                   Master Research PDF
                 </a>
@@ -173,135 +265,35 @@ export const Footer: React.FC = () => {
             </ul>
           </nav>
 
-          {/* Col 4: Live Portals & Prep */}
-          <nav aria-label="Live portals and exam preparation">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200 mb-3">
-              Live Portals &amp; Prep
+          {/* Col 5: Science, About & Contact */}
+          <nav aria-label="Science, community and support">
+            <h4 className="text-xs font-bold tracking-wide text-white mb-3.5">
+              Research &amp; About
             </h4>
-            <ul className="space-y-2 text-xs">
-              <li>
-                <a
-                  href="/jobs"
-                  onClick={(e) => handleLinkClick(e, '/jobs')}
-                  className="hover:text-teal-400 transition-colors"
-                >
-                  Biotech Jobs (R&amp;D / QC)
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/live-job-portal"
-                  onClick={(e) => handleLinkClick(e, '/live-job-portal')}
-                  className="hover:text-teal-400 transition-colors font-semibold text-teal-300"
-                >
-                  Live Job Portal
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/opportunities"
-                  onClick={(e) => handleLinkClick(e, '/opportunities')}
-                  className="hover:text-teal-400 transition-colors"
-                >
-                  Opportunities Portal (13 Branches)
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/internships"
-                  onClick={(e) => handleLinkClick(e, '/internships')}
-                  className="hover:text-teal-400 transition-colors"
-                >
-                  Internships &amp; Fellowships
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/scholarships"
-                  onClick={(e) => handleLinkClick(e, '/scholarships')}
-                  className="hover:text-teal-400 transition-colors font-semibold text-teal-300"
-                >
-                  Scholarships (India &amp; Abroad)
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/scholarships/masters-courses"
-                  onClick={(e) => handleLinkClick(e, '/scholarships/masters-courses')}
-                  className="hover:text-teal-400 transition-colors"
-                >
-                  Biotech Master&apos;s Abroad
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/scholarships/guidance"
-                  onClick={(e) => handleLinkClick(e, '/scholarships/guidance')}
-                  className="hover:text-teal-400 transition-colors"
-                >
-                  2028 Checklist &amp; Calendar
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/workshops"
-                  onClick={(e) => handleLinkClick(e, '/workshops')}
-                  className="hover:text-teal-400 transition-colors"
-                >
-                  Workshops &amp; Training
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/courses"
-                  onClick={(e) => handleLinkClick(e, '/courses')}
-                  className="hover:text-teal-400 transition-colors"
-                >
-                  Biotech Courses &amp; Guides
-                </a>
-              </li>
+            <ul className="space-y-2.5 text-xs text-slate-300">
               <li>
                 <a
                   href="/exams"
                   onClick={(e) => handleLinkClick(e, '/exams')}
-                  className="hover:text-teal-400 transition-colors"
+                  className="hover:text-[#66DCCB] transition-colors"
                 >
                   CSIR NET &amp; GATE BT
                 </a>
               </li>
               <li>
                 <a
-                  href="/verify-certificate"
-                  onClick={(e) => handleLinkClick(e, '/verify-certificate')}
-                  className="inline-flex items-center gap-1.5 text-teal-400 hover:text-teal-300 font-semibold"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Verify Certificate</span>
-                </a>
-              </li>
-            </ul>
-          </nav>
-
-          {/* Col 5: Research & Foundation */}
-          <nav aria-label="Science, community and support">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200 mb-3">
-              Science & Community
-            </h4>
-            <ul className="space-y-2 text-xs">
-              <li>
-                <a
                   href="/research"
                   onClick={(e) => handleLinkClick(e, '/research')}
-                  className="hover:text-teal-400 transition-colors"
+                  className="hover:text-[#66DCCB] transition-colors"
                 >
-                  PubMed & Crossref Hub
+                  PubMed &amp; Crossref Hub
                 </a>
               </li>
               <li>
                 <a
                   href="/news"
                   onClick={(e) => handleLinkClick(e, '/news')}
-                  className="hover:text-teal-400 transition-colors"
+                  className="hover:text-[#66DCCB] transition-colors"
                 >
                   Biotech Science News
                 </a>
@@ -310,79 +302,92 @@ export const Footer: React.FC = () => {
                 <a
                   href="/community"
                   onClick={(e) => handleLinkClick(e, '/community')}
-                  className="hover:text-teal-400 transition-colors"
+                  className="hover:text-[#66DCCB] transition-colors"
                 >
                   Protocol Discussion Forums
                 </a>
               </li>
               <li>
                 <a
+                  href="/verify-certificate"
+                  onClick={(e) => handleLinkClick(e, '/verify-certificate')}
+                  className="inline-flex items-center gap-1.5 text-[#66DCCB] hover:text-white font-semibold transition-colors"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Verify Certificate</span>
+                </a>
+              </li>
+              <li>
+                <a
                   href="/about"
                   onClick={(e) => handleLinkClick(e, '/about')}
-                  className="hover:text-teal-400 transition-colors"
+                  className="hover:text-[#66DCCB] transition-colors"
                 >
-                  About BIO-INEXA Mission
+                  About BIO-INEXA
                 </a>
               </li>
               <li>
                 <a
                   href="/contact"
                   onClick={(e) => handleLinkClick(e, '/contact')}
-                  className="hover:text-teal-400 transition-colors"
+                  className="hover:text-[#66DCCB] transition-colors"
                 >
-                  Contact & Support
+                  Contact &amp; Support
                 </a>
               </li>
             </ul>
           </nav>
         </div>
 
-        {/* Legal, Compliance & Policy Navigation Strip (Policies A–H) */}
-        <div className="pt-8 pb-5 border-b border-slate-800/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs">
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-300 shrink-0">
-            <ShieldCheck className="w-4 h-4 text-teal-400" aria-hidden="true" />
+        {/* Legal, Compliance & Policy Navigation Strip */}
+        <div className="pt-7 pb-5 border-b border-[#12385A] flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs">
+          <div className="flex items-center gap-2 text-xs font-semibold text-white shrink-0">
+            <ShieldCheck className="w-4 h-4 text-[#66DCCB]" aria-hidden="true" />
             <span>Legal, Privacy &amp; Compliance (India):</span>
           </div>
-          <nav aria-label="Legal and compliance policies" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] text-slate-400">
+          <nav
+            aria-label="Legal and compliance policies"
+            className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-300"
+          >
             <a
               href="/privacy"
               onClick={(e) => handleLinkClick(e, '/privacy')}
-              className="hover:text-teal-300 transition-colors"
+              className="hover:text-[#66DCCB] transition-colors"
             >
               Privacy Policy
             </a>
             <a
               href="/terms"
               onClick={(e) => handleLinkClick(e, '/terms')}
-              className="hover:text-teal-300 transition-colors"
+              className="hover:text-[#66DCCB] transition-colors"
             >
               Terms &amp; Conditions
             </a>
             <a
               href="/job-disclaimer"
               onClick={(e) => handleLinkClick(e, '/job-disclaimer')}
-              className="hover:text-teal-300 transition-colors"
+              className="hover:text-[#66DCCB] transition-colors"
             >
               Job Listing Disclaimer
             </a>
             <a
               href="/external-links"
               onClick={(e) => handleLinkClick(e, '/external-links')}
-              className="hover:text-teal-300 transition-colors"
+              className="hover:text-[#66DCCB] transition-colors"
             >
               External Links Disclaimer
             </a>
             <a
               href="/cookies"
               onClick={(e) => handleLinkClick(e, '/cookies')}
-              className="hover:text-teal-300 transition-colors"
+              className="hover:text-[#66DCCB] transition-colors"
             >
               Cookies &amp; Tracking
             </a>
             <a
               href="/grievance"
               onClick={(e) => handleLinkClick(e, '/grievance')}
-              className="hover:text-teal-300 transition-colors"
+              className="hover:text-[#66DCCB] transition-colors"
             >
               Grievance &amp; Contact
             </a>
@@ -396,7 +401,7 @@ export const Footer: React.FC = () => {
             <a
               href="/content-removal"
               onClick={(e) => handleLinkClick(e, '/content-removal')}
-              className="hover:text-teal-300 transition-colors"
+              className="hover:text-[#66DCCB] transition-colors"
             >
               Content Removal &amp; Correction
             </a>
@@ -404,19 +409,19 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="font-semibold text-slate-400">
+        <div className="pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-semibold text-slate-300">
               BIOTECHNOLOGY · INTERNSHIP · EDUCATION · CAREERS
             </span>
-            <span className="hidden sm:inline">|</span>
+            <span className="hidden sm:inline" aria-hidden="true">|</span>
             <span>&copy; {new Date().getFullYear()} BIO-INEXA. Informational Discovery Platform.</span>
           </div>
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-5">
             <a
               href="/career-directory/sources"
               onClick={(e) => handleLinkClick(e, '/career-directory/sources')}
-              className="hover:text-slate-300 transition-colors text-slate-400"
+              className="hover:text-[#66DCCB] transition-colors text-slate-300"
             >
               Research Sources
             </a>
@@ -426,15 +431,15 @@ export const Footer: React.FC = () => {
                 sessionStorage.removeItem('bionexa_welcome_entered');
                 window.location.search = '?welcome=1';
               }}
-              className="hover:text-teal-400 transition-colors text-slate-400 flex items-center gap-1 cursor-pointer"
+              className="hover:text-[#66DCCB] transition-colors text-slate-300 cursor-pointer"
               title="Return to Welcome Landing Screen"
             >
-              <span>Welcome Screen</span>
+              Welcome Screen
             </button>
             <a
               href="/admin"
               onClick={(e) => handleLinkClick(e, '/admin')}
-              className="hover:text-slate-300 transition-colors text-slate-500"
+              className="hover:text-white transition-colors text-slate-400"
             >
               Staff Portal
             </a>

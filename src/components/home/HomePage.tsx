@@ -11,19 +11,49 @@ import {
   Calendar,
   BookOpen,
   Award,
-  Layers,
+  Globe2,
   ExternalLink,
   ChevronRight,
+  Clock,
+  CheckCircle2,
+  ClipboardCheck,
+  Wallet,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { careerDirectoryApi } from '../../services/careerDirectory/careerDirectoryApiClient';
+import summaryJson from '../../data/careerDirectory/summary.json';
+import sectorsJson from '../../data/careerDirectory/sectors.json';
+import qualificationsJson from '../../data/careerDirectory/qualifications.json';
 import {
-  STATIC_EMPLOYERS,
-  STATIC_QUALIFICATIONS,
-  STATIC_SECTORS,
-  STATIC_SUMMARY,
-} from '../../services/careerDirectory/careerDirectoryEngine';
-import type { CareerDirectorySummary, EmployerRecord, SectorRecord } from '../../types/careerDirectory';
+  HOME_FEATURED_EMPLOYERS,
+  INITIAL_SECTOR_EMPLOYER_COUNTS,
+  type HomeFeaturedEmployer,
+} from './homeFeaturedData';
+import {
+  MASTERS_COURSES_ITEMS,
+  SCHOLARSHIP_DIRECTORY_ITEMS,
+} from '../../data/scholarshipDirectoryData';
+import { bionexaApi, type PublicWorkshop } from '../../services/api/bionexaApiClient';
+import type {
+  CareerDirectorySummary,
+  QualificationRecord,
+  SectorRecord,
+} from '../../types/careerDirectory';
+import { Badge, Button, Card, EmptyState, SectionHeader, type CardTint } from '../ui';
+import {
+  aggregateHomeOpportunities,
+  buildHeroSearchRoute,
+  selectHomeOpportunities,
+  type HeroSearchScope,
+  type HomeOpportunityCategory,
+} from './homeOpportunityAggregator';
+
+const STATIC_SUMMARY = summaryJson as CareerDirectorySummary;
+const STATIC_SECTORS = sectorsJson as SectorRecord[];
+const STATIC_QUALIFICATIONS = qualificationsJson as QualificationRecord[];
+
+const HERO_IMAGE_WEBP = '/assets/img/biotech-hero-dna.webp';
+const HERO_IMAGE_FALLBACK = '/assets/img/biotech-hero-dna.jpg';
 
 const FEATURED_SECTOR_IDS = [
   'sec-biopharma-biologics',
@@ -34,72 +64,33 @@ const FEATURED_SECTOR_IDS = [
   'sec-public-research',
 ];
 
-const CURATED_EMPLOYER_SLUGS = [
-  'biocon-limited',
-  'serum-institute-of-india-sii',
-  'syngene-international',
-  'bharat-biotech-international-limited',
-  'csir-centre-for-cellular-and-molecular-biology-csir-ccmb',
-  'medgenome-labs',
-];
-
-const WORK_TYPES_PREVIEW = [
-  {
-    family: 'Research & R&D',
-    title: 'Wet Laboratory & Discovery R&D',
-    summary: 'Molecular cloning, cell culture, assay development, strain engineering, and CSIR/DBT funded research.',
-  },
-  {
-    family: 'Bioprocess & Manufacturing',
-    title: 'Bioprocess, Upstream & Downstream',
-    summary: 'Bioreactor scale-up, fermentation, chromatography purification, and GMP biologics production.',
-  },
-  {
-    family: 'Quality, Analytical & Regulatory',
-    title: 'Quality Control, QA & Regulatory Affairs',
-    summary: 'HPLC/LC-MS analytical testing, cGMP compliance, microbiology QC, and CDSCO/USFDA dossiers.',
-  },
-  {
-    family: 'Diagnostics & Genomics',
-    title: 'Molecular Diagnostics & Genomics',
-    summary: 'RT-PCR, NGS library preparation, clinical genetics assays, and NABL-accredited diagnostic labs.',
-  },
-  {
-    family: 'Bioinformatics & Data Science',
-    title: 'Bioinformatics & Computational Biology',
-    summary: 'Genomic pipelines, Python/R biostatistics, structural biology, and computational drug discovery.',
-  },
-  {
-    family: 'Clinical Research & Pharmacovigilance',
-    title: 'Clinical Trials & Pharmacovigilance',
-    summary: 'Clinical data management, CRA site monitoring, drug safety case processing, and medical writing.',
-  },
-  {
-    family: 'Agriculture, Food & Environment',
-    title: 'Agri-Biotech, Food & Environmental',
-    summary: 'Marker-assisted breeding, biopesticides, probiotics, food safety microbiology, and bioremediation.',
-  },
-  {
-    family: 'Technical, Commercial & Scientific Support',
-    title: 'Field Applications, IP & Technical Support',
-    summary: 'Instrument field application specialists, biotech patent analysis, and scientific product management.',
-  },
+const FEATURED_INTERNATIONAL_SLUGS = [
+  'italy-regional-dsu-edisu-ergo-laziodisco',
+  'erasmus-mundus-joint-masters-europe',
+  'germany-daad-masters-scholarships',
+  'japan-mext-research-students',
+  'taiwan-moe-taiwan-scholarship',
+  'ireland-government-of-ireland-ies',
 ];
 
 export const HomePage: React.FC = () => {
-  const { navigate } = useApp();
+  const { navigate, jobs, internships, courses } = useApp();
 
   const [heroQuery, setHeroQuery] = useState('');
+  const [heroScope, setHeroScope] = useState<HeroSearchScope>('opportunities');
+  const [heroImageFailed, setHeroImageFailed] = useState(false);
   const [quickQual, setQuickQual] = useState('qual-msc-biotech');
+  const [latestFilter, setLatestFilter] = useState<'all' | HomeOpportunityCategory>('all');
+  const [workshops, setWorkshops] = useState<PublicWorkshop[]>([]);
   const [summary, setSummary] = useState<CareerDirectorySummary>(STATIC_SUMMARY);
   const [sectorsWithCounts, setSectorsWithCounts] = useState<
     Array<SectorRecord & { employerCount: number; roleCount: number }>
   >(() =>
     STATIC_SECTORS.map((s) => ({
       ...s,
-      employerCount: STATIC_EMPLOYERS.filter((e) => e.sectorId === s.id).length,
+      employerCount: INITIAL_SECTOR_EMPLOYER_COUNTS[s.id] ?? 0,
       roleCount: s.commonRoleIds.length,
-    })),
+    }))
   );
 
   useEffect(() => {
@@ -110,6 +101,7 @@ export const HomePage: React.FC = () => {
         if (mounted) setSummary(res);
       })
       .catch(() => {});
+
     careerDirectoryApi
       .listSectors()
       .then((res) => {
@@ -118,629 +110,929 @@ export const HomePage: React.FC = () => {
         }
       })
       .catch(() => {});
+
+    bionexaApi
+      .getWorkshops()
+      .then((res) => {
+        if (mounted && Array.isArray(res)) {
+          setWorkshops(res);
+        }
+      })
+      .catch(() => {});
+
     return () => {
       mounted = false;
     };
   }, []);
 
+  const allHomeOpportunities = useMemo(
+    () =>
+      aggregateHomeOpportunities({
+        jobs,
+        internships,
+        workshops,
+        scholarships: SCHOLARSHIP_DIRECTORY_ITEMS,
+      }),
+    [jobs, internships, workshops]
+  );
+
+  const visibleLatestOpportunities = useMemo(
+    () => selectHomeOpportunities(allHomeOpportunities, latestFilter, 6),
+    [allHomeOpportunities, latestFilter]
+  );
+
   const previewSectors = useMemo(() => {
     const picked = FEATURED_SECTOR_IDS.map((id) =>
-      sectorsWithCounts.find((s) => s.id === id),
+      sectorsWithCounts.find((s) => s.id === id)
     ).filter((s): s is SectorRecord & { employerCount: number; roleCount: number } => Boolean(s));
     return picked.length === 6 ? picked : sectorsWithCounts.slice(0, 6);
   }, [sectorsWithCounts]);
 
-  const curatedEmployers: EmployerRecord[] = useMemo(() => {
-    const picked = CURATED_EMPLOYER_SLUGS.map((slug) =>
-      STATIC_EMPLOYERS.find((e) => e.slug === slug),
-    ).filter((e): e is EmployerRecord => Boolean(e));
-    const unique: EmployerRecord[] = [];
-    const seen = new Set<string>();
-    for (const item of [...picked, ...STATIC_EMPLOYERS]) {
-      if (!seen.has(item.id)) {
-        seen.add(item.id);
-        unique.push(item);
-      }
-      if (unique.length === 6) break;
-    }
-    return unique;
+  const curatedEmployers: HomeFeaturedEmployer[] = HOME_FEATURED_EMPLOYERS;
+
+  const scholarshipCounts = useMemo(() => {
+    const indian = SCHOLARSHIP_DIRECTORY_ITEMS.filter(
+      (s) => s.category === 'Indian Scholarships'
+    ).length;
+    const international = SCHOLARSHIP_DIRECTORY_ITEMS.filter(
+      (s) => s.category === 'International Scholarships'
+    ).length;
+    const countries = new Set(
+      SCHOLARSHIP_DIRECTORY_ITEMS.filter((s) => s.country !== 'India').map((s) => s.country)
+    ).size;
+    return { indian, international, total: SCHOLARSHIP_DIRECTORY_ITEMS.length, countries };
   }, []);
+
+  const featuredInternationalSchemes = useMemo(
+    () =>
+      FEATURED_INTERNATIONAL_SLUGS.map((slug) =>
+        SCHOLARSHIP_DIRECTORY_ITEMS.find((s) => s.slug === slug)
+      ).filter((s): s is (typeof SCHOLARSHIP_DIRECTORY_ITEMS)[number] => Boolean(s)),
+    []
+  );
 
   const handleHeroSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    const q = heroQuery.trim();
-    navigate(q ? `/career-directory?q=${encodeURIComponent(q)}` : '/career-directory');
+    navigate(buildHeroSearchRoute(heroQuery, heroScope));
+  };
+
+  const categoryCards: Array<{
+    title: string;
+    description: string;
+    ctaLabel: string;
+    path: string;
+    tint: CardTint;
+    icon: React.ComponentType<{ className?: string }>;
+    iconTone: string;
+    meta: string;
+  }> = [
+    {
+      title: 'Biotechnology Jobs',
+      description:
+        'Verified R&D, bioprocess, QC/QA, clinical research, and national institute vacancies across India.',
+      ctaLabel: 'Browse Jobs',
+      path: '/jobs',
+      tint: 'blue',
+      icon: Briefcase,
+      iconTone: 'bg-white dark:bg-[#12243B] text-[#071D38] dark:text-sky-300 border-[#CFE5FC] dark:border-[#1D3E66]',
+      meta: `${jobs.length} ${jobs.length === 1 ? 'listed vacancy' : 'listed vacancies'} + Live Job Portal`,
+    },
+    {
+      title: 'Internships',
+      description:
+        'Summer research fellowships, industrial R&D placements, and academic dissertation tracks.',
+      ctaLabel: 'Explore Internships',
+      path: '/internships',
+      tint: 'mint',
+      icon: GraduationCap,
+      iconTone: 'bg-white dark:bg-[#12243B] text-[#0F7A6E] dark:text-[#66DCCB] border-[#C5ECE2] dark:border-[#18494A]',
+      meta: `${internships.length} ${internships.length === 1 ? 'curated fellowship & lab role' : 'curated fellowships & lab roles'}`,
+    },
+    {
+      title: 'Scholarships',
+      description:
+        'Indian government fellowships and international biotechnology funding with eligibility & official portals.',
+      ctaLabel: 'View Scholarships',
+      path: '/scholarships',
+      tint: 'lavender',
+      icon: Award,
+      iconTone: 'bg-white dark:bg-[#12243B] text-[#4C1D95] dark:text-violet-300 border-[#DDD5FE] dark:border-[#332F61]',
+      meta: `${scholarshipCounts.total} Indian & international schemes`,
+    },
+    {
+      title: 'Workshops',
+      description:
+        'Hands-on wet-lab training, CRISPR, flow cytometry, and bioinformatics workshops across institutes.',
+      ctaLabel: 'Browse Workshops',
+      path: '/workshops',
+      tint: 'peach',
+      icon: Calendar,
+      iconTone: 'bg-white dark:bg-[#12243B] text-[#B45309] dark:text-amber-300 border-[#FDE0C8] dark:border-[#543729]',
+      meta: workshops.length > 0 ? `${workshops.length}+ scheduled trainings` : 'Online & on-site lab training',
+    },
+    {
+      title: 'Courses',
+      description:
+        'Structured biotechnology learning modules, study guides, quizzes, and verified certificate tracks.',
+      ctaLabel: 'Open Courses',
+      path: '/courses',
+      tint: 'pink',
+      icon: BookOpen,
+      iconTone: 'bg-white dark:bg-[#12243B] text-[#9F1239] dark:text-pink-300 border-[#F8D3E4] dark:border-[#522B42]',
+      meta: `${courses.length} ${courses.length === 1 ? 'structured life-science course' : 'structured life-science courses'}`,
+    },
+    {
+      title: 'Career Explorer',
+      description:
+        'Match your biotechnology degree, lab preference, and skills to realistic Indian career roles.',
+      ctaLabel: 'Launch Explorer',
+      path: '/career-explorer',
+      tint: 'aqua',
+      icon: Compass,
+      iconTone: 'bg-white dark:bg-[#12243B] text-[#0E5A6D] dark:text-cyan-300 border-[#C6ECF2] dark:border-[#1A485C]',
+      meta: `${summary.counts.roles} documented biotech roles`,
+    },
+  ];
+
+  const getTypeBadgeVariant = (type: HomeOpportunityCategory) => {
+    switch (type) {
+      case 'Job':
+        return 'funded' as const;
+      case 'Internship':
+        return 'verified' as const;
+      case 'Scholarship':
+        return 'partial' as const;
+      case 'Workshop':
+        return 'info' as const;
+    }
   };
 
   return (
-    <div className="pb-28 sm:pb-24">
+    <div className="bg-white dark:bg-[#07111F]">
       {/* ==================================================================== */}
-      {/* 1. HERO SECTION                                                      */}
+      {/* 1. HERO SECTION — DEEP NAVY BIOTECHNOLOGY GATEWAY                    */}
       {/* ==================================================================== */}
-      <section className="bg-gradient-to-b from-[#F4F8FB] to-white dark:from-slate-900 dark:to-slate-950 border-b border-slate-200 dark:border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10 sm:py-16 lg:py-20">
-          <div className="max-w-3xl space-y-4 sm:space-y-6">
-            <div className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-[#14A3A0] leading-snug">
-              India Biotechnology Industry &amp; Employment Portal
-            </div>
+      <section className="relative overflow-hidden bg-[#071D38] text-white border-b border-[#12385A]">
+        {/* Scientific DNA & Molecular Backdrop with Measured Scrim */}
+        {!heroImageFailed ? (
+          <picture aria-hidden="true">
+            <source srcSet={HERO_IMAGE_WEBP} type="image/webp" />
+            <img
+              src={HERO_IMAGE_FALLBACK}
+              alt=""
+              aria-hidden="true"
+              width={1376}
+              height={768}
+              decoding="async"
+              fetchPriority="high"
+              referrerPolicy="no-referrer"
+              onError={() => setHeroImageFailed(true)}
+              className="absolute inset-0 w-full h-full object-cover object-right opacity-55 pointer-events-none select-none"
+            />
+          </picture>
+        ) : null}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-[#071D38] via-[#071D38]/90 to-[#12385A]/55 pointer-events-none"
+        />
 
-            <h1
-              className="text-[28px] sm:text-5xl font-extrabold text-[#0B2A5B] dark:text-white tracking-tight leading-[1.15]"
-              style={{ textWrap: 'balance' }}
-            >
-              Explore Biotechnology Careers Across India
-            </h1>
-
-            <p className="text-sm sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-              Research verified Indian biotech employers, public research institutes, 16 industry sectors, and 200+ real job roles — then connect directly to live openings, scholarships, workshops, and CSIR/GATE preparation.
+        <div className="relative bio-container pt-10 pb-12 sm:pt-16 sm:pb-16 lg:pt-20 lg:pb-20">
+          <div className="max-w-3xl space-y-5 sm:space-y-6">
+            <p className="text-xs sm:text-sm font-bold tracking-[0.14em] text-[#66DCCB]">
+              BIO-INEXA
             </p>
 
-            {/* Working Search Bar -> /career-directory?q=... */}
-            <form onSubmit={handleHeroSearch} className="max-w-2xl pt-0.5">
-              <div className="flex flex-col sm:flex-row items-stretch gap-2 p-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl shadow-sm">
-                <div className="flex-1 flex items-center gap-2.5 px-3 py-2 min-h-[44px] min-w-0">
-                  <Search className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+            <h1 className="bio-h1 text-white">
+              Discover. Learn. Research. Grow.
+            </h1>
+
+            <p className="text-base sm:text-lg text-slate-200 leading-relaxed max-w-2xl">
+              Your gateway to biotechnology careers, research opportunities and scientific advancement.
+            </p>
+
+            {/* Primary Search Bar */}
+            <form onSubmit={handleHeroSearch} className="max-w-2xl pt-1" role="search" aria-label="Search BIO-INEXA">
+              <div className="flex flex-col sm:flex-row items-stretch gap-2 p-2 bg-white dark:bg-[#0D1B2E] rounded-2xl shadow-xl border border-white/15">
+                <div className="flex items-center border-b sm:border-b-0 sm:border-r border-[#E3EAF1] dark:border-[#1E334D] pb-2 sm:pb-0 sm:pr-2">
+                  <label htmlFor="hero-search-scope" className="sr-only">
+                    Search destination
+                  </label>
+                  <select
+                    id="hero-search-scope"
+                    value={heroScope}
+                    onChange={(e) => setHeroScope(e.target.value as HeroSearchScope)}
+                    className="w-full sm:w-auto min-h-[42px] px-2.5 text-xs font-semibold text-[#071D38] dark:text-slate-100 bg-[#F7FAFD] dark:bg-[#12243B] rounded-xl border border-[#E3EAF1] dark:border-[#243B57] focus:outline-none focus:border-[#26B7A5] cursor-pointer"
+                  >
+                    <option value="opportunities">Opportunities</option>
+                    <option value="directory">Career Directory</option>
+                  </select>
+                </div>
+
+                <div className="flex-1 flex items-center gap-2.5 px-2.5 min-h-[44px] min-w-0">
+                  <Search className="w-4 h-4 text-[#5A6B82] dark:text-slate-400 shrink-0" aria-hidden="true" />
                   <input
-                    type="text"
+                    type="search"
                     value={heroQuery}
                     onChange={(e) => setHeroQuery(e.target.value)}
-                    placeholder="Search employers, roles, or cities..."
-                    aria-label="Search India Biotechnology Career Directory"
-                    className="w-full min-w-0 bg-transparent text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none"
+                    placeholder={
+                      heroScope === 'directory'
+                        ? 'Search employers (Biocon, CCMB), roles, or cities...'
+                        : 'Search biotech jobs, internships, workshops, or skills...'
+                    }
+                    aria-label="Search BIO-INEXA biotechnology opportunities and directory"
+                    className="w-full min-w-0 bg-transparent text-sm text-[#13243B] dark:text-white placeholder:text-[#5A6B82] dark:placeholder:text-slate-400 focus:outline-none"
                   />
                 </div>
-                <button
+
+                <Button
                   type="submit"
-                  className="min-h-[44px] px-5 sm:px-6 py-2.5 bg-[#0B2A5B] hover:bg-blue-900 text-white text-sm font-semibold rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+                  variant="primary"
+                  size="md"
+                  trailingIcon={<ArrowRight className="w-4 h-4" />}
                 >
-                  <span>Search Directory</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
+                  Search
+                </Button>
               </div>
             </form>
 
-            {/* Primary & Secondary CTAs — cleanly spaced on mobile with min 44px touch targets */}
-            <div className="pt-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 max-w-xl">
+            {/* Clean Secondary Utility Links */}
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 pt-1 text-xs sm:text-sm">
               <button
                 type="button"
                 onClick={() => navigate('/career-directory')}
-                className="min-h-[44px] px-4 py-2.5 text-sm font-semibold bg-[#14A3A0] hover:bg-teal-700 text-white rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                className="inline-flex items-center gap-1.5 font-semibold text-[#66DCCB] hover:text-white transition-colors cursor-pointer"
               >
                 <span>Explore Career Directory</span>
-                <ArrowRight className="w-4 h-4 shrink-0" />
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
-
+              <span className="hidden sm:inline text-slate-500" aria-hidden="true">·</span>
               <button
                 type="button"
-                onClick={() => navigate('/career-explorer')}
-                className="min-h-[44px] px-4 py-2.5 text-sm font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[#0B2A5B] dark:text-sky-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                data-testid="homepage-live-job-portal-cta"
+                onClick={() => navigate('/live-job-portal')}
+                className="inline-flex items-center gap-1.5 font-semibold text-slate-200 hover:text-[#66DCCB] transition-colors cursor-pointer"
               >
-                <Compass className="w-4 h-4 text-[#14A3A0] shrink-0" />
-                <span>Try Career Explorer</span>
+                <Briefcase className="w-3.5 h-3.5 text-[#66DCCB]" aria-hidden="true" />
+                <span>Live Job Portal</span>
               </button>
-
+              <span className="hidden sm:inline text-slate-500" aria-hidden="true">·</span>
               <a
                 href={summary.masterPdfUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[44px] px-3.5 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-[#0B2A5B] dark:hover:text-white border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-lg inline-flex items-center justify-center gap-1.5 transition-colors bg-white/90 dark:bg-slate-900/60"
+                className="inline-flex items-center gap-1.5 font-semibold text-slate-200 hover:text-[#66DCCB] transition-colors"
               >
-                <Download className="w-4 h-4 text-[#1F6FB2] dark:text-sky-400 shrink-0" />
-                <span>Download Master Research PDF</span>
+                <Download className="w-3.5 h-3.5 text-[#66DCCB]" aria-hidden="true" />
+                <span>Master Research PDF</span>
               </a>
-
-              <button
-                type="button"
-                onClick={() => navigate('/live-job-portal')}
-                data-testid="homepage-live-job-portal-cta"
-                className="min-h-[44px] px-4 py-2.5 text-sm font-semibold bg-[#0B2A5B] hover:bg-blue-900 text-white rounded-lg transition-colors inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm"
-              >
-                <Briefcase className="w-4 h-4 text-[#14A3A0] shrink-0" />
-                <span>Check Live Job Portal</span>
-                <ArrowRight className="w-3.5 h-3.5 text-sky-300 shrink-0" />
-              </button>
             </div>
           </div>
 
-          {/* Factual Counts Strip (Honest, Exact Dataset Counts) */}
-          <div className="mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-slate-200 dark:border-slate-800 grid grid-cols-2 md:grid-cols-4 gap-5 sm:gap-6">
+          {/* Factual Trust Strip — Strictly Real Dataset Counts */}
+          <div className="mt-10 sm:mt-12 pt-7 border-t border-white/15 grid grid-cols-2 md:grid-cols-4 gap-5 sm:gap-6">
             <div>
-              <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-[#0B2A5B] dark:text-sky-300">
+              <div className="text-2xl sm:text-3xl font-extrabold bio-mono text-white">
                 {summary.counts.employers}
               </div>
-              <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-1">
+              <div className="text-xs sm:text-sm font-semibold text-slate-100 mt-1">
                 Verified Employers &amp; Institutes
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                Industry, CROs, CSIR, DBT, ICMR &amp; BioNEST
+              <div className="text-xs text-slate-300">
+                Industry, CROs, CSIR, DBT &amp; ICMR
               </div>
             </div>
 
             <div>
-              <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-[#0B2A5B] dark:text-sky-300">
+              <div className="text-2xl sm:text-3xl font-extrabold bio-mono text-white">
                 {summary.counts.roles}
               </div>
-              <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-1">
+              <div className="text-xs sm:text-sm font-semibold text-slate-100 mt-1">
                 Documented Career Roles
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                Distinct roles across 8 job families
+              <div className="text-xs text-slate-300">
+                Across 8 biotechnology job families
               </div>
             </div>
 
             <div>
-              <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-[#0B2A5B] dark:text-sky-300">
+              <div className="text-2xl sm:text-3xl font-extrabold bio-mono text-white">
                 {summary.counts.sectors}
               </div>
-              <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-1">
-                Biotech &amp; Life-Science Sectors
+              <div className="text-xs sm:text-sm font-semibold text-slate-100 mt-1">
+                Biotech Industry Sectors
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                Core bioeconomy &amp; adjacent tracks
+              <div className="text-xs text-slate-300">
+                Core bioeconomy &amp; allied tracks
               </div>
             </div>
 
             <div>
-              <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-[#0B2A5B] dark:text-sky-300">
-                {summary.counts.locations}
+              <div className="text-2xl sm:text-3xl font-extrabold bio-mono text-[#66DCCB]">
+                {scholarshipCounts.total}
               </div>
-              <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-1">
-                Indian Hubs &amp; Research Sites
+              <div className="text-xs sm:text-sm font-semibold text-slate-100 mt-1">
+                India &amp; Abroad Scholarships
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                Clusters, HQs, R&amp;D labs &amp; plants
+              <div className="text-xs text-slate-300">
+                Plus {MASTERS_COURSES_ITEMS.length} international Master&apos;s tracks
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-20 pt-16">
-        {/* ================================================================== */}
-        {/* 2. SIX-SECTOR PREVIEW GRID                                         */}
-        {/* ================================================================== */}
-        <section className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-1">
-              <h2 className="text-2xl sm:text-3xl font-bold text-[#0B2A5B] dark:text-white tracking-tight">
-                Explore Biotechnology Sectors in India
-              </h2>
-              <p className="text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
-                Understand where core biotechnology organizations operate, what products they develop, and which Indian clusters host them.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate('/career-directory/sectors')}
-              className="inline-flex items-center gap-1 text-sm font-semibold text-[#14A3A0] hover:underline shrink-0 cursor-pointer"
-            >
-              <span>View all {summary.counts.sectors} sectors</span>
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {previewSectors.map((sec) => (
-              <button
-                key={sec.id}
-                type="button"
-                onClick={() => navigate(`/career-directory/sectors/${sec.slug}`)}
-                className="text-left p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#14A3A0] transition-colors flex flex-col justify-between gap-4 cursor-pointer"
+      {/* ==================================================================== */}
+      {/* 2. MAIN CATEGORY CARDS (6 PASTEL-TINTED DISCOVERY DESTINATIONS)      */}
+      {/* ==================================================================== */}
+      <section
+        aria-labelledby="homepage-opportunity-shortcuts-heading"
+        className="bio-section bg-[#F7FAFD] dark:bg-[#0A1626] border-b border-[#E3EAF1] dark:border-[#1E334D]"
+      >
+        <div className="bio-container">
+          <SectionHeader
+            eyebrow="Explore BIO-INEXA"
+            title="Start Where You Need to Go"
+            description="Choose a dedicated pathway to browse verified biotech openings, fellowships, structured learning, or career mapping."
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => navigate('/opportunities')}
+                trailingIcon={<ArrowRight className="w-3.5 h-3.5" />}
               >
-                <div className="space-y-2">
-                  <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                    <span className="font-semibold text-[#14A3A0]">{sec.ecosystemScope}</span> ·{' '}
-                    <span className="font-mono tabular-nums">{sec.employerCount} organizations</span>
-                  </div>
-                  <h3 className="text-base font-bold text-[#0B2A5B] dark:text-white">{sec.name}</h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed">
-                    {sec.overview}
-                  </p>
-                </div>
-                <div className="text-xs font-semibold text-[#0B2A5B] dark:text-sky-300 inline-flex items-center gap-1">
-                  <span>Sector guide</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </div>
-              </button>
-            ))}
-          </div>
-        </section>
+                All Opportunities (13 Branches)
+              </Button>
+            }
+          />
 
-        {/* ================================================================== */}
-        {/* 3. CAREER EXPLORER CALLOUT                                         */}
-        {/* ================================================================== */}
-        <section className="rounded-2xl bg-[#0B2A5B] text-white p-8 sm:p-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-7 space-y-3">
-              <div className="text-xs font-semibold uppercase tracking-wider text-teal-300 flex items-center gap-1.5">
-                <Compass className="w-4 h-4" />
-                <span>Interactive Career Explorer</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
-                Not sure what you can do after biotechnology?
-              </h2>
-              <p className="text-sm text-sky-100 leading-relaxed max-w-2xl">
-                Choose your degree, preferred work style (wet lab, bioprocess, quality, computational, clinical, field, or client-facing), and skills to see realistic Indian roles with typical responsibilities, example employers, and indicative salary bands.
-              </p>
-            </div>
-
-            <div className="lg:col-span-5 bg-white/10 border border-white/15 rounded-xl p-5 space-y-3">
-              <label htmlFor="home-quick-qual" className="block text-xs font-semibold text-teal-200">
-                Quick-Start: Select Your Qualification
-              </label>
-              <select
-                id="home-quick-qual"
-                value={quickQual}
-                onChange={(e) => setQuickQual(e.target.value)}
-                className="w-full px-3 py-2.5 text-sm rounded-lg bg-slate-900/80 border border-white/20 text-white focus:outline-none focus:border-teal-300"
-              >
-                {STATIC_QUALIFICATIONS.map((q) => (
-                  <option key={q.id} value={q.id}>
-                    {q.name}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => navigate(`/career-explorer?qual=${encodeURIComponent(quickQual)}`)}
-                className="w-full py-2.5 px-4 bg-[#14A3A0] hover:bg-teal-600 text-white text-sm font-semibold rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <span>See Matching Career Roles</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {/* ================================================================== */}
-        {/* 4. CURATED 6-EMPLOYER PREVIEW (NO "CURRENTLY HIRING" CLAIMS)       */}
-        {/* ================================================================== */}
-        <section className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-1">
-              <h2 className="text-2xl sm:text-3xl font-bold text-[#0B2A5B] dark:text-white tracking-tight">
-                Verified Indian Biotech Employers &amp; Research Institutes
-              </h2>
-              <p className="text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
-                Evergreen directory profiles with official websites, headquarters, and verified Indian clusters. Check each organization’s official careers page or our live Jobs board for current openings.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate('/career-directory/employers')}
-              className="inline-flex items-center gap-1 text-sm font-semibold text-[#14A3A0] hover:underline shrink-0 cursor-pointer"
-            >
-              <span>Browse all {summary.counts.employers} organizations</span>
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {curatedEmployers.map((emp) => (
-              <article
-                key={emp.id}
-                className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#14A3A0] transition-colors flex flex-col justify-between gap-4"
-              >
-                <div className="space-y-2">
-                  <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                    <span className="font-semibold text-[#14A3A0]">{emp.sectorName}</span> · {emp.category}
-                  </div>
-                  <h3 className="text-base font-bold text-[#0B2A5B] dark:text-white">
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/career-directory/employers/${emp.slug}`)}
-                      className="text-left hover:text-[#14A3A0] transition-colors cursor-pointer"
-                    >
-                      {emp.name}
-                    </button>
-                  </h3>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span>
-                      {emp.headquarters}, {emp.headquartersState}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
-                    {emp.description}
-                  </p>
-                </div>
-
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+          <div
+            id="homepage-opportunity-shortcuts-heading"
+            data-testid="homepage-opportunity-shortcuts"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"
+          >
+            {categoryCards.map((card) => {
+              const Icon = card.icon;
+              return (
+                <Card
+                  key={card.path}
+                  tint={card.tint}
+                  interactive
+                  padding="none"
+                  className="overflow-hidden"
+                >
                   <button
                     type="button"
-                    onClick={() => navigate(`/career-directory/employers/${emp.slug}`)}
-                    className="font-semibold text-[#0B2A5B] dark:text-sky-300 hover:underline cursor-pointer"
+                    onClick={() => navigate(card.path)}
+                    className="w-full h-full text-left p-5 sm:p-6 flex flex-col justify-between gap-5 cursor-pointer group focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#26B7A5]"
                   >
-                    Organization Profile &rarr;
-                  </button>
-                  <a
-                    href={emp.officialCareersUrl || emp.officialWebsite}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-slate-500 hover:text-[#14A3A0]"
-                  >
-                    <span>Official Site</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        {/* ================================================================== */}
-        {/* 5. TYPES OF WORK PREVIEW                                           */}
-        {/* ================================================================== */}
-        <section className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-1">
-              <h2 className="text-2xl sm:text-3xl font-bold text-[#0B2A5B] dark:text-white tracking-tight">
-                Types of Work in Biotechnology
-              </h2>
-              <p className="text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
-                Biotechnology careers span far beyond academic benchwork. Inspect all 8 functional families and their day-to-day responsibilities.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate('/career-directory/roles')}
-              className="inline-flex items-center gap-1 text-sm font-semibold text-[#14A3A0] hover:underline shrink-0 cursor-pointer"
-            >
-              <span>Explore all {summary.counts.roles} roles</span>
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {WORK_TYPES_PREVIEW.map((wt) => (
-              <button
-                key={wt.family}
-                type="button"
-                onClick={() => navigate(`/career-directory/roles?family=${encodeURIComponent(wt.family)}`)}
-                className="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#14A3A0] transition-colors space-y-1.5 cursor-pointer"
-              >
-                <h3 className="text-sm font-bold text-[#0B2A5B] dark:text-white">{wt.title}</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{wt.summary}</p>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* ================================================================== */}
-        {/* 6. OPPORTUNITY SHORTCUTS & LIVE BIO-INEXA PORTALS                  */}
-        {/* ================================================================== */}
-        <section
-          aria-labelledby="homepage-opportunity-shortcuts-heading"
-          className="space-y-6 pt-6 border-t border-slate-200 dark:border-slate-800"
-        >
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <div className="space-y-1">
-              <h2
-                id="homepage-opportunity-shortcuts-heading"
-                className="text-2xl sm:text-3xl font-bold text-[#0B2A5B] dark:text-white tracking-tight"
-              >
-                Opportunities &amp; Live Job Portal
-              </h2>
-              <p className="text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
-                Direct access to BIO-INEXA&apos;s curated biotech jobs, research internships, hands-on workshops, courses, and live external job discovery portal.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate('/opportunities')}
-              className="text-xs sm:text-sm font-semibold text-[#1F6FB2] dark:text-sky-400 hover:underline inline-flex items-center gap-1 shrink-0 cursor-pointer"
-            >
-              <span>All Opportunities (13 Branches)</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {/* 6 Prominent Homepage Opportunity Shortcuts */}
-          <div
-            data-testid="homepage-opportunity-shortcuts"
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
-          >
-            {[
-              {
-                icon: Briefcase,
-                title: 'Jobs',
-                desc: 'Verified biotech R&D, bioprocess, QC/QA & institute vacancies.',
-                path: '/jobs',
-                accent: 'text-[#0B2A5B] dark:text-sky-300',
-                ctaLabel: 'Browse jobs',
-              },
-              {
-                icon: GraduationCap,
-                title: 'Internships',
-                desc: 'Summer research fellowships, dissertations & lab internships.',
-                path: '/internships',
-                accent: 'text-[#1F6FB2] dark:text-sky-300',
-                ctaLabel: 'View internships',
-              },
-              {
-                icon: Award,
-                title: 'Scholarships',
-                desc: '27 Indian & International biotech scholarships, Master’s courses & 2028 planner.',
-                path: '/scholarships',
-                accent: 'text-[#14A3A0] dark:text-teal-300',
-                ctaLabel: 'Explore scholarships',
-              },
-              {
-                icon: Calendar,
-                title: 'Workshops',
-                desc: 'Wet-lab, CRISPR, bioinformatics & Indian institute trainings.',
-                path: '/workshops',
-                accent: 'text-[#14A3A0] dark:text-teal-300',
-                ctaLabel: 'Explore workshops',
-              },
-              {
-                icon: BookOpen,
-                title: 'Courses',
-                desc: 'Curated online biotechnology courses & structured study guides.',
-                path: '/courses',
-                accent: 'text-[#2E9D57] dark:text-emerald-300',
-                ctaLabel: 'Open courses',
-              },
-              {
-                icon: Compass,
-                title: 'Live Job Portal',
-                desc: 'Live Google Search discovery & official employer career portals.',
-                path: '/live-job-portal',
-                accent: 'text-white',
-                highlight: true,
-                ctaLabel: 'Open live portal',
-              },
-            ].map((portal) => {
-              const Icon = portal.icon;
-              return (
-                <button
-                  key={portal.path}
-                  type="button"
-                  onClick={() => navigate(portal.path)}
-                  className={`text-left p-5 rounded-xl border transition-all flex flex-col justify-between gap-4 cursor-pointer group ${
-                    portal.highlight
-                      ? 'bg-[#0B2A5B] hover:bg-blue-950 border-[#0B2A5B] text-white shadow-sm'
-                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-[#14A3A0] hover:shadow-xs'
-                  }`}
-                >
-                  <div className="space-y-3">
-                    <div
-                      className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
-                        portal.highlight
-                          ? 'bg-white/15 text-[#14A3A0] border border-white/20'
-                          : 'bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 ' + portal.accent
-                      }`}
-                    >
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div className="space-y-1">
-                      <div
-                        className={`text-base font-bold ${
-                          portal.highlight ? 'text-white' : 'text-[#0B2A5B] dark:text-white'
-                        }`}
-                      >
-                        {portal.title}
+                    <div className="space-y-3.5">
+                      <div className="flex items-center justify-between gap-3">
+                        <div
+                          className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${card.iconTone}`}
+                        >
+                          <Icon className="w-5 h-5" aria-hidden="true" />
+                        </div>
+                        <span className="text-xs font-medium text-[#5A6B82] dark:text-slate-300 tabular-nums">
+                          {card.meta}
+                        </span>
                       </div>
-                      <p
-                        className={`text-xs leading-relaxed ${
-                          portal.highlight ? 'text-sky-100/90' : 'text-slate-600 dark:text-slate-400'
-                        }`}
-                      >
-                        {portal.desc}
-                      </p>
+
+                      <div>
+                        <h3 className="bio-h3 text-[#071D38] dark:text-white group-hover:text-[#0F7A6E] dark:group-hover:text-[#66DCCB] transition-colors">
+                          {card.title}
+                        </h3>
+                        <p className="mt-1.5 text-sm text-[#47586E] dark:text-slate-300 leading-relaxed">
+                          {card.description}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  <div
-                    className={`text-xs font-semibold inline-flex items-center gap-1 ${
-                      portal.highlight
-                        ? 'text-teal-300 group-hover:text-teal-200'
-                        : 'text-[#1F6FB2] dark:text-sky-400 group-hover:text-[#0B2A5B] dark:group-hover:text-sky-300'
-                    }`}
-                  >
-                    <span>{portal.ctaLabel}</span>
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-                  </div>
-                </button>
+
+                    <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#071D38] dark:text-[#66DCCB]">
+                      <span>{card.ctaLabel}</span>
+                      <ArrowRight
+                        className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-1"
+                        aria-hidden="true"
+                      />
+                    </div>
+                  </button>
+                </Card>
               );
             })}
           </div>
+        </div>
+      </section>
 
-          {/* Secondary Preparation & Higher Education Reference Strip */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
-            <button
-              type="button"
-              onClick={() => navigate('/scholarships/masters-courses')}
-              className="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 hover:border-[#14A3A0] transition-colors flex items-center justify-between gap-3 cursor-pointer"
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#14A3A0] shrink-0">
-                  <GraduationCap className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="text-sm font-bold text-[#0B2A5B] dark:text-white">Biotech Master&apos;s Abroad</div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">10 university programmes across Italy, Germany, Ireland &amp; Taiwan.</p>
-                </div>
+      {/* ==================================================================== */}
+      {/* 3. LATEST OPPORTUNITIES (REAL AGGREGATED DATA)                       */}
+      {/* ==================================================================== */}
+      <section className="bio-section bg-white dark:bg-[#07111F] border-b border-[#E3EAF1] dark:border-[#1E334D]">
+        <div className="bio-container">
+          <SectionHeader
+            eyebrow="Live Listings"
+            title="Latest Biotechnology Opportunities"
+            description="Real jobs, internships, scholarships, and workshops sourced directly from BIO-INEXA listings. Check deadlines and open any card for full eligibility details."
+            action={
+              <div
+                role="tablist"
+                aria-label="Filter latest opportunities by category"
+                className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#F7FAFD] dark:bg-[#0D1B2E] border border-[#E3EAF1] dark:border-[#1E334D]"
+              >
+                {(['all', 'Job', 'Internship', 'Scholarship', 'Workshop'] as const).map((tab) => {
+                  const isSelected = latestFilter === tab;
+                  const label = tab === 'all' ? 'All' : `${tab}s`;
+                  return (
+                    <button
+                      key={tab}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      onClick={() => setLatestFilter(tab)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                        isSelected
+                          ? 'bg-[#071D38] dark:bg-[#0F7A6E] text-white shadow-2xs'
+                          : 'text-[#5A6B82] dark:text-slate-300 hover:text-[#071D38] dark:hover:text-white'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
-              <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
-            </button>
+            }
+          />
 
-            <button
-              type="button"
-              onClick={() => navigate('/exams')}
-              className="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 hover:border-[#14A3A0] transition-colors flex items-center justify-between gap-3 cursor-pointer"
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#0B2A5B] dark:text-sky-300 shrink-0">
-                  <Award className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="text-sm font-bold text-[#0B2A5B] dark:text-white">CSIR NET, GATE BT &amp; DBT-BET Prep</div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">Exam syllabi, schedules, previous papers &amp; timed practice.</p>
-                </div>
-              </div>
-              <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
-            </button>
+          {visibleLatestOpportunities.length === 0 ? (
+            <EmptyState
+              title="No listings available in this category yet"
+              description="Try switching to All opportunities or visit the full Jobs, Internships, or Scholarships pages to explore more."
+              actionLabel="Show All Categories"
+              onAction={() => setLatestFilter('all')}
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+              {visibleLatestOpportunities.map((item) => (
+                <Card
+                  key={item.id}
+                  as="article"
+                  interactive
+                  className="flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <Badge variant={getTypeBadgeVariant(item.type)}>{item.type}</Badge>
+                      {item.isExpired ? (
+                        <Badge variant="expired">
+                          {item.deadlineBadgeLabel || 'Expired'}
+                        </Badge>
+                      ) : item.isVerified ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
+                          <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Verified</span>
+                        </span>
+                      ) : null}
+                    </div>
 
-            <button
-              type="button"
-              onClick={() => navigate('/scholarships/guidance')}
-              className="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 hover:border-[#14A3A0] transition-colors flex items-center justify-between gap-3 cursor-pointer"
+                    <div>
+                      <p className="text-xs font-semibold text-[#5A6B82] dark:text-slate-400">
+                        {item.organization}
+                      </p>
+                      <h3 className="mt-1 bio-h3 text-[#071D38] dark:text-white line-clamp-2">
+                        {item.title}
+                      </h3>
+                    </div>
+
+                    <dl className="space-y-1.5 text-xs text-[#47586E] dark:text-slate-300 pt-1">
+                      {item.location && (
+                        <div className="flex items-center gap-2">
+                          <MapPin className="w-3.5 h-3.5 text-[#5A6B82] dark:text-slate-400 shrink-0" aria-hidden="true" />
+                          <dt className="sr-only">Location</dt>
+                          <dd className="truncate">{item.location}</dd>
+                        </div>
+                      )}
+                      {item.compensation && (
+                        <div className="flex items-center gap-2">
+                          <Wallet className="w-3.5 h-3.5 text-[#0F7A6E] dark:text-[#66DCCB] shrink-0" aria-hidden="true" />
+                          <dt className="sr-only">Salary or Stipend</dt>
+                          <dd className="truncate font-medium tabular-nums">{item.compensation}</dd>
+                        </div>
+                      )}
+                      {item.deadline && (
+                        <div className="flex items-center gap-2">
+                          <Clock className="w-3.5 h-3.5 text-[#5A6B82] dark:text-slate-400 shrink-0" aria-hidden="true" />
+                          <dt className="sr-only">Deadline</dt>
+                          <dd className={`truncate tabular-nums ${item.isExpired ? 'text-[#BE123C] dark:text-rose-400 font-semibold' : ''}`}>
+                            Deadline: {item.deadline}
+                          </dd>
+                        </div>
+                      )}
+                    </dl>
+                  </div>
+
+                  <div className="pt-3.5 border-t border-[#E3EAF1] dark:border-[#1E334D] flex items-center justify-between gap-3">
+                    <Button
+                      variant={item.isExpired ? 'secondary' : 'primary'}
+                      size="sm"
+                      fullWidth
+                      onClick={() => navigate(item.detailPath)}
+                      trailingIcon={<ArrowRight className="w-3.5 h-3.5" />}
+                    >
+                      View Details
+                    </Button>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Button
+              variant="navy"
+              size="md"
+              onClick={() => navigate('/opportunities')}
+              trailingIcon={<ArrowRight className="w-4 h-4" />}
             >
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#1F6FB2] dark:text-sky-300 shrink-0">
-                  <Layers className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="text-sm font-bold text-[#0B2A5B] dark:text-white">2028 Intake Checklist &amp; Guide</div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">Interactive 12-item document checklist, eligibility &amp; suggested calendar.</p>
-                </div>
+              Browse All Opportunities
+            </Button>
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => navigate('/live-job-portal')}
+            >
+              Open Live Job Portal
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* ==================================================================== */}
+      {/* 4. BIOTECHNOLOGY CAREER EXPLORATION (REAL CAREER DIRECTORY DATA)     */}
+      {/* ==================================================================== */}
+      <section className="bio-section bg-[#F7FAFD] dark:bg-[#0A1626] border-b border-[#E3EAF1] dark:border-[#1E334D]">
+        <div className="bio-container space-y-12">
+          {/* Interactive Qualification Matcher Banner */}
+          <Card tint="navy" padding="spacious" className="overflow-hidden">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-7 space-y-3">
+                <p className="text-xs font-bold tracking-[0.1em] text-[#66DCCB]">
+                  INTERACTIVE CAREER EXPLORER
+                </p>
+                <h2 className="bio-h2 text-white">
+                  Not sure which biotechnology career path fits your degree?
+                </h2>
+                <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl">
+                  Match your qualification and work preference — wet lab, bioprocess, quality, computational biology, or clinical trials — to {summary.counts.roles} documented Indian roles with real employer examples and indicative salary bands.
+                </p>
               </div>
-              <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
-            </button>
+
+              <div className="lg:col-span-5 bg-white/8 border border-white/15 rounded-2xl p-5 space-y-3.5">
+                <label
+                  htmlFor="home-quick-qual"
+                  className="block text-xs font-semibold text-[#66DCCB]"
+                >
+                  Quick-Start: Select Your Qualification
+                </label>
+                <select
+                  id="home-quick-qual"
+                  value={quickQual}
+                  onChange={(e) => setQuickQual(e.target.value)}
+                  className="w-full min-h-[44px] px-3.5 py-2.5 text-sm rounded-xl bg-[#0B2340] border border-white/20 text-white focus:outline-none focus:border-[#66DCCB]"
+                >
+                  {STATIC_QUALIFICATIONS.map((q) => (
+                    <option key={q.id} value={q.id}>
+                      {q.name}
+                    </option>
+                  ))}
+                </select>
+                <Button
+                  variant="accent"
+                  size="md"
+                  fullWidth
+                  onClick={() => navigate(`/career-explorer?qual=${encodeURIComponent(quickQual)}`)}
+                  trailingIcon={<ArrowRight className="w-4 h-4" />}
+                >
+                  See Matching Career Roles
+                </Button>
+              </div>
+            </div>
+          </Card>
+
+          {/* 6 Core Biotechnology Sectors */}
+          <div>
+            <SectionHeader
+              eyebrow="India Biotech Ecosystem"
+              title="Explore Biotechnology Sectors & Career Tracks"
+              description="Understand where Indian biotechnology organizations operate, what they develop, and which hubs hire life-science graduates."
+              action={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => navigate('/career-directory/sectors')}
+                  trailingIcon={<ChevronRight className="w-4 h-4" />}
+                >
+                  View all {summary.counts.sectors} sectors
+                </Button>
+              }
+            />
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {previewSectors.map((sec) => (
+                <Card key={sec.id} interactive padding="none">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/career-directory/sectors/${sec.slug}`)}
+                    className="w-full h-full text-left p-5 flex flex-col justify-between gap-4 cursor-pointer group"
+                  >
+                    <div className="space-y-2">
+                      <div className="text-xs font-medium text-[#5A6B82] dark:text-slate-400">
+                        <span className="font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
+                          {sec.ecosystemScope}
+                        </span>{' '}
+                        · <span className="tabular-nums">{sec.employerCount} organizations</span>
+                      </div>
+                      <h3 className="bio-h3 text-[#071D38] dark:text-white group-hover:text-[#0F7A6E] dark:group-hover:text-[#66DCCB] transition-colors">
+                        {sec.name}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-[#5A6B82] dark:text-slate-300 line-clamp-3 leading-relaxed">
+                        {sec.overview}
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#071D38] dark:text-sky-300">
+                      <span>Explore sector guide</span>
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                    </span>
+                  </button>
+                </Card>
+              ))}
+            </div>
           </div>
 
-          {/* Quiet Footer Strip for Reference Tools */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-3 text-xs text-slate-600 dark:text-slate-400">
+          {/* Curated Verified Indian Employers & Research Institutes */}
+          <div>
+            <SectionHeader
+              eyebrow="Evergreen Employer Directory"
+              title="Verified Indian Biotech Employers & Research Institutes"
+              description="Inspect official profiles, headquarters, and career portals across India's leading biopharma companies, CROs, and public research institutes."
+              action={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => navigate('/career-directory/employers')}
+                  trailingIcon={<ChevronRight className="w-4 h-4" />}
+                >
+                  Browse all {summary.counts.employers} organizations
+                </Button>
+              }
+            />
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {curatedEmployers.map((emp) => (
+                <Card key={emp.id} as="article" interactive className="flex flex-col justify-between gap-4">
+                  <div className="space-y-2">
+                    <div className="text-xs font-medium text-[#5A6B82] dark:text-slate-400">
+                      <span className="font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
+                        {emp.sectorName}
+                      </span>{' '}
+                      · {emp.category}
+                    </div>
+                    <h3 className="bio-h3 text-[#071D38] dark:text-white">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/career-directory/employers/${emp.slug}`)}
+                        className="text-left hover:text-[#0F7A6E] dark:hover:text-[#66DCCB] transition-colors cursor-pointer"
+                      >
+                        {emp.name}
+                      </button>
+                    </h3>
+                    <div className="text-xs text-[#5A6B82] dark:text-slate-400 flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>
+                        {emp.headquarters}, {emp.headquartersState}
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-sm text-[#47586E] dark:text-slate-300 line-clamp-2 leading-relaxed">
+                      {emp.description}
+                    </p>
+                  </div>
+
+                  <div className="pt-3 border-t border-[#E3EAF1] dark:border-[#1E334D] flex items-center justify-between text-xs">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/career-directory/employers/${emp.slug}`)}
+                      className="font-semibold text-[#071D38] dark:text-sky-300 hover:underline cursor-pointer"
+                    >
+                      Organization Profile &rarr;
+                    </button>
+                    <a
+                      href={emp.officialCareersUrl || emp.officialWebsite}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[#5A6B82] dark:text-slate-400 hover:text-[#0F7A6E] dark:hover:text-[#66DCCB]"
+                    >
+                      <span>Official Site</span>
+                      <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                    </a>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ==================================================================== */}
+      {/* 5. SCHOLARSHIPS & INTERNATIONAL OPPORTUNITIES                        */}
+      {/* ==================================================================== */}
+      <section className="bio-section bg-white dark:bg-[#07111F]">
+        <div className="bio-container space-y-8">
+          <SectionHeader
+            eyebrow="Higher Education & Global Funding"
+            title="Scholarships & International Biotechnology Opportunities"
+            description="Explore verified Indian fellowships, international government scholarships, English-taught Master's courses abroad, and a step-by-step 2028 intake preparation checklist."
+            action={
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => navigate('/scholarships')}
+                trailingIcon={<ArrowRight className="w-3.5 h-3.5" />}
+              >
+                Open Scholarship Directory
+              </Button>
+            }
+          />
+
+          {/* 4 Organised Scholarship & Abroad Destination Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <Card tint="mint" interactive padding="none">
+              <button
+                type="button"
+                onClick={() => navigate('/scholarships')}
+                className="w-full h-full text-left p-5 flex flex-col justify-between gap-4 cursor-pointer"
+              >
+                <div className="space-y-2.5">
+                  <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#12243B] border border-[#C5ECE2] dark:border-[#18494A] flex items-center justify-center text-[#0F7A6E] dark:text-[#66DCCB]">
+                    <Award className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <h3 className="bio-h3 text-[#071D38] dark:text-white">Indian Scholarships</h3>
+                  <p className="text-xs sm:text-sm text-[#47586E] dark:text-slate-300 leading-relaxed">
+                    {scholarshipCounts.indian} national schemes including DBT GAT-B, DBT-JRF, GATE MTech, PM-USP, AICTE Pragati, and PMRF.
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
+                  <span>View Indian schemes</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </span>
+              </button>
+            </Card>
+
+            <Card tint="blue" interactive padding="none">
+              <button
+                type="button"
+                onClick={() => navigate('/scholarships')}
+                className="w-full h-full text-left p-5 flex flex-col justify-between gap-4 cursor-pointer"
+              >
+                <div className="space-y-2.5">
+                  <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#12243B] border border-[#CFE5FC] dark:border-[#1D3E66] flex items-center justify-center text-[#071D38] dark:text-sky-300">
+                    <Globe2 className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <h3 className="bio-h3 text-[#071D38] dark:text-white">International Funding</h3>
+                  <p className="text-xs sm:text-sm text-[#47586E] dark:text-slate-300 leading-relaxed">
+                    {scholarshipCounts.international} awards across {scholarshipCounts.countries} countries &amp; regions: Europe, Italy, Germany, Japan, Taiwan, UK, and more.
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#071D38] dark:text-sky-300">
+                  <span>Explore global awards</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </span>
+              </button>
+            </Card>
+
+            <Card tint="lavender" interactive padding="none">
+              <button
+                type="button"
+                onClick={() => navigate('/scholarships/masters-courses')}
+                className="w-full h-full text-left p-5 flex flex-col justify-between gap-4 cursor-pointer"
+              >
+                <div className="space-y-2.5">
+                  <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#12243B] border border-[#DDD5FE] dark:border-[#332F61] flex items-center justify-center text-[#4C1D95] dark:text-violet-300">
+                    <GraduationCap className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <h3 className="bio-h3 text-[#071D38] dark:text-white">Biotech Master&apos;s Abroad</h3>
+                  <p className="text-xs sm:text-sm text-[#47586E] dark:text-slate-300 leading-relaxed">
+                    {MASTERS_COURSES_ITEMS.length} real English-taught MSc courses in Italy, Germany, Ireland, and Taiwan with curriculum guides.
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#4C1D95] dark:text-violet-300">
+                  <span>Browse MSc courses</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </span>
+              </button>
+            </Card>
+
+            <Card tint="aqua" interactive padding="none">
+              <button
+                type="button"
+                onClick={() => navigate('/scholarships/guidance')}
+                className="w-full h-full text-left p-5 flex flex-col justify-between gap-4 cursor-pointer"
+              >
+                <div className="space-y-2.5">
+                  <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#12243B] border border-[#C6ECF2] dark:border-[#1A485C] flex items-center justify-center text-[#0E5A6D] dark:text-cyan-300">
+                    <ClipboardCheck className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <h3 className="bio-h3 text-[#071D38] dark:text-white">2028 Intake Planner</h3>
+                  <p className="text-xs sm:text-sm text-[#47586E] dark:text-slate-300 leading-relaxed">
+                    Interactive 12-item document checklist, general eligibility rules, and timeline for 2028 Master&apos;s applicants.
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0E5A6D] dark:text-cyan-300">
+                  <span>Open checklist &amp; calendar</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </span>
+              </button>
+            </Card>
+          </div>
+
+          {/* Direct Links to High-Priority International Schemes */}
+          <Card tint="subtle" padding="default">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <h3 className="bio-h4 text-[#071D38] dark:text-white">
+                High-Priority International Biotechnology Funding Routes
+              </h3>
+              <span className="text-xs text-[#5A6B82] dark:text-slate-400">
+                Select any scheme for eligibility, funding coverage &amp; official portal
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {featuredInternationalSchemes.map((scheme) => (
+                <button
+                  key={scheme.slug}
+                  type="button"
+                  onClick={() => navigate(`/scholarships/${scheme.slug}`)}
+                  className="text-left p-3.5 rounded-xl bg-white dark:bg-[#0D1B2E] border border-[#E3EAF1] dark:border-[#1E334D] hover:border-[#26B7A5] transition-colors flex items-center justify-between gap-3 cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
+                      {scheme.country} · {scheme.fundingType}
+                    </p>
+                    <p className="text-sm font-bold text-[#071D38] dark:text-white truncate mt-0.5">
+                      {scheme.name}
+                    </p>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-[#5A6B82] shrink-0" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          </Card>
+
+          {/* Quiet Reference Footer Strip */}
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[#E3EAF1] dark:border-[#1E334D] text-xs text-[#5A6B82] dark:text-slate-400">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <button
                 type="button"
+                onClick={() => navigate('/exams')}
+                className="font-semibold text-[#071D38] dark:text-sky-300 hover:underline cursor-pointer"
+              >
+                CSIR NET &amp; GATE BT Prep
+              </button>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
                 onClick={() => navigate('/career-directory/salary-guide')}
-                className="font-semibold text-[#0B2A5B] dark:text-sky-300 hover:underline cursor-pointer"
+                className="font-semibold text-[#071D38] dark:text-sky-300 hover:underline cursor-pointer"
               >
                 Indicative Salary Guide
               </button>
-              <span>·</span>
+              <span aria-hidden="true">·</span>
               <button
                 type="button"
                 onClick={() => navigate('/career-directory/qualifications')}
-                className="font-semibold text-[#0B2A5B] dark:text-sky-300 hover:underline cursor-pointer"
+                className="font-semibold text-[#071D38] dark:text-sky-300 hover:underline cursor-pointer"
               >
                 Degree Pathways
               </button>
-              <span>·</span>
+              <span aria-hidden="true">·</span>
               <button
                 type="button"
                 onClick={() => navigate('/career-directory/locations')}
-                className="font-semibold text-[#0B2A5B] dark:text-sky-300 hover:underline cursor-pointer"
+                className="font-semibold text-[#071D38] dark:text-sky-300 hover:underline cursor-pointer"
               >
                 Indian Biotech Hubs
               </button>
-              <span>·</span>
+              <span aria-hidden="true">·</span>
               <button
                 type="button"
                 onClick={() => navigate('/career-directory/sources')}
-                className="font-semibold text-[#0B2A5B] dark:text-sky-300 hover:underline cursor-pointer"
+                className="font-semibold text-[#071D38] dark:text-sky-300 hover:underline cursor-pointer"
               >
                 Research Methodology &amp; CSV/PDF Downloads
               </button>
             </div>
-            <div className="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-              <Building2 className="w-3.5 h-3.5" />
-              <span>Data verified as of {summary.dataDate}</span>
+            <div className="inline-flex items-center gap-1.5">
+              <Building2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Directory verified as of {summary.dataDate}</span>
             </div>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </div>
   );
 };

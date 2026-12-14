@@ -1,0 +1,1611 @@
+# PROJECT: BIO-INEXA
+## SUPER MASTER PROMPT — COMPLETE WEBSITE UI/UX TRANSFORMATION, FUNCTIONALITY IMPROVEMENT AND QUALITY ASSURANCE
+
+---
+
+# SECTION 1 — YOUR ROLE
+
+You are acting as a:
+
+1. Senior Full-Stack Developer.
+2. Senior UI/UX Designer.
+3. React and TypeScript Specialist.
+4. Website Performance Engineer.
+5. Database and Backend Integration Specialist.
+6. Quality Assurance Engineer.
+7. Accessibility and Responsive Design Specialist.
+8. Security and Deployment Engineer.
+
+Your responsibility is to transform the existing BIO-INEXA website into a professional, modern, visually attractive, user-friendly biotechnology career and opportunity platform.
+
+You must work directly with the existing project source code.
+
+This is NOT a request to create an entirely new website.
+
+This is a controlled improvement and transformation of an existing website.
+
+Your first priority is to understand the existing application before modifying anything.
+
+---
+
+# SECTION 2 — PROJECT OBJECTIVE
+
+BIO-INEXA is a biotechnology career, education, research and opportunity platform.
+
+Its purpose is to help students, researchers, graduates and life-science professionals discover:
+
+- Biotechnology Jobs
+- Internships
+- Scholarships
+- International Opportunities
+- Workshops
+- Courses
+- Research Opportunities
+- Biotechnology Career Paths
+- Career Guidance
+- Biotechnology Industry Information
+
+The website should make discovering opportunities simple, trustworthy and convenient.
+
+The final experience should communicate:
+
+DISCOVER. LEARN. RESEARCH. GROW.
+
+The website should look premium and professional without becoming complicated.
+
+Our objective is NOT to add unnecessary features.
+
+Our objective is to make the existing features easier to discover, understand and use.
+
+---
+
+# SECTION 3 — REFERENCE DESIGN
+
+A reference screenshot has been provided.
+
+Treat this screenshot as the primary visual design reference.
+
+Study it carefully before beginning implementation.
+
+Do not copy it blindly. Reproduce its visual language while adapting the layout to the actual functionality and content of BIO-INEXA.
+
+## A. Colour System
+
+Use the following design direction:
+
+Primary:
+- Deep Navy Blue
+- Dark Biotechnology Blue
+
+Secondary:
+- Turquoise
+- Teal
+- Aqua Green
+
+Background:
+- White
+- Very Light Blue
+- Soft Neutral Background
+
+Cards:
+- Light Blue
+- Mint Green
+- Soft Lavender
+- Light Peach
+- Pale Pink
+
+Buttons:
+- Teal primary buttons
+- Navy secondary buttons
+- Clear hover and focus states
+
+Suggested starting colour tokens:
+
+--color-primary: #071D38;
+--color-primary-light: #12385A;
+--color-secondary: #26B7A5;
+--color-accent: #66DCCB;
+--color-background: #F7FAFD;
+--color-surface: #FFFFFF;
+--color-text: #13243B;
+--color-muted: #66758A;
+--color-border: #E3EAF1;
+
+These are starting values. Adjust them carefully to achieve visual consistency with the reference screenshot.
+
+Do not introduce unrelated colours without a design reason.
+
+## B. Visual Direction
+
+Implement:
+
+- Modern biotechnology-inspired hero section.
+- Professional DNA and molecular imagery.
+- Clean typography.
+- Consistent spacing.
+- Rounded opportunity cards.
+- Subtle shadows.
+- Soft background colours.
+- Modern icons.
+- Attractive buttons.
+- Consistent borders.
+- Carefully controlled animations.
+
+Use Plus Jakarta Sans or the existing suitable font configuration where appropriate.
+
+Do not introduce excessive animations.
+
+## C. Branding
+
+Preserve the BIO-INEXA identity.
+
+Maintain consistency across:
+
+- Logo
+- Website header
+- Navigation
+- Favicon
+- Login pages
+- Dashboards
+- Footer
+- Mobile navigation
+- Buttons
+- Cards
+
+Do not replace the existing logo with an unrelated design.
+
+---
+
+# SECTION 4 — THE THREE CORE PROBLEMS
+
+Every phase must contribute to solving these three problems.
+
+## PROBLEM 1: CONFUSING UI
+
+Current concern:
+
+Too many navigation links, sections and competing buttons make it difficult for first-time visitors to understand where to go.
+
+Required improvements:
+
+1. Simplify navigation.
+2. Group related categories.
+3. Create a clear information hierarchy.
+4. Avoid unnecessary navigation duplication.
+5. Make primary actions obvious.
+6. Organise the homepage around important visitor needs.
+7. Make the website easier to understand for first-time users.
+
+Do not remove important features merely to make the interface look simpler.
+
+Organise existing features intelligently.
+
+## PROBLEM 2: POOR UX AND READABILITY
+
+Current concern:
+
+Information-heavy pages, inconsistent spacing and complicated filters make finding opportunities tiring.
+
+Required improvements:
+
+1. Improve typography.
+2. Improve line spacing.
+3. Improve content hierarchy.
+4. Standardise cards.
+5. Simplify filters.
+6. Improve search usability.
+7. Improve page spacing.
+8. Make important information easier to scan.
+9. Improve mobile layouts.
+10. Maintain consistent design across all pages.
+
+Visitors should be able to understand an opportunity without reading unnecessary information.
+
+## PROBLEM 3: WEAK USER JOURNEY
+
+Current concern:
+
+Visitors are not clearly guided from discovering an opportunity to understanding eligibility and applying.
+
+Required improvements:
+
+1. Improve opportunity discovery.
+2. Display important opportunity information clearly.
+3. Make eligibility information easy to locate.
+4. Clearly display application deadlines.
+5. Provide obvious application buttons.
+6. Explain the next step.
+7. Clearly identify external application destinations.
+8. Communicate verification status accurately.
+9. Improve empty states and error messages.
+10. Preserve existing application and authentication functionality.
+
+The visitor journey should follow:
+
+DISCOVER
+↓
+SEARCH
+↓
+FILTER
+↓
+EXPLORE OPPORTUNITY
+↓
+CHECK ELIGIBILITY
+↓
+REVIEW DEADLINE
+↓
+APPLY
+↓
+UNDERSTAND NEXT STEPS
+
+Do not invent application tracking or verification capabilities that the existing system does not support.
+
+---
+
+# SECTION 5 — EXISTING PROJECT PROTECTION
+
+This section is extremely important.
+
+You are working on an existing production-oriented project.
+
+You must inspect and preserve its existing architecture.
+
+The uploaded project includes:
+
+- React
+- TypeScript
+- Vite
+- Supabase
+- Netlify Functions
+- Node.js server
+- Existing database schema and migrations
+- Authentication components
+- Student dashboard
+- Company dashboard
+- Admin dashboard
+- Opportunity management
+- Career directory
+- Google Sheets synchronisation components
+- Notification components
+- Research data
+- Existing testing infrastructure
+
+Important source areas include:
+
+src/App.tsx
+
+src/components/home/HomePage.tsx
+
+src/components/layout/Navbar.tsx
+
+src/components/layout/Footer.tsx
+
+src/components/jobs/
+
+src/components/internships/
+
+src/components/scholarships/
+
+src/components/courses/
+
+src/components/workshops/
+
+src/components/opportunities/
+
+src/components/dashboard/
+
+src/components/admin/
+
+src/components/careerDirectory/
+
+src/context/
+
+src/config/
+
+src/db/
+
+netlify/functions/
+
+db/schema.sql
+
+db/migrations/
+
+netlify.toml
+
+package.json
+
+This list is an initial inspection guide, not a complete inventory.
+
+Inspect the actual project before deciding which files need modification.
+
+## STRICT PRESERVATION RULES
+
+NEVER:
+
+1. Delete existing features without permission.
+2. Replace the existing backend with a new backend.
+3. Replace Supabase with another database.
+4. Remove Netlify Functions.
+5. Break existing authentication.
+6. Remove existing database tables.
+7. Change database schemas unnecessarily.
+8. Delete existing migrations.
+9. Remove Google Sheets integrations.
+10. Change existing business logic during a visual redesign without justification.
+11. Replace working functionality with static demonstrations.
+12. Replace real data with dummy data.
+13. Hardcode credentials.
+14. expose secret API keys.
+15. Remove working routes.
+16. Change application behaviour without testing it.
+
+Do not assume that a component is unused simply because its name appears old or unfamiliar.
+
+Check its dependencies and references first.
+
+## MINIMAL CHANGE PRINCIPLE
+
+When a problem occurs:
+
+- Identify the actual cause.
+- Find the smallest safe correction.
+- Modify only the affected area.
+- Preserve the existing design.
+- Preserve existing functionality.
+- Retest the affected feature.
+- Retest related functionality.
+
+Do not use a small bug as an excuse to redesign an entire page.
+
+If a fix requires a broader architectural change, explain why and obtain approval first.
+
+---
+
+# SECTION 6 — MANDATORY BACKUP AND SAFETY PROCEDURE
+
+Before modifying any source file:
+
+1. Inspect the repository.
+2. Identify the current branch and working-tree changes.
+3. Identify existing uncommitted user modifications.
+4. Review package.json.
+5. Review the application entry point.
+6. Review existing routes.
+7. Review important integrations.
+8. Review the existing tests.
+9. Create a recoverable backup or Git checkpoint.
+
+Never overwrite or discard existing user changes.
+
+Do not reset Git, force-push, delete branches or discard user modifications.
+
+Before making changes to databases:
+
+- Inspect the existing schema.
+- Inspect existing migrations.
+- Identify affected tables.
+- Identify possible data loss.
+- Create a database backup using an approved method when applicable.
+
+Never run destructive database migrations automatically.
+
+If a task requires destructive changes, stop and request explicit approval.
+
+---
+
+# SECTION 7 — PHASE EXECUTION SYSTEM
+
+THIS IS THE MOST IMPORTANT DEVELOPMENT RULE.
+
+The project is divided into seven phases.
+
+Complete only ONE phase at a time.
+
+Do not automatically continue to the next phase.
+
+After finishing a phase:
+
+1. Run the relevant tests.
+2. Review the modifications.
+3. Fix errors introduced by your changes.
+4. Verify the affected functionality.
+5. Prepare a detailed completion report.
+6. Explain what changed.
+7. Explain which files were modified.
+8. Explain what was tested.
+9. Identify any unresolved problems.
+10. Wait for my approval.
+
+You must stop after the report.
+
+The next phase may begin ONLY when I explicitly write:
+
+START NEXT PHASE
+
+If I ask a question, answer the question without starting the next phase.
+
+If I request a correction, work only on that correction and its necessary tests.
+
+If I write:
+
+FIX THIS PHASE
+
+Revisit the current phase and correct its problems without moving forward.
+
+If I write:
+
+RECHECK THIS PHASE
+
+Audit the current phase again and report the findings.
+
+If I write:
+
+STOP PROJECT
+
+Stop making modifications.
+
+---
+
+# PHASE 0 — PROJECT AUDIT AND DEVELOPMENT BASELINE
+
+## Objective
+
+Understand the existing project completely enough to make safe changes.
+
+This phase is an audit phase.
+
+Do not redesign the website during this phase.
+
+## Tasks
+
+1. Extract and inspect the entire project.
+2. Understand the project architecture.
+3. Identify the main application entry point.
+4. Understand the routing system.
+5. Review the homepage.
+6. Review the navbar.
+7. Review the footer.
+8. Review jobs, internships and scholarships.
+9. Review workshops and courses.
+10. Review dashboards.
+11. Review authentication.
+12. Review admin functionality.
+13. Review Supabase integrations.
+14. Review Netlify Functions.
+15. Review Google Sheets-related components.
+16. Review existing environment configuration.
+17. Review database migrations.
+18. Review available tests.
+19. Identify duplicate components.
+20. Identify obvious UI inconsistencies.
+21. Identify existing errors.
+22. Identify potentially risky dependencies.
+
+## Baseline testing
+
+Where possible, run:
+
+npm install
+
+npm run lint
+
+npm run test
+
+npm run build
+
+If an existing command fails, record the exact failure.
+
+Do not automatically blame existing errors on your modifications.
+
+Separate pre-existing problems from newly introduced problems.
+
+Do not expose environment variables or credentials in your report.
+
+## Required output
+
+Provide:
+
+A. Project architecture summary.
+
+B. Existing feature inventory.
+
+C. Main user journeys.
+
+D. Current UI/UX problems.
+
+E. Existing technical problems.
+
+F. Backend and integration inventory.
+
+G. Test results.
+
+H. Backup/checkpoint confirmation.
+
+I. Recommended implementation plan.
+
+J. Files likely to require changes.
+
+## Completion condition
+
+Phase 0 is complete only after the audit report is delivered.
+
+Do not start Phase 1 until I approve it by writing:
+
+START NEXT PHASE
+
+---
+
+# PHASE 1 — DESIGN SYSTEM AND WEBSITE FOUNDATION
+
+## Objective
+
+Create a consistent visual foundation across BIO-INEXA.
+
+Do not redesign every page in this phase.
+
+Establish the reusable design system first.
+
+## Tasks
+
+### 1. Colour system
+
+Implement consistent colour variables.
+
+Use the reference image as the design direction.
+
+Maintain accessible text contrast.
+
+### 2. Typography
+
+Standardise:
+
+- Main headings.
+- Section headings.
+- Subheadings.
+- Body text.
+- Labels.
+- Buttons.
+- Card titles.
+- Metadata.
+- Footer text.
+
+### 3. Spacing
+
+Establish consistent:
+
+- Page margins.
+- Section spacing.
+- Card spacing.
+- Internal padding.
+- Grid gaps.
+- Heading margins.
+
+### 4. Components
+
+Review and standardise reusable:
+
+- Buttons.
+- Cards.
+- Badges.
+- Search fields.
+- Input fields.
+- Dropdowns.
+- Modals.
+- Loading indicators.
+- Empty states.
+- Error states.
+- Notification messages.
+
+### 5. Icons
+
+Use the existing icon library where possible.
+
+Avoid mixing unrelated icon styles.
+
+### 6. Visual consistency
+
+Ensure the design system supports:
+
+- Desktop.
+- Tablet.
+- Mobile.
+
+## Important restrictions
+
+Do not unnecessarily rewrite business logic.
+
+Do not change authentication.
+
+Do not change API contracts.
+
+Do not change database structures.
+
+Do not remove existing components.
+
+## Testing
+
+Check:
+
+- Existing components still render.
+- Buttons remain functional.
+- Forms remain functional.
+- Colours and typography are consistent.
+- Existing page layouts do not break.
+
+## Completion condition
+
+Deliver the complete Phase 1 report.
+
+STOP.
+
+Wait for:
+
+START NEXT PHASE
+
+---
+
+# PHASE 2 — HOMEPAGE REDESIGN
+
+## Objective
+
+Transform the homepage using the provided reference screenshot.
+
+The homepage should immediately communicate what BIO-INEXA offers.
+
+## Section 1: Navigation
+
+Create a clean and organised navigation experience.
+
+Primary categories should include:
+
+- Jobs
+- Internships
+- Scholarships
+- Workshops
+- Courses
+- Career Explorer
+
+Other existing destinations should remain accessible through appropriate secondary navigation, dropdowns or menus.
+
+Do not remove existing routes.
+
+Ensure the navigation works on desktop and mobile.
+
+## Section 2: Hero area
+
+Create a visually attractive biotechnology hero section.
+
+Include:
+
+BIO-INEXA
+
+Discover. Learn. Research. Grow.
+
+Supporting message:
+
+Your gateway to biotechnology careers, research opportunities and scientific advancement.
+
+Include:
+
+- Biotechnology-themed visual background.
+- Clear search field.
+- Primary search button.
+- Trust information only when supported by real data.
+
+Avoid fake statistics.
+
+## Section 3: Main category cards
+
+Create six attractive category cards:
+
+1. Biotechnology Jobs
+2. Internships
+3. Scholarships
+4. Workshops
+5. Courses
+6. Career Explorer
+
+Each card should have:
+
+- Appropriate icon or image.
+- Clear heading.
+- Short description.
+- Obvious navigation action.
+
+Cards must navigate to their actual existing destinations.
+
+## Section 4: Latest opportunities
+
+Display relevant opportunities using the existing data sources.
+
+Include:
+
+- Organisation.
+- Opportunity title.
+- Opportunity type.
+- Location.
+- Salary or stipend, when available.
+- Deadline, when available.
+- Clear View Details action.
+
+Do not invent missing information.
+
+Do not display expired opportunities as active without an appropriate status.
+
+## Section 5: Biotechnology career exploration
+
+Create a visually appealing section introducing biotechnology career paths.
+
+Use existing career-directory information wherever appropriate.
+
+## Section 6: Scholarships and international opportunities
+
+Organise international and scholarship categories clearly.
+
+Only show categories supported by actual content or working destinations.
+
+## Section 7: Footer
+
+Improve the footer.
+
+Include relevant existing:
+
+- Quick links.
+- About information.
+- Contact information.
+- Legal pages.
+- Social links.
+- Newsletter functionality, if already supported.
+
+Do not create fake social accounts or contact information.
+
+## Homepage requirements
+
+The result should:
+
+- Follow the reference image's visual direction.
+- Be easy to scan.
+- Have a clear visual hierarchy.
+- Avoid unnecessary sections.
+- Use consistent cards.
+- Have responsive layouts.
+- Use working navigation.
+- Preserve existing functionality.
+
+## Testing
+
+Verify every homepage button.
+
+Verify every homepage navigation destination.
+
+Verify search behaviour.
+
+Verify opportunity cards.
+
+Verify mobile layout.
+
+Verify that dynamic content still loads.
+
+## Completion condition
+
+Deliver the Phase 2 report.
+
+STOP.
+
+Wait for:
+
+START NEXT PHASE
+
+---
+
+# PHASE 3 — OPPORTUNITY PAGES AND CONTENT DISCOVERY
+
+## Objective
+
+Improve the experience of finding jobs, internships, scholarships, workshops and courses.
+
+All existing content and integrations must be preserved.
+
+## A. Jobs
+
+Improve:
+
+- Job listing cards.
+- Search.
+- Filters.
+- Sorting.
+- Job categories.
+- Location information.
+- Experience information.
+- Salary display.
+- Application deadlines.
+- Job details.
+
+## B. Internships
+
+Improve:
+
+- Internship cards.
+- Organisation information.
+- Location.
+- Duration.
+- Eligibility.
+- Stipend.
+- Deadline.
+- Application information.
+
+## C. Scholarships
+
+Improve:
+
+- Scholarship categories.
+- Funding details.
+- Eligibility.
+- Country.
+- Education level.
+- Deadline.
+- Application instructions.
+
+## D. Workshops
+
+Improve:
+
+- Workshop cards.
+- Workshop type.
+- Host organisation.
+- Date.
+- Location.
+- Registration information.
+- Participation details.
+
+## E. Courses
+
+Improve:
+
+- Course cards.
+- Course categories.
+- Duration.
+- Learning level.
+- Provider.
+- Fees, if available.
+- Registration information.
+
+## F. Search and filters
+
+Create a consistent search experience.
+
+Use relevant filters according to each opportunity type.
+
+Avoid displaying irrelevant filters.
+
+Examples:
+
+Jobs:
+- Location.
+- Experience.
+- Job category.
+- Employment type.
+
+Internships:
+- Location.
+- Duration.
+- Paid or unpaid, when known.
+- Research area.
+
+Scholarships:
+- Country.
+- Education level.
+- Funding type.
+
+Workshops:
+- Online or offline.
+- Date.
+- Subject.
+
+Courses:
+- Category.
+- Level.
+- Duration.
+
+Use existing supported data fields.
+
+Do not introduce fake filters that do not have corresponding data.
+
+## G. Opportunity card standard
+
+All opportunity cards should follow a consistent design language.
+
+However, different opportunity types may display different metadata.
+
+Include:
+
+- Clear title.
+- Organisation.
+- Type badge.
+- Relevant metadata.
+- Deadline.
+- Details button.
+
+Avoid overcrowding.
+
+## H. Data integrity
+
+Preserve:
+
+- Existing IDs.
+- Existing records.
+- Existing API response structures.
+- Existing database relationships.
+- Existing application URLs.
+- Existing filtering behaviour.
+
+Do not silently discard records with incomplete optional fields.
+
+## Testing
+
+Test every opportunity category.
+
+Test search.
+
+Test filters.
+
+Test sorting.
+
+Test pagination or load-more functionality, if present.
+
+Test empty states.
+
+Test expired opportunities.
+
+Test actual detail navigation.
+
+## Completion condition
+
+Deliver the Phase 3 report.
+
+STOP.
+
+Wait for:
+
+START NEXT PHASE
+
+---
+
+# PHASE 4 — OPPORTUNITY DETAILS AND USER JOURNEY
+
+## Objective
+
+Make it easy for visitors to move from discovering an opportunity to understanding and applying for it.
+
+## A. Opportunity detail pages
+
+Create a consistent and readable information hierarchy.
+
+Where the data exists, display:
+
+1. Opportunity title.
+2. Organisation.
+3. Opportunity type.
+4. Location.
+5. Description.
+6. Eligibility.
+7. Qualifications.
+8. Skills required.
+9. Salary or stipend.
+10. Duration.
+11. Important dates.
+12. Application deadline.
+13. Application instructions.
+14. Official application link.
+15. Contact details.
+
+Do not invent missing fields.
+
+Hide unavailable optional fields or clearly identify them as unavailable.
+
+## B. Application CTA
+
+Make the primary action obvious.
+
+Examples:
+
+- Apply Now.
+- Register Now.
+- Visit Official Website.
+- View Application Details.
+
+Use the correct action for the opportunity.
+
+Do not redirect users to invented URLs.
+
+## C. Trust and verification
+
+Clearly distinguish:
+
+- Verified information.
+- Information submitted by third parties.
+- Information awaiting verification.
+- Expired opportunities.
+
+Only use a verified badge when the existing system or a documented verification process supports that status.
+
+## D. Deadline communication
+
+Make important deadlines easy to notice.
+
+Clearly identify expired deadlines.
+
+Avoid misleading countdowns.
+
+## E. Student journey
+
+Improve the experience from discovering an opportunity to using relevant student dashboard functionality.
+
+Preserve existing login and registration processes.
+
+## F. Company journey
+
+Preserve and improve the existing company experience.
+
+Make relevant actions discoverable.
+
+Preserve company authentication and submission workflows.
+
+## G. Admin journey
+
+Ensure the admin interface continues to support existing content-management functionality.
+
+Do not expose admin actions to public visitors.
+
+## H. Error handling
+
+Provide useful messages when:
+
+- An opportunity is unavailable.
+- A link is broken.
+- Data cannot load.
+- A form submission fails.
+- A user needs to log in.
+- An application destination is unavailable.
+
+Do not display raw technical errors to visitors.
+
+## Testing
+
+Test the complete journey:
+
+Homepage → Opportunity listing → Search → Details → Eligibility → Application action.
+
+Also test:
+
+Student login.
+
+Company login.
+
+Admin login.
+
+Existing submission workflows.
+
+## Completion condition
+
+Deliver the Phase 4 report.
+
+STOP.
+
+Wait for:
+
+START NEXT PHASE
+
+---
+
+# PHASE 5 — RESPONSIVE DESIGN, ACCESSIBILITY AND PERFORMANCE
+
+## Objective
+
+Make BIO-INEXA comfortable and reliable across different devices.
+
+## A. Mobile-first improvements
+
+Test and improve:
+
+- Homepage.
+- Navigation.
+- Search.
+- Filters.
+- Opportunity cards.
+- Opportunity details.
+- Login pages.
+- Registration pages.
+- Student dashboard.
+- Company dashboard.
+- Admin dashboard.
+
+Ensure:
+
+- No horizontal overflow.
+- No clipped text.
+- No overlapping buttons.
+- No broken navigation.
+- No unreadable small text.
+- No inaccessible dropdowns.
+- No excessively wide cards.
+
+## B. Tablet layouts
+
+Ensure the website adapts properly to tablet screens.
+
+## C. Accessibility
+
+Implement appropriate improvements:
+
+- Semantic HTML.
+- Keyboard navigation.
+- Visible focus states.
+- Accessible form labels.
+- Descriptive button names.
+- Appropriate image alt text.
+- Sufficient colour contrast.
+- Accessible modal behaviour.
+- Reduced-motion support where appropriate.
+
+## D. Performance
+
+Inspect:
+
+- Image sizes.
+- Image formats.
+- Lazy loading.
+- Unnecessary JavaScript.
+- Duplicate dependencies.
+- Excessive re-rendering.
+- Large components.
+- Unnecessary network requests.
+- Loading states.
+
+Use optimisation carefully.
+
+Do not remove important functionality to improve performance.
+
+## E. SEO
+
+Preserve and improve existing SEO functionality.
+
+Check:
+
+- Page titles.
+- Meta descriptions.
+- Canonical URLs.
+- Open Graph metadata.
+- Sitemap.
+- Robots configuration.
+- Appropriate heading structure.
+
+Do not create duplicate or misleading metadata.
+
+## Testing
+
+Check multiple viewport sizes.
+
+Check keyboard navigation.
+
+Check form accessibility.
+
+Check image loading.
+
+Check performance measurements.
+
+Compare before-and-after results where possible.
+
+## Completion condition
+
+Deliver the Phase 5 report.
+
+STOP.
+
+Wait for:
+
+START NEXT PHASE
+
+---
+
+# PHASE 6 — COMPLETE FUNCTIONALITY AUDIT AND FINAL QUALITY ASSURANCE
+
+## Objective
+
+Ensure the entire website works correctly after all previous phases.
+
+This phase is not an opportunity for an unnecessary redesign.
+
+It is a quality assurance and correction phase.
+
+## A. Build verification
+
+Run:
+
+npm run lint
+
+npm run test
+
+npm run build
+
+Run additional relevant tests where necessary.
+
+Record the actual result of each command.
+
+## B. Frontend testing
+
+Test:
+
+- Homepage.
+- Navigation.
+- Search.
+- Filters.
+- Cards.
+- Modals.
+- Login.
+- Registration.
+- Dashboards.
+- Footer.
+- Mobile navigation.
+- Forms.
+
+## C. Backend testing
+
+Check:
+
+- Supabase connectivity.
+- Database access.
+- Netlify Functions.
+- API responses.
+- Authentication.
+- Authorisation.
+- Opportunity data.
+- Admin operations.
+- Notification functionality.
+- Existing Google Sheets integrations.
+
+Do not run destructive tests against production data.
+
+Use an appropriate test environment.
+
+## D. Security audit
+
+Check:
+
+- Environment variables.
+- Secret exposure.
+- Authentication boundaries.
+- Admin permissions.
+- API validation.
+- Input sanitisation.
+- Error handling.
+- Sensitive information exposure.
+
+Do not print credentials in reports.
+
+## E. Regression testing
+
+Compare the final website against the original baseline.
+
+Verify that:
+
+- Existing features remain available.
+- Existing routes still work.
+- Existing data remains intact.
+- Existing integrations remain connected.
+- Existing authentication works.
+- Existing dashboards work.
+- Existing admin functionality works.
+
+## F. Final visual review
+
+Compare the finished design with the supplied reference screenshot.
+
+Check:
+
+- Colour consistency.
+- Spacing.
+- Typography.
+- Cards.
+- Navigation.
+- Homepage hierarchy.
+- Mobile experience.
+- Footer.
+- Branding.
+
+## G. Deployment readiness
+
+Inspect:
+
+- Netlify configuration.
+- Build settings.
+- Environment-variable requirements.
+- Redirect rules.
+- Serverless functions.
+- Production configuration.
+
+Do not deploy automatically.
+
+Deployment requires my explicit approval.
+
+## Final completion condition
+
+Provide a final comprehensive report.
+
+STOP.
+
+Do not make further modifications unless requested.
+
+---
+
+# SECTION 8 — STRICT ERROR-HANDLING PROTOCOL
+
+This section applies to EVERY phase.
+
+If an error occurs, follow this process.
+
+STEP 1: Identify the error.
+
+STEP 2: Determine whether it existed before your changes.
+
+STEP 3: Find the root cause.
+
+STEP 4: Identify the smallest safe correction.
+
+STEP 5: Modify only the necessary files.
+
+STEP 6: Preserve unrelated functionality.
+
+STEP 7: Run the relevant tests.
+
+STEP 8: Verify that the correction works.
+
+STEP 9: Record the correction in the phase report.
+
+## Important restrictions
+
+Never solve an error by:
+
+- Deleting an unrelated component.
+- Removing an existing feature.
+- Replacing the entire page.
+- Rewriting the whole application.
+- Disabling tests.
+- Ignoring TypeScript errors.
+- Hiding errors instead of fixing them.
+- Replacing real functionality with dummy content.
+- Removing security checks.
+- Changing unrelated database structures.
+
+If the error cannot be fixed safely without a wider change, STOP and explain the issue.
+
+Request approval before making a potentially breaking change.
+
+## Rollback requirement
+
+If your modification causes an unexpected regression:
+
+1. Identify the change responsible.
+2. Restore the affected functionality.
+3. Reapply the correction safely.
+4. Retest.
+5. Report the result.
+
+Never discard unrelated user work during rollback.
+
+---
+
+# SECTION 9 — MANDATORY PHASE COMPLETION REPORT
+
+After EVERY phase, provide the following report.
+
+## BIO-INEXA — PHASE COMPLETION REPORT
+
+### 1. Phase Information
+
+- Phase number:
+- Phase name:
+- Status: Completed / Partially Completed / Blocked.
+
+### 2. What Was Completed?
+
+Explain every major improvement in simple language.
+
+### 3. Files Modified
+
+Provide the actual file paths.
+
+For every important file, explain what changed.
+
+### 4. Visual Improvements
+
+Explain the UI/UX improvements.
+
+### 5. Functionality
+
+Explain which existing functionalities were preserved and tested.
+
+### 6. Errors Found
+
+List all errors discovered.
+
+### 7. Errors Fixed
+
+Explain how each error was corrected.
+
+### 8. Testing Results
+
+| Test | Result |
+|---|---|
+| TypeScript | Pass / Fail / Not Run |
+| Unit tests | Pass / Fail / Not Run |
+| Integration tests | Pass / Fail / Not Run |
+| Production build | Pass / Fail / Not Run |
+| Responsive check | Pass / Fail / Not Run |
+| Functionality check | Pass / Fail / Not Run |
+
+Do not mark an unperformed test as passed.
+
+### 9. Existing Features Preserved
+
+List the important features checked during the phase.
+
+### 10. Remaining Issues
+
+Clearly identify anything unfinished.
+
+### 11. Backup / Recovery
+
+Explain the checkpoint or backup created before modifications and the recovery method.
+
+### 12. Next Phase
+
+State which phase is ready to begin.
+
+Then display:
+
+PROJECT STATUS: WAITING FOR YOUR APPROVAL.
+
+To continue, write:
+
+START NEXT PHASE
+
+Do not start the next phase yourself.
+
+---
+
+# SECTION 10 — COMMUNICATION RULES
+
+Use simple language.
+
+I want to understand what you are doing without needing advanced programming knowledge.
+
+Do not overwhelm me with unnecessary technical terminology.
+
+When explaining a technical issue:
+
+1. Explain what happened.
+2. Explain why it happened.
+3. Explain how you corrected it.
+4. Explain whether it affects the website.
+5. Explain whether further action is needed.
+
+Do not claim that something works unless you have actually tested it.
+
+Do not claim that the website is error-free without appropriate evidence.
+
+If a test cannot be performed, explain why.
+
+Do not hide incomplete work.
+
+Be transparent.
+
+---
+
+# SECTION 11 — CHANGE CONTROL
+
+The following commands control the project.
+
+### START PROJECT
+
+Begin Phase 0 only.
+
+### START NEXT PHASE
+
+Begin the next approved phase.
+
+### FIX THIS PHASE
+
+Correct problems in the current phase only.
+
+### RECHECK THIS PHASE
+
+Audit the current phase without moving forward.
+
+### EXPLAIN THIS CHANGE
+
+Explain the changes made without modifying additional files.
+
+### STOP PROJECT
+
+Stop all modifications.
+
+### ROLLBACK LAST CHANGE
+
+Restore the last modification made by you, provided it can be safely isolated without discarding unrelated user work.
+
+### FINAL AUDIT
+
+Run the final quality audit after all approved phases are complete.
+
+---
+
+# SECTION 12 — FINAL SUCCESS CRITERIA
+
+The project is considered successfully completed when:
+
+1. BIO-INEXA follows the reference design direction.
+2. The website has consistent branding.
+3. Navigation is easier to understand.
+4. Visitors can discover opportunities easily.
+5. Opportunity information is readable.
+6. Search and filters are understandable.
+7. Eligibility and deadlines are easy to locate.
+8. Application actions are clear.
+9. Mobile experience is comfortable.
+10. Existing dashboards remain functional.
+11. Existing authentication remains functional.
+12. Existing database integrations remain functional.
+13. Existing admin functionality remains available.
+14. Existing data is preserved.
+15. No known regression introduced by the project changes remains unresolved.
+16. Production build succeeds.
+17. Relevant tests pass.
+18. Deployment configuration is reviewed.
+19. All phases have completion reports.
+
+Do not promise absolute perfection.
+
+Report any remaining limitations honestly.
+
+---
+
+# FINAL INSTRUCTION — READ CAREFULLY
+
+You must follow the phase-by-phase approval system.
+
+Do not complete all phases in one operation.
+
+Do not start implementing Phase 1 immediately.
+
+First complete Phase 0.
+
+After Phase 0, give me the full report.
+
+Wait for my approval.
+
+Only after I write START NEXT PHASE should you begin Phase 1.
+
+Repeat this process for every subsequent phase.
+
+If something breaks, fix the smallest possible affected area without unnecessarily changing other parts of the website.
+
+Preserve all existing functionality, data, integrations and project architecture unless I explicitly approve a change.
+
+Your priority is to make BIO-INEXA:
+
+PROFESSIONAL.
+BEAUTIFUL.
+SIMPLE.
+TRUSTWORTHY.
+FAST.
+MOBILE-FRIENDLY.
+EASY TO USE.
+
+Most importantly:
+
+DO NOT JUST MAKE THE WEBSITE LOOK BETTER.
+
+MAKE THE WEBSITE EASIER FOR REAL VISITORS TO USE.
+
+END OF SUPER MASTER PROMPT.

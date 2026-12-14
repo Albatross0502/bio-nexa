@@ -316,6 +316,16 @@
   status = 200
 
 [[redirects]]
+  from = "/api/admin/career-directory"
+  to = "/.netlify/functions/career-directory/admin"
+  status = 200
+
+[[redirects]]
+  from = "/api/admin/career-directory/*"
+  to = "/.netlify/functions/career-directory/admin/:splat"
+  status = 200
+
+[[redirects]]
   from = "/api/career-directory"
   to = "/.netlify/functions/career-directory"
   status = 200

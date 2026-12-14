@@ -6,9 +6,11 @@ import {
   BRAND_NAME,
   CANONICAL_SITE_URL,
   PUBLIC_SITEMAP_ROUTES,
+  buildCareerDirectoryDetailSeoMetadata,
   buildJobDetailSeoMetadata,
   buildJobPostingJsonLd,
   buildOrganizationAndWebsiteJsonLd,
+  buildScholarshipDetailSeoMetadata,
   buildSitemapXml,
   getRouteSeoMetadata,
   isJobEligibleForStructuredData,
@@ -16,6 +18,7 @@ import {
   resolveCanonicalUrl
 } from './seoManager';
 import { parseRoute } from '../../utils/routeMatcher';
+import { SCHOLARSHIP_DIRECTORY_ITEMS } from '../../data/scholarshipDirectoryData';
 
 test('All public sitemap routes resolve cleanly, carry branded BIO-INEXA titles/descriptions, and normalize aliases to canonical URLs', () => {
   assert.ok(PUBLIC_SITEMAP_ROUTES.length >= 20);
@@ -273,3 +276,79 @@ test('All static internal navigation paths across src/components resolve cleanly
 
   assert.deepEqual(brokenLinks, [], `Found broken internal routes: ${brokenLinks.join(', ')}`);
 });
+
+test('Phase 5 SEO: Every scholarship detail page and Career Directory detail view gets unique, length-safe metadata', () => {
+  const seenTitles = new Set<string>();
+  const seenCanonicals = new Set<string>();
+
+  for (const s of SCHOLARSHIP_DIRECTORY_ITEMS) {
+    const meta = buildScholarshipDetailSeoMetadata({
+      slug: s.slug,
+      name: s.name,
+      country: s.country,
+      fundingAmount: s.fundingAmount,
+      overview: s.overview,
+      applicationPeriod: s.applicationPeriod,
+    });
+
+    assert.equal(meta.robots, 'index, follow');
+    assert.ok(meta.title.includes(BRAND_NAME), `Missing brand in title for ${s.slug}`);
+    assert.ok(meta.title.length >= 20 && meta.title.length <= 72, `Title length out of bounds: ${meta.title}`);
+    assert.ok(
+      meta.description.length >= 85 && meta.description.length <= 165,
+      `Description length out of bounds (${meta.description.length}) for ${s.slug}`
+    );
+    assert.equal(meta.canonicalUrl, `${CANONICAL_SITE_URL}/scholarships/${encodeURIComponent(s.slug)}`);
+    assert.equal(seenTitles.has(meta.title), false, `Duplicate scholarship title: ${meta.title}`);
+    assert.equal(seenCanonicals.has(meta.canonicalUrl), false, `Duplicate canonical URL: ${meta.canonicalUrl}`);
+    seenTitles.add(meta.title);
+    seenCanonicals.add(meta.canonicalUrl);
+  }
+
+  const empMeta = buildCareerDirectoryDetailSeoMetadata('employer', {
+    slug: 'biocon-limited',
+    name: 'Biocon Limited',
+    subtitle: 'Bengaluru, Karnataka',
+    summary: 'Integrated Indian biopharmaceutical company operating across generics, peptides, and biologics.',
+  });
+  assert.ok(empMeta.title.includes('Biocon Limited'));
+  assert.equal(empMeta.canonicalUrl, `${CANONICAL_SITE_URL}/career-directory/employers/biocon-limited`);
+
+  const sectorMeta = buildCareerDirectoryDetailSeoMetadata('sector', {
+    slug: 'biopharmaceuticals-and-biologics',
+    name: 'Biopharmaceuticals & Biologics',
+    subtitle: 'Core Biotechnology',
+    summary: 'Monoclonal antibodies, biosimilars, recombinant proteins, and therapeutic biologics.',
+  });
+  assert.ok(sectorMeta.title.includes('Biopharmaceuticals'));
+  assert.equal(sectorMeta.canonicalUrl, `${CANONICAL_SITE_URL}/career-directory/sectors/biopharmaceuticals-and-biologics`);
+
+  const roleMeta = buildCareerDirectoryDetailSeoMetadata('role', {
+    slug: 'bioprocess-engineer',
+    name: 'Bioprocess Engineer',
+    subtitle: 'Bioprocess & Manufacturing · Wet Lab',
+    summary: 'Designs and scales upstream bioreactor fermentation and downstream purification processes.',
+  });
+  assert.ok(roleMeta.title.includes('Bioprocess Engineer'));
+  assert.equal(roleMeta.canonicalUrl, `${CANONICAL_SITE_URL}/career-directory/roles/bioprocess-engineer`);
+});
+
+test('Phase 5 Sitemap & Performance: static public/sitemap.xml covers all PUBLIC_SITEMAP_ROUTES and hero WebP asset is >80% smaller', () => {
+  const staticSitemap = fs.readFileSync(path.resolve(process.cwd(), 'public', 'sitemap.xml'), 'utf8');
+  for (const entry of PUBLIC_SITEMAP_ROUTES) {
+    const expectedLoc = `<loc>${resolveCanonicalUrl(entry.path)}</loc>`;
+    assert.ok(staticSitemap.includes(expectedLoc), `public/sitemap.xml is missing route: ${entry.path}`);
+  }
+
+  const origHeroSize = fs.statSync(
+    path.resolve(process.cwd(), 'src/assets/images/biotech_hero_dna_1797222432022.jpg')
+  ).size;
+  const webpHeroSize = fs.statSync(
+    path.resolve(process.cwd(), 'public/assets/img/biotech-hero-dna.webp')
+  ).size;
+  assert.ok(
+    webpHeroSize < origHeroSize * 0.2,
+    `Expected WebP hero (${webpHeroSize}B) to be <20% of original JPEG (${origHeroSize}B)`
+  );
+});
+

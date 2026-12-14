@@ -11,30 +11,24 @@ import type {
   SourceRecord,
   StatisticRecord,
 } from '../../types/careerDirectory';
-import {
-  buildDirectorySummary,
-  filterEmployers,
-  filterLocations,
-  filterRoles,
-  matchCareerExplorer,
-  STATIC_EMPLOYERS,
-  STATIC_LOCATIONS,
-  STATIC_QUALIFICATIONS,
-  STATIC_ROLES,
-  STATIC_SALARY_RANGES,
-  STATIC_SECTORS,
-  STATIC_SKILLS,
-  STATIC_SOURCES,
-  STATIC_STATISTICS,
-  unifiedSearch,
-  type CareerExplorerMatch,
-  type CareerExplorerRequest,
-  type EmployerFilterParams,
-  type LocationFilterParams,
-  type PaginatedResult,
-  type RoleFilterParams,
-  type UnifiedSearchResult,
+import type {
+  CareerExplorerMatch,
+  CareerExplorerRequest,
+  EmployerFilterParams,
+  LocationFilterParams,
+  PaginatedResult,
+  RoleFilterParams,
+  UnifiedSearchResult,
 } from './careerDirectoryEngine';
+
+/**
+ * Lazy-load the static directory dataset & engine ONLY when an API request fails
+ * (e.g., offline mode or static preview without backend routes).
+ * This keeps >1.4 MB of directory JSON out of the initial homepage JS bundle.
+ */
+async function loadStaticEngine() {
+  return import('./careerDirectoryEngine');
+}
 
 function toQueryString(params: Record<string, string | number | undefined>): string {
   const qs = new URLSearchParams();
@@ -68,7 +62,8 @@ export const careerDirectoryApi = {
     try {
       return await fetchJson<CareerDirectorySummary>('/api/career-directory/summary');
     } catch {
-      return buildDirectorySummary(STATIC_EMPLOYERS);
+      const engine = await loadStaticEngine();
+      return engine.buildDirectorySummary(engine.STATIC_EMPLOYERS);
     }
   },
 
@@ -78,7 +73,8 @@ export const careerDirectoryApi = {
         `/api/career-directory/search${toQueryString({ q })}`,
       );
     } catch {
-      return unifiedSearch(q, STATIC_EMPLOYERS);
+      const engine = await loadStaticEngine();
+      return engine.unifiedSearch(q, engine.STATIC_EMPLOYERS);
     }
   },
 
@@ -88,15 +84,18 @@ export const careerDirectoryApi = {
     }
   > {
     try {
-      return await fetchJson(`/api/career-directory/employers${toQueryString(params as Record<string, string | number | undefined>)}`);
+      return await fetchJson(
+        `/api/career-directory/employers${toQueryString(params as Record<string, string | number | undefined>)}`,
+      );
     } catch {
-      const res = filterEmployers(STATIC_EMPLOYERS, params);
+      const engine = await loadStaticEngine();
+      const res = engine.filterEmployers(engine.STATIC_EMPLOYERS, params);
       return {
         ...res,
         facets: {
-          states: Array.from(new Set(STATIC_EMPLOYERS.map((e) => e.headquartersState))).sort(),
-          categories: Array.from(new Set(STATIC_EMPLOYERS.map((e) => e.category))).sort(),
-          jobFamilies: Array.from(new Set(STATIC_EMPLOYERS.flatMap((e) => e.commonJobFamilies))).sort(),
+          states: Array.from(new Set(engine.STATIC_EMPLOYERS.map((e) => e.headquartersState))).sort(),
+          categories: Array.from(new Set(engine.STATIC_EMPLOYERS.map((e) => e.category))).sort(),
+          jobFamilies: Array.from(new Set(engine.STATIC_EMPLOYERS.flatMap((e) => e.commonJobFamilies))).sort(),
         },
       };
     }
@@ -111,15 +110,16 @@ export const careerDirectoryApi = {
     try {
       return await fetchJson(`/api/career-directory/employers/${encodeURIComponent(idOrSlug)}`);
     } catch {
-      const employer = STATIC_EMPLOYERS.find(
+      const engine = await loadStaticEngine();
+      const employer = engine.STATIC_EMPLOYERS.find(
         (e) => e.id.toLowerCase() === idOrSlug.toLowerCase() || e.slug === idOrSlug.toLowerCase(),
       );
       if (!employer) return null;
       return {
         employer,
-        sector: STATIC_SECTORS.find((s) => s.id === employer.sectorId) || null,
-        relatedRoles: STATIC_ROLES.filter((r) => r.relevantSectorIds.includes(employer.sectorId)).slice(0, 8),
-        sources: STATIC_SOURCES.filter((s) => employer.sourceIds.includes(s.id)),
+        sector: engine.STATIC_SECTORS.find((s) => s.id === employer.sectorId) || null,
+        relatedRoles: engine.STATIC_ROLES.filter((r) => r.relevantSectorIds.includes(employer.sectorId)).slice(0, 8),
+        sources: engine.STATIC_SOURCES.filter((s) => employer.sourceIds.includes(s.id)),
       };
     }
   },
@@ -128,11 +128,12 @@ export const careerDirectoryApi = {
     try {
       return await fetchJson('/api/career-directory/sectors');
     } catch {
+      const engine = await loadStaticEngine();
       return {
-        items: STATIC_SECTORS.map((s) => ({
+        items: engine.STATIC_SECTORS.map((s) => ({
           ...s,
-          employerCount: STATIC_EMPLOYERS.filter((e) => e.sectorId === s.id).length,
-          roleCount: STATIC_ROLES.filter((r) => r.relevantSectorIds.includes(s.id)).length,
+          employerCount: engine.STATIC_EMPLOYERS.filter((e) => e.sectorId === s.id).length,
+          roleCount: engine.STATIC_ROLES.filter((r) => r.relevantSectorIds.includes(s.id)).length,
         })),
       };
     }
@@ -149,17 +150,18 @@ export const careerDirectoryApi = {
     try {
       return await fetchJson(`/api/career-directory/sectors/${encodeURIComponent(idOrSlug)}`);
     } catch {
-      const sector = STATIC_SECTORS.find(
+      const engine = await loadStaticEngine();
+      const sector = engine.STATIC_SECTORS.find(
         (s) => s.id === idOrSlug || s.slug === idOrSlug.toLowerCase(),
       );
       if (!sector) return null;
       return {
         sector,
-        employers: STATIC_EMPLOYERS.filter((e) => e.sectorId === sector.id),
-        roles: STATIC_ROLES.filter((r) => r.relevantSectorIds.includes(sector.id)),
-        skills: STATIC_SKILLS.filter((sk) => sector.keySkillIds.includes(sk.id)),
-        qualifications: STATIC_QUALIFICATIONS.filter((q) => sector.commonQualificationIds.includes(q.id)),
-        sources: STATIC_SOURCES.filter((s) => sector.sourceIds.includes(s.id)),
+        employers: engine.STATIC_EMPLOYERS.filter((e) => e.sectorId === sector.id),
+        roles: engine.STATIC_ROLES.filter((r) => r.relevantSectorIds.includes(sector.id)),
+        skills: engine.STATIC_SKILLS.filter((sk) => sector.keySkillIds.includes(sk.id)),
+        qualifications: engine.STATIC_QUALIFICATIONS.filter((q) => sector.commonQualificationIds.includes(q.id)),
+        sources: engine.STATIC_SOURCES.filter((s) => sector.sourceIds.includes(s.id)),
       };
     }
   },
@@ -170,15 +172,18 @@ export const careerDirectoryApi = {
     }
   > {
     try {
-      return await fetchJson(`/api/career-directory/roles${toQueryString(params as Record<string, string | number | undefined>)}`);
+      return await fetchJson(
+        `/api/career-directory/roles${toQueryString(params as Record<string, string | number | undefined>)}`,
+      );
     } catch {
-      const res = filterRoles(STATIC_ROLES, params);
+      const engine = await loadStaticEngine();
+      const res = engine.filterRoles(engine.STATIC_ROLES, params);
       return {
         ...res,
         facets: {
-          jobFamilies: Array.from(new Set(STATIC_ROLES.map((r) => r.jobFamily))).sort(),
-          workTypes: Array.from(new Set(STATIC_ROLES.map((r) => r.workType))).sort(),
-          experienceLevels: Array.from(new Set(STATIC_ROLES.map((r) => r.typicalExperienceLevel))),
+          jobFamilies: Array.from(new Set(engine.STATIC_ROLES.map((r) => r.jobFamily))).sort(),
+          workTypes: Array.from(new Set(engine.STATIC_ROLES.map((r) => r.workType))).sort(),
+          experienceLevels: Array.from(new Set(engine.STATIC_ROLES.map((r) => r.typicalExperienceLevel))),
         },
       };
     }
@@ -194,16 +199,17 @@ export const careerDirectoryApi = {
     try {
       return await fetchJson(`/api/career-directory/roles/${encodeURIComponent(idOrSlug)}`);
     } catch {
-      const role = STATIC_ROLES.find(
+      const engine = await loadStaticEngine();
+      const role = engine.STATIC_ROLES.find(
         (r) => r.id.toLowerCase() === idOrSlug.toLowerCase() || r.slug === idOrSlug.toLowerCase(),
       );
       if (!role) return null;
       return {
         role,
-        salaryBand: STATIC_SALARY_RANGES.find((s) => s.id === role.indicativeSalaryBandId) || null,
-        sectors: STATIC_SECTORS.filter((s) => role.relevantSectorIds.includes(s.id)),
-        exampleEmployers: STATIC_EMPLOYERS.filter((e) => role.exampleEmployerIds.includes(e.id)),
-        sources: STATIC_SOURCES.filter((s) => role.sourceIds.includes(s.id)),
+        salaryBand: engine.STATIC_SALARY_RANGES.find((s) => s.id === role.indicativeSalaryBandId) || null,
+        sectors: engine.STATIC_SECTORS.filter((s) => role.relevantSectorIds.includes(s.id)),
+        exampleEmployers: engine.STATIC_EMPLOYERS.filter((e) => role.exampleEmployerIds.includes(e.id)),
+        sources: engine.STATIC_SOURCES.filter((s) => role.sourceIds.includes(s.id)),
       };
     }
   },
@@ -214,15 +220,18 @@ export const careerDirectoryApi = {
     }
   > {
     try {
-      return await fetchJson(`/api/career-directory/locations${toQueryString(params as Record<string, string | number | undefined>)}`);
+      return await fetchJson(
+        `/api/career-directory/locations${toQueryString(params as Record<string, string | number | undefined>)}`,
+      );
     } catch {
-      const res = filterLocations(STATIC_LOCATIONS, params);
+      const engine = await loadStaticEngine();
+      const res = engine.filterLocations(engine.STATIC_LOCATIONS, params);
       return {
         ...res,
         facets: {
-          states: Array.from(new Set(STATIC_LOCATIONS.map((l) => l.state))).sort(),
-          locationTypes: Array.from(new Set(STATIC_LOCATIONS.map((l) => l.locationType))).sort(),
-          tierLabels: Array.from(new Set(STATIC_LOCATIONS.map((l) => l.tierLabel))),
+          states: Array.from(new Set(engine.STATIC_LOCATIONS.map((l) => l.state))).sort(),
+          locationTypes: Array.from(new Set(engine.STATIC_LOCATIONS.map((l) => l.locationType))).sort(),
+          tierLabels: Array.from(new Set(engine.STATIC_LOCATIONS.map((l) => l.tierLabel))),
         },
       };
     }
@@ -240,14 +249,16 @@ export const careerDirectoryApi = {
     try {
       return await fetchJson('/api/career-directory/salary-guide');
     } catch {
+      const engine = await loadStaticEngine();
+      const summary = engine.buildDirectorySummary();
       return {
-        salaryRanges: STATIC_SALARY_RANGES,
-        qualifications: STATIC_QUALIFICATIONS,
-        skills: STATIC_SKILLS,
-        statistics: STATIC_STATISTICS,
-        sources: STATIC_SOURCES,
-        limitations: buildDirectorySummary().limitations,
-        masterPdfUrl: buildDirectorySummary().masterPdfUrl,
+        salaryRanges: engine.STATIC_SALARY_RANGES,
+        qualifications: engine.STATIC_QUALIFICATIONS,
+        skills: engine.STATIC_SKILLS,
+        statistics: engine.STATIC_STATISTICS,
+        sources: engine.STATIC_SOURCES,
+        limitations: summary.limitations,
+        masterPdfUrl: summary.masterPdfUrl,
       };
     }
   },
@@ -263,7 +274,8 @@ export const careerDirectoryApi = {
         body: JSON.stringify(req),
       });
     } catch {
-      return matchCareerExplorer(req, STATIC_EMPLOYERS);
+      const engine = await loadStaticEngine();
+      return engine.matchCareerExplorer(req, engine.STATIC_EMPLOYERS);
     }
   },
 

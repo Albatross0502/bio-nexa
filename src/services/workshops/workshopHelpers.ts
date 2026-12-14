@@ -4,10 +4,45 @@
  */
 
 import type { Opportunity, WorkMode } from '../../types/opportunity';
-import type { UnifiedWorkshop } from '../../components/workshops/WorkshopCard';
 
 export type WorkshopAvailabilityOption = 'Open' | 'Filling Fast' | 'Waitlist' | 'Closed';
 export type WorkshopApprovalStatus = 'approved' | 'pending' | 'rejected';
+
+export interface UnifiedWorkshop {
+  id: string;
+  title: string;
+  name?: string;
+  description: string;
+  instructor: string;
+  organizer?: string;
+  category?: string;
+  date: string;
+  time?: string;
+  duration?: string;
+  format?: 'Online' | 'Offline' | 'Hybrid';
+  workMode?: string;
+  venue: string;
+  location?: string;
+  registrationDeadline?: string;
+  registrationUrl: string;
+  registrationLink?: string;
+  availability?: string;
+  status?: 'upcoming' | 'ongoing' | 'completed' | string;
+  fees?: string;
+  capacity?: number | null;
+  imageUrl?: string;
+  featured?: boolean;
+  skillsCovered?: string[];
+  approvalStatus?: WorkshopApprovalStatus;
+  isApproved?: boolean;
+  isExpired?: boolean;
+  eligibility?: string;
+  certificateInfo?: string;
+  officialSource?: string;
+  verificationStatus?: string;
+  verifiedBy?: string;
+  lastCheckedDate?: string;
+}
 
 export type WorkshopVerificationLabel =
   | 'Verified'
@@ -778,7 +813,7 @@ export function filterWorkshops(
         mapWorkshopCategoryToCanonicalSubject(w.category).toLowerCase().includes(q);
       const venueMatch = (w.venue || w.location || '').toLowerCase().includes(q);
       const eligibilityMatch = (w.eligibility || '').toLowerCase().includes(q);
-      const skillsMatch = (w.skillsCovered || []).some((s) => s.toLowerCase().includes(q));
+      const skillsMatch = (w.skillsCovered || []).some((s: string) => s.toLowerCase().includes(q));
       if (
         !titleMatch &&
         !descMatch &&

@@ -465,8 +465,10 @@ describe('PHASE 07 — Job Verification and Application System', () => {
     });
 
     test('bionexaDb.verifyJob clears lastVerificationDate when reset to Pending Verification', () => {
+      const testJobId = 'phase7-db-verify-test';
+      bionexaDb.deleteJob(testJobId);
       const created = bionexaDb.createJob({
-        id: 'phase7-db-verify-test',
+        id: testJobId,
         title: 'Phase 7 Audit Job',
         employer: 'CSIR-IGIB',
         location: 'New Delhi',
@@ -492,22 +494,24 @@ describe('PHASE 07 — Job Verification and Application System', () => {
         isApproved: false,
       });
 
-      assert.equal(created.verificationStatus, 'Pending Verification');
-      assert.equal(created.lastVerificationDate, '');
+      try {
+        assert.equal(created.verificationStatus, 'Pending Verification');
+        assert.equal(created.lastVerificationDate, '');
 
-      const reset = bionexaDb.verifyJob(
-        created.id,
-        'admin@bionexa.org',
-        'Pending Verification',
-        'Queued for re-audit',
-        '2026-03-09'
-      );
-      assert.ok(reset);
-      assert.equal(reset.verificationStatus, 'Pending Verification');
-      assert.equal(reset.isVerified, false);
-      assert.equal(reset.lastVerificationDate, '');
-
-      bionexaDb.deleteJob(created.id);
+        const reset = bionexaDb.verifyJob(
+          created.id,
+          'admin@bionexa.org',
+          'Pending Verification',
+          'Queued for re-audit',
+          '2026-03-09'
+        );
+        assert.ok(reset);
+        assert.equal(reset.verificationStatus, 'Pending Verification');
+        assert.equal(reset.isVerified, false);
+        assert.equal(reset.lastVerificationDate, '');
+      } finally {
+        bionexaDb.deleteJob(created.id);
+      }
     });
   });
 });

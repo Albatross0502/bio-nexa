@@ -41,12 +41,12 @@ export const WelcomeLandingPage: React.FC<WelcomeLandingPageProps> = ({ onEnter 
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="welcome-heading"
       className={`fixed inset-0 z-50 overflow-y-auto overflow-x-hidden min-h-screen w-full flex flex-col justify-between items-center bg-gradient-to-b from-[#F2F7FC] via-[#E4F0FB] to-[#D5EAF9] selection:bg-teal-100 selection:text-teal-900 transition-all duration-500 ease-out ${
         isExiting ? 'opacity-0 scale-[1.02] pointer-events-none' : 'opacity-100 scale-100'
       }`}
-      style={{
-        fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif"
-      }}
     >
       {/* =========================================================================
           BACKGROUND SCIENTIFIC DECORATIONS & AMBIENT ATMOSPHERE
@@ -222,7 +222,7 @@ export const WelcomeLandingPage: React.FC<WelcomeLandingPageProps> = ({ onEnter 
           SECTION 2: TOP BRANDING SECTION
       ========================================================================== */}
       <header className="relative z-10 w-full pt-6 sm:pt-8 md:pt-10 px-4 flex flex-col items-center mix-blend-multiply">
-        <h1 className="sr-only">BIO-INEXA | Connecting Science. Creating Careers.</h1>
+        <h1 id="welcome-heading" className="sr-only">BIO-INEXA | Connecting Science. Creating Careers.</h1>
         <div className="flex flex-col items-center max-w-2xl mx-auto">
           {/* BIO-INEXA Brand Logo */}
           <picture>
@@ -244,7 +244,7 @@ export const WelcomeLandingPage: React.FC<WelcomeLandingPageProps> = ({ onEnter 
       {/* =========================================================================
           SECTION 3: MAIN WELCOME SECTION (ROBOT GUIDE + SPEECH BUBBLE)
       ========================================================================== */}
-      <main className="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 my-auto py-2 sm:py-4 flex flex-col items-center">
+      <div className="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 my-auto py-2 sm:py-4 flex flex-col items-center">
         <div className="w-full flex flex-col lg:flex-row items-center justify-center gap-6 sm:gap-8 lg:gap-10">
           {/* -------------------------------------------------------------------
               LEFT SIDE: 3D BIOTECHNOLOGY ROBOT GUIDE
@@ -419,7 +419,7 @@ export const WelcomeLandingPage: React.FC<WelcomeLandingPageProps> = ({ onEnter 
             <div className="h-px w-6 sm:w-16 md:w-24 bg-gradient-to-l from-transparent to-sky-300/80 flex-shrink" aria-hidden="true" />
           </div>
         </div>
-      </main>
+      </div>
 
       {/* Subtle Privacy & Session Notice */}
       <footer className="relative z-10 pb-4 px-4 text-center text-[11px] text-slate-600">

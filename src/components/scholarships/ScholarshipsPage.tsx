@@ -1,17 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award,
-  Search,
   Bookmark,
   ExternalLink,
   RotateCcw,
   BookOpen,
   ClipboardCheck,
-  AlertCircle,
   ShieldCheck,
   ArrowRight,
   Download,
   Globe,
+  Calendar,
+  GraduationCap,
+  MapPin,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
@@ -22,7 +23,6 @@ import {
   SCHOLARSHIP_DIRECTORY_LAST_VERIFIED,
   SCHOLARSHIP_FUNDING_TERMS_NOTE,
   SCHOLARSHIP_GUIDE_PDF_URL,
-  UNAVAILABLE_INFO_TEXT,
 } from '../../data/scholarshipDirectoryData';
 import {
   DEFAULT_SCHOLARSHIP_FILTERS,
@@ -31,9 +31,14 @@ import {
   getScholarshipFilterFacets,
   hasActiveScholarshipFilters,
 } from '../../services/scholarships/scholarshipDirectoryEngine';
+import {
+  sortScholarships,
+  type ScholarshipSortOption,
+} from '../../services/opportunities/opportunitySortHelpers';
 import type { ScholarshipFilterState } from '../../types/scholarshipDirectory';
 import { MastersCoursesDirectorySection } from './MastersCoursesDirectorySection';
 import { ApplicationGuidanceSection } from './ApplicationGuidanceSection';
+import { Badge, Button, EmptyState, NoticeBanner, SearchField } from '../ui';
 
 export type ScholarshipHubSection = 'directory' | 'masters-courses' | 'guidance';
 
@@ -48,6 +53,7 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
 
   const [activeSection, setActiveSection] = useState<ScholarshipHubSection>(initialSection);
   const [filters, setFilters] = useState<ScholarshipFilterState>(DEFAULT_SCHOLARSHIP_FILTERS);
+  const [sortBy, setSortBy] = useState<ScholarshipSortOption>('recommended');
 
   useEffect(() => {
     setActiveSection(initialSection);
@@ -79,10 +85,10 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
   }, [currentPath, navigate]);
 
   const facets = useMemo(() => getScholarshipFilterFacets(SCHOLARSHIP_DIRECTORY_ITEMS), []);
-  const filteredScholarships = useMemo(
-    () => filterScholarships(SCHOLARSHIP_DIRECTORY_ITEMS, filters),
-    [filters]
-  );
+  const filteredScholarships = useMemo(() => {
+    const matched = filterScholarships(SCHOLARSHIP_DIRECTORY_ITEMS, filters);
+    return sortScholarships(matched, sortBy);
+  }, [filters, sortBy]);
 
   const indianCount = useMemo(
     () => SCHOLARSHIP_DIRECTORY_ITEMS.filter((s) => s.category === 'Indian Scholarships').length,
@@ -94,7 +100,7 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
     []
   );
 
-  const filtersActive = hasActiveScholarshipFilters(filters);
+  const filtersActive = hasActiveScholarshipFilters(filters) || sortBy !== 'recommended';
 
   const switchSection = (sec: ScholarshipHubSection) => {
     setActiveSection(sec);
@@ -105,39 +111,43 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
 
   const resetFilters = () => {
     setFilters(DEFAULT_SCHOLARSHIP_FILTERS);
+    setSortBy('recommended');
   };
 
-  const getStatusClass = (status: string) => {
+  const getStatusBadgeVariant = (status: string): 'open' | 'expired' | 'pending' | 'info' => {
     if (status === 'Open (Check Entry Rules)' || status === 'Calls Appearing') {
-      return 'text-emerald-700 dark:text-emerald-300';
+      return 'open';
     }
     if (status === 'Closed (Monitor Next Cycle)') {
-      return 'text-rose-700 dark:text-rose-300';
+      return 'expired';
     }
-    return 'text-amber-700 dark:text-amber-300';
+    if (status === 'Varies by Region / Institution' || status === 'Check Official Portal') {
+      return 'info';
+    }
+    return 'pending';
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-24 space-y-6">
+    <div className="bio-container py-6 sm:py-8 pb-24 space-y-6">
       {/* Page Header */}
-      <header className="border-b border-slate-200 dark:border-slate-800 pb-6 space-y-4">
+      <header className="border-b border-[#E3EAF1] dark:border-[#1E334D] pb-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-1.5 max-w-3xl">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-slate-500 dark:text-slate-400">
-              <span className="font-semibold text-[#14A3A0]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-[#5A6B82] dark:text-slate-400">
+              <span className="font-bold uppercase tracking-wider text-[#0F7A6E] dark:text-[#66DCCB]">
                 BIO-INEXA Education &amp; Funding Directory
               </span>
               <span className="hidden sm:inline" aria-hidden="true">·</span>
               <span className="inline-flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#14A3A0]" aria-hidden="true" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[#0F7A6E] dark:text-[#66DCCB]" aria-hidden="true" />
                 <span>Information checked: {SCHOLARSHIP_DIRECTORY_LAST_VERIFIED}</span>
               </span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B2A5B] dark:text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#071D38] dark:text-white tracking-tight">
               Biotechnology Scholarships — India &amp; Abroad
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-sm text-[#5A6B82] dark:text-slate-400 leading-relaxed">
               Verified Indian schemes, international scholarships across 15 destinations, biotechnology Master&apos;s course examples, eligibility guidance, interactive document checklist, and 2028 intake calendar.
             </p>
           </div>
@@ -146,9 +156,9 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
             href={SCHOLARSHIP_GUIDE_PDF_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-[#0B2A5B] dark:text-sky-300 transition-colors shrink-0 min-h-[42px]"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-white dark:bg-[#0D1B2E] hover:bg-[#F7FAFD] dark:hover:bg-[#12243B] text-xs font-semibold text-[#071D38] dark:text-slate-100 transition-colors shrink-0 min-h-[42px]"
           >
-            <Download className="w-4 h-4 text-[#14A3A0]" />
+            <Download className="w-4 h-4 text-[#0F7A6E] dark:text-[#66DCCB]" aria-hidden="true" />
             <span>Reference PDF Guide (7 Pages)</span>
           </a>
         </div>
@@ -162,10 +172,10 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
             type="button"
             onClick={() => switchSection('directory')}
             aria-current={activeSection === 'directory' ? 'page' : undefined}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer min-h-[42px] ${
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer min-h-[42px] ${
               activeSection === 'directory'
-                ? 'bg-[#0B2A5B] text-white'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                ? 'bg-[#071D38] text-white shadow-xs dark:bg-[#12385A]'
+                : 'bg-[#F0F6FA] dark:bg-[#12243B] text-[#13243B] dark:text-slate-200 hover:bg-[#E3EAF1] dark:hover:bg-[#1A3352]'
             }`}
           >
             <Award className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -176,10 +186,10 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
             type="button"
             onClick={() => switchSection('masters-courses')}
             aria-current={activeSection === 'masters-courses' ? 'page' : undefined}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer min-h-[42px] ${
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer min-h-[42px] ${
               activeSection === 'masters-courses'
-                ? 'bg-[#0B2A5B] text-white'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                ? 'bg-[#071D38] text-white shadow-xs dark:bg-[#12385A]'
+                : 'bg-[#F0F6FA] dark:bg-[#12243B] text-[#13243B] dark:text-slate-200 hover:bg-[#E3EAF1] dark:hover:bg-[#1A3352]'
             }`}
           >
             <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -190,10 +200,10 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
             type="button"
             onClick={() => switchSection('guidance')}
             aria-current={activeSection === 'guidance' ? 'page' : undefined}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer min-h-[42px] ${
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer min-h-[42px] ${
               activeSection === 'guidance'
-                ? 'bg-[#0B2A5B] text-white'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                ? 'bg-[#071D38] text-white shadow-xs dark:bg-[#12385A]'
+                : 'bg-[#F0F6FA] dark:bg-[#12243B] text-[#13243B] dark:text-slate-200 hover:bg-[#E3EAF1] dark:hover:bg-[#1A3352]'
             }`}
           >
             <ClipboardCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -220,22 +230,13 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
       {activeSection === 'directory' && (
         <div className="space-y-6" data-testid="scholarship-directory-section">
           {/* Verification & Current Date Notice */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
-            <div className="p-4 rounded-xl bg-[#F4F8FB] dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-start gap-2.5 text-slate-700 dark:text-slate-300 leading-relaxed">
-              <AlertCircle
-                className="w-4 h-4 text-[#1F6FB2] shrink-0 mt-0.5"
-                aria-hidden="true"
-              />
-              <div>
-                <strong className="text-[#0B2A5B] dark:text-sky-300">Funding Terms: </strong>
-                {SCHOLARSHIP_FUNDING_TERMS_NOTE}
-              </div>
-            </div>
-
-            <div className="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-800/60 flex items-start gap-2.5 text-amber-900 dark:text-amber-200 leading-relaxed">
-              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
-              <div>{SCHOLARSHIP_CURRENT_DATE_ALERT}</div>
-            </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <NoticeBanner tone="info" title="Funding Terms" className="text-xs sm:text-sm">
+              {SCHOLARSHIP_FUNDING_TERMS_NOTE}
+            </NoticeBanner>
+            <NoticeBanner tone="warning" title="Current Cycle Alert" className="text-xs sm:text-sm">
+              {SCHOLARSHIP_CURRENT_DATE_ALERT}
+            </NoticeBanner>
           </div>
 
           {/* Category Quick Selector */}
@@ -261,13 +262,19 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
                     setFilters((prev) => ({
                       ...prev,
                       category: tab.value,
-                      country: tab.value === 'Indian Scholarships' ? 'India' : prev.country === 'India' && tab.value === 'International Scholarships' ? 'all' : prev.country,
+                      country:
+                        tab.value === 'Indian Scholarships'
+                          ? 'India'
+                          : tab.value === 'all' ||
+                              (prev.country === 'India' && tab.value === 'International Scholarships')
+                            ? 'all'
+                            : prev.country,
                     }))
                   }
-                  className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer min-h-[38px] ${
+                  className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer min-h-[40px] ${
                     active
-                      ? 'bg-[#14A3A0] text-white'
-                      : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-[#14A3A0]'
+                      ? 'bg-[#0F7A6E] text-white shadow-xs'
+                      : 'bg-white dark:bg-[#0D1B2E] border border-[#E3EAF1] dark:border-[#1E334D] text-[#13243B] dark:text-slate-200 hover:border-[#26B7A5]'
                   }`}
                 >
                   {tab.label}
@@ -277,29 +284,20 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
           </div>
 
           {/* Search & All Combined Filters */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4">
+          <div className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-4 sm:p-5 space-y-4 shadow-[0_1px_2px_rgba(7,29,56,0.04)]">
             {/* Search Input + Fully/Partially Funded Toggle */}
             <div className="flex flex-col lg:flex-row gap-3">
-              <div className="flex-1 relative">
-                <label htmlFor="scholarship-search-input" className="sr-only">
-                  Search by scholarship name, country, or course
-                </label>
-                <Search
-                  className="w-4 h-4 text-slate-400 absolute left-3 top-3"
-                  aria-hidden="true"
-                />
-                <input
-                  id="scholarship-search-input"
-                  type="text"
-                  value={filters.search}
-                  onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
-                  placeholder="Search by scholarship name, country, or course (e.g. Erasmus, Italy, Bioinformatics, GAT-B)..."
-                  className="w-full pl-9 pr-3 py-2.5 text-xs sm:text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#14A3A0]"
-                />
-              </div>
+              <SearchField
+                id="scholarship-search-input"
+                value={filters.search}
+                onChange={(val) => setFilters((prev) => ({ ...prev, search: val }))}
+                placeholder="Search by scholarship name, country, or course (e.g. Erasmus, Italy, Bioinformatics, GAT-B)..."
+                ariaLabel="Search by scholarship name, country, or course"
+                className="flex-1"
+              />
 
               <div
-                className="flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800 shrink-0 self-start lg:self-auto"
+                className="flex items-center gap-1 p-1 rounded-xl bg-[#F0F6FA] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] shrink-0 self-start lg:self-auto"
                 role="group"
                 aria-label="Filter by funding coverage level"
               >
@@ -314,10 +312,10 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
                     key={val}
                     type="button"
                     onClick={() => setFilters((prev) => ({ ...prev, fundingTier: val }))}
-                    className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                       filters.fundingTier === val
-                        ? 'bg-white dark:bg-slate-700 text-[#0B2A5B] dark:text-white shadow-2xs'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-white dark:bg-[#071D38] text-[#071D38] dark:text-white shadow-2xs'
+                        : 'text-[#5A6B82] dark:text-slate-300 hover:text-[#13243B] dark:hover:text-white'
                     }`}
                   >
                     {label}
@@ -326,13 +324,13 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
               </div>
             </div>
 
-            {/* Dropdown Filter Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+            {/* Dropdown Filter Grid + Sort */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
               <select
                 aria-label="Filter by country"
                 value={filters.country}
                 onChange={(e) => setFilters((prev) => ({ ...prev, country: e.target.value }))}
-                className="px-3 py-2.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+                className="min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 focus:outline-none focus:border-[#0F7A6E]"
               >
                 <option value="all">All Countries</option>
                 {facets.countries.map((c) => (
@@ -346,7 +344,7 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
                 aria-label="Filter by degree level"
                 value={filters.degreeLevel}
                 onChange={(e) => setFilters((prev) => ({ ...prev, degreeLevel: e.target.value }))}
-                className="px-3 py-2.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+                className="min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 focus:outline-none focus:border-[#0F7A6E]"
               >
                 <option value="all">All Degree Levels</option>
                 {facets.degreeLevels.map((lvl) => (
@@ -360,7 +358,7 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
                 aria-label="Filter by funding type"
                 value={filters.fundingType}
                 onChange={(e) => setFilters((prev) => ({ ...prev, fundingType: e.target.value }))}
-                className="px-3 py-2.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+                className="min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 focus:outline-none focus:border-[#0F7A6E]"
               >
                 <option value="all">All Funding Types</option>
                 {facets.fundingTypes.map((ft) => (
@@ -376,7 +374,7 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
                 onChange={(e) =>
                   setFilters((prev) => ({ ...prev, applicationStatus: e.target.value }))
                 }
-                className="px-3 py-2.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+                className="min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 focus:outline-none focus:border-[#0F7A6E]"
               >
                 <option value="all">All Application Statuses</option>
                 {facets.applicationStatuses.map((st) => (
@@ -392,85 +390,92 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
                 onChange={(e) =>
                   setFilters((prev) => ({ ...prev, applicationYear: e.target.value }))
                 }
-                className="px-3 py-2.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+                className="min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 focus:outline-none focus:border-[#0F7A6E]"
               >
-                <option value="all">All Application Years</option>
+                <option value="all">All Application Cycles</option>
                 {facets.applicationYears.map((yr) => (
                   <option key={yr} value={yr}>
                     Cycle {yr}
                   </option>
                 ))}
               </select>
+
+              <select
+                aria-label="Sort scholarships"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as ScholarshipSortOption)}
+                className="min-h-[42px] px-3 py-2 text-xs font-semibold rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-white dark:bg-[#0D1B2E] text-[#071D38] dark:text-slate-100 focus:outline-none focus:border-[#0F7A6E]"
+              >
+                <option value="recommended">Sort: Recommended</option>
+                <option value="open_first">Sort: Open / Active First</option>
+                <option value="country">Sort: Country (A–Z)</option>
+                <option value="title">Sort: Name (A–Z)</option>
+              </select>
             </div>
 
             {/* Result Counter & Clear Filters */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E3EAF1] dark:border-[#1E334D]">
               <div
-                className="text-xs sm:text-sm text-slate-600 dark:text-slate-300"
+                className="text-xs sm:text-sm text-[#5A6B82] dark:text-slate-300"
                 data-testid="scholarship-result-counter"
               >
                 Showing{' '}
-                <strong className="font-mono tabular-nums text-[#0B2A5B] dark:text-sky-300">
+                <strong className="font-mono tabular-nums text-[#071D38] dark:text-sky-300">
                   {filteredScholarships.length}
                 </strong>{' '}
                 of{' '}
-                <strong className="font-mono tabular-nums text-slate-900 dark:text-white">
+                <strong className="font-mono tabular-nums text-[#13243B] dark:text-white">
                   {SCHOLARSHIP_DIRECTORY_ITEMS.length}
                 </strong>{' '}
                 {filteredScholarships.length === 1 ? 'scholarship' : 'scholarships'}
               </div>
 
               {filtersActive && (
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={resetFilters}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                  leadingIcon={<RotateCcw className="w-3.5 h-3.5" />}
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Clear Filters</span>
-                </button>
+                  Clear Filters
+                </Button>
               )}
             </div>
           </div>
 
           {/* Scholarship Cards Grid */}
           {filteredScholarships.length === 0 ? (
-            <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 space-y-3">
-              <Award className="w-8 h-8 mx-auto text-slate-400" />
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                No scholarships match your active filters
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-                Try clearing one or more filters or broadening your search keyword to view all 27 Indian and international programmes.
-              </p>
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="px-4 py-2 rounded-lg bg-[#0B2A5B] hover:bg-blue-900 text-white text-xs font-semibold cursor-pointer"
-              >
-                Clear Filters
-              </button>
-            </div>
+            <EmptyState
+              icon={<Award className="w-6 h-6" />}
+              title="No scholarships match your active filters"
+              description={`Try clearing one or more filters or broadening your search keyword to view all ${SCHOLARSHIP_DIRECTORY_ITEMS.length} Indian and international programmes.`}
+              actionLabel="Clear Filters"
+              onAction={resetFilters}
+            />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {filteredScholarships.map((sch) => {
                 const saved = isItemSaved(sch.id);
+                const statusVariant = getStatusBadgeVariant(sch.applicationStatus);
                 return (
                   <article
                     key={sch.id}
-                    className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-[#14A3A0] transition-colors p-5 flex flex-col justify-between gap-4"
+                    className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] hover:border-[#26B7A5]/70 shadow-[0_1px_2px_rgba(7,29,56,0.04)] hover:shadow-[0_8px_24px_rgba(7,29,56,0.08)] transition-all p-5 flex flex-col justify-between gap-4"
                   >
-                    <div className="space-y-3">
-                      {/* Clean unboxed top metadata line */}
+                    <div className="space-y-3.5">
+                      {/* Top Badges + Bookmark */}
                       <div className="flex items-start justify-between gap-2">
-                        <div className="text-xs text-slate-500 dark:text-slate-400 leading-snug">
-                          <span className="font-semibold text-[#14A3A0]">{sch.country}</span>
-                          <span aria-hidden="true"> · </span>
-                          <span>{sch.category === 'Indian Scholarships' ? 'Indian Scheme' : 'International'}</span>
-                          <span aria-hidden="true"> · </span>
-                          <span className="font-semibold text-[#0B2A5B] dark:text-sky-300">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge
+                            variant={sch.category === 'Indian Scholarships' ? 'verified' : 'info'}
+                            icon={<MapPin className="w-3 h-3" />}
+                          >
+                            {sch.country}
+                          </Badge>
+                          <Badge variant={sch.fundingTier === 'fully_funded' ? 'funded' : 'partial'}>
                             {sch.fundingTier === 'fully_funded' ? 'Fully Funded' : 'Partially Funded'}
-                          </span>
+                          </Badge>
                         </div>
 
                         <button
@@ -483,73 +488,85 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
                             })
                           }
                           aria-label={saved ? `Remove ${sch.name} from saved` : `Save ${sch.name}`}
-                          className={`p-1.5 rounded-lg border shrink-0 cursor-pointer transition-colors ${
+                          className={`p-2 rounded-xl border shrink-0 cursor-pointer transition-colors ${
                             saved
-                              ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 border-amber-200 dark:border-amber-800'
-                              : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 border-slate-200 dark:border-slate-700'
+                              ? 'bg-[#FFFBEB] dark:bg-amber-950/40 text-amber-600 border-amber-300 dark:border-amber-800'
+                              : 'text-[#5A6B82] hover:text-[#13243B] dark:hover:text-slate-100 border-[#E3EAF1] dark:border-[#1E334D]'
                           }`}
                         >
                           <Bookmark className="w-4 h-4" fill={saved ? 'currentColor' : 'none'} />
                         </button>
                       </div>
 
-                      {/* Scholarship Title */}
-                      <h2 className="text-base font-bold text-[#0B2A5B] dark:text-white leading-snug">
-                        <button
-                          type="button"
-                          onClick={() => navigate(`/scholarships/${sch.slug}`)}
-                          className="text-left hover:text-[#14A3A0] transition-colors cursor-pointer"
-                        >
-                          {sch.name}
-                        </button>
-                      </h2>
+                      {/* Scholarship Title & Category */}
+                      <div>
+                        <p className="text-xs font-medium text-[#5A6B82] dark:text-slate-400 mb-1">
+                          {sch.category === 'Indian Scholarships'
+                            ? 'Indian Government / National Scheme'
+                            : 'International Scholarship'}
+                        </p>
+                        <h2 className="text-base font-bold text-[#071D38] dark:text-white leading-snug">
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/scholarships/${sch.slug}`)}
+                            className="text-left hover:text-[#0F7A6E] dark:hover:text-[#66DCCB] transition-colors cursor-pointer"
+                          >
+                            {sch.name}
+                          </button>
+                        </h2>
+                      </div>
 
                       {/* Funding Amount & Type */}
-                      <div className="p-3 rounded-xl bg-[#F4F8FB] dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/80 space-y-1">
-                        <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      <div className="p-3.5 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] space-y-1">
+                        <div className="text-[11px] font-semibold uppercase tracking-wide text-[#5A6B82] dark:text-slate-400">
                           {sch.fundingType}
                         </div>
-                        <div className="text-xs font-bold text-[#0B2A5B] dark:text-sky-200 leading-snug">
+                        <div className="text-xs sm:text-[13px] font-bold text-[#071D38] dark:text-sky-200 leading-snug">
                           {sch.fundingAmount}
                         </div>
                       </div>
 
                       {/* Degree Level & Eligibility Summary */}
                       <div className="space-y-1.5 text-xs">
-                        <div className="text-slate-700 dark:text-slate-200">
-                          <strong className="text-slate-900 dark:text-white">Degree Level:</strong>{' '}
-                          {sch.eligibleDegreeLevels.join(', ')}
+                        <div className="flex items-start gap-1.5 text-[#13243B] dark:text-slate-200">
+                          <GraduationCap className="w-3.5 h-3.5 text-[#0F7A6E] dark:text-[#66DCCB] shrink-0 mt-0.5" aria-hidden="true" />
+                          <span>
+                            <strong className="font-semibold">Level:</strong>{' '}
+                            {sch.eligibleDegreeLevels.join(', ')}
+                          </span>
                         </div>
-                        <p className="text-slate-600 dark:text-slate-400 line-clamp-3 leading-relaxed">
+                        <p className="text-[#5A6B82] dark:text-slate-400 line-clamp-3 leading-relaxed">
                           {sch.eligibilitySummary}
                         </p>
                       </div>
 
                       {/* Period & Status */}
-                      <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1 text-xs">
+                      <div className="pt-3 border-t border-[#E3EAF1] dark:border-[#1E334D] space-y-2 text-xs">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-slate-500 dark:text-slate-400">Status</span>
-                          <span className={`font-semibold text-right ${getStatusClass(sch.applicationStatus)}`}>
-                            {sch.applicationStatus}
-                          </span>
+                          <span className="text-[#5A6B82] dark:text-slate-400 font-medium">Status</span>
+                          <Badge variant={statusVariant}>{sch.applicationStatus}</Badge>
                         </div>
-                        <div className="text-slate-600 dark:text-slate-400 leading-snug">
-                          <strong className="text-slate-700 dark:text-slate-300">Period:</strong>{' '}
-                          {sch.applicationPeriod}
+                        <div className="flex items-start gap-1.5 text-[#5A6B82] dark:text-slate-400 leading-snug">
+                          <Calendar className="w-3.5 h-3.5 text-[#0F7A6E] dark:text-[#66DCCB] shrink-0 mt-0.5" aria-hidden="true" />
+                          <span>
+                            <strong className="text-[#13243B] dark:text-slate-200">Period:</strong>{' '}
+                            {sch.applicationPeriod}
+                          </span>
                         </div>
                       </div>
                     </div>
 
                     {/* Actions Footer */}
-                    <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                      <button
+                    <div className="pt-3 border-t border-[#E3EAF1] dark:border-[#1E334D] flex items-center justify-between gap-2">
+                      <Button
                         type="button"
+                        variant="navy"
+                        size="sm"
                         onClick={() => navigate(`/scholarships/${sch.slug}`)}
-                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0B2A5B] hover:bg-blue-900 text-white text-xs font-semibold transition-colors cursor-pointer min-h-[38px]"
+                        trailingIcon={<ArrowRight className="w-3.5 h-3.5" />}
                       >
-                        <span>View Details</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
+                        View Details
+                      </Button>
 
                       {sch.officialWebsite ? (
                         <a
@@ -557,14 +574,14 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`Official website for ${sch.name}`}
-                          className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#14A3A0] hover:text-[#14A3A0] transition-colors min-h-[38px]"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#CBD8E4] dark:border-[#2B4566] text-xs font-semibold text-[#13243B] dark:text-slate-200 hover:border-[#0F7A6E] hover:text-[#0F7A6E] dark:hover:text-[#66DCCB] transition-colors min-h-[36px]"
                         >
                           <Globe className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Official Site</span>
                           <ExternalLink className="w-3 h-3" aria-hidden="true" />
                         </a>
                       ) : (
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 text-right">
+                        <span className="text-[11px] font-medium text-[#5A6B82] dark:text-slate-400 text-right">
                           Check Official Portal
                         </span>
                       )}
@@ -580,39 +597,41 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
             <button
               type="button"
               onClick={() => switchSection('masters-courses')}
-              className="text-left p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#14A3A0] transition-colors flex items-center justify-between gap-3 cursor-pointer"
+              className="text-left p-5 rounded-2xl border border-[#CFE5FC] dark:border-[#1D3E66] bg-[#EDF6FF] dark:bg-[#0F233D] hover:border-[#26B7A5] transition-colors flex items-center justify-between gap-3 cursor-pointer"
             >
               <div className="space-y-1">
-                <div className="text-sm font-bold text-[#0B2A5B] dark:text-white">
+                <div className="text-sm font-bold text-[#071D38] dark:text-white">
                   Explore Biotechnology Master&apos;s Courses Abroad ({MASTERS_COURSES_ITEMS.length})
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-400">
+                <p className="text-xs text-[#5A6B82] dark:text-slate-300">
                   Compare programmes in Italy, Germany, Ireland, and Taiwan with subjects and scholarship routes.
                 </p>
               </div>
-              <ArrowRight className="w-4 h-4 text-[#14A3A0] shrink-0" />
+              <ArrowRight className="w-4 h-4 text-[#0F7A6E] dark:text-[#66DCCB] shrink-0" />
             </button>
 
             <button
               type="button"
               onClick={() => switchSection('guidance')}
-              className="text-left p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#14A3A0] transition-colors flex items-center justify-between gap-3 cursor-pointer"
+              className="text-left p-5 rounded-2xl border border-[#C5ECE2] dark:border-[#18494A] bg-[#EBF9F5] dark:bg-[#0C292A] hover:border-[#26B7A5] transition-colors flex items-center justify-between gap-3 cursor-pointer"
             >
               <div className="space-y-1">
-                <div className="text-sm font-bold text-[#0B2A5B] dark:text-white">
+                <div className="text-sm font-bold text-[#071D38] dark:text-white">
                   Eligibility Guide, Document Checklist &amp; 2028 Calendar
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-400">
+                <p className="text-xs text-[#5A6B82] dark:text-slate-300">
                   Track all 12 application documents locally and plan your 2028 Master&apos;s intake timeline.
                 </p>
               </div>
-              <ArrowRight className="w-4 h-4 text-[#14A3A0] shrink-0" />
+              <ArrowRight className="w-4 h-4 text-[#0F7A6E] dark:text-[#66DCCB] shrink-0" />
             </button>
           </div>
 
           {/* Disclaimer */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-            <strong>Disclaimer (Checked {SCHOLARSHIP_DIRECTORY_LAST_VERIFIED}):</strong>{' '}
+          <div className="p-4 rounded-xl bg-[#F7FAFD] dark:bg-[#0D1B2E] border border-[#E3EAF1] dark:border-[#1E334D] text-xs text-[#5A6B82] dark:text-slate-400 leading-relaxed">
+            <strong className="text-[#13243B] dark:text-slate-200">
+              Disclaimer (Checked {SCHOLARSHIP_DIRECTORY_LAST_VERIFIED}):
+            </strong>{' '}
             {SCHOLARSHIP_DISCLAIMER_TEXT}
           </div>
         </div>

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { companyApi } from '../../services/company/companyApiClient';
+import { formatUserFriendlyError } from '../../services/opportunities/opportunityJourneyHelpers';
 
 export type CompanyAuthMode = 'login' | 'register' | 'verify' | 'reset';
 
@@ -124,7 +125,7 @@ export const CompanyAuthPage: React.FC<CompanyAuthPageProps> = ({
           setSuccessMsg(res.message || 'Your company work email has been verified.');
         } catch (err: any) {
           if (!cancelled) {
-            setErrorMsg(err?.message || 'Unable to verify work email token.');
+            setErrorMsg(formatUserFriendlyError(err, 'Unable to verify your work email link. Please request a new token.'));
           }
         } finally {
           if (!cancelled) setIsLoading(false);
@@ -181,7 +182,7 @@ export const CompanyAuthPage: React.FC<CompanyAuthPageProps> = ({
       addToast(`Signed in to ${res.company.organizationName}.`, 'success');
       navigate('/dashboard-company');
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Sign in failed. Please verify your employer credentials.');
+      setErrorMsg(formatUserFriendlyError(err, 'Sign in failed. Please check your work email and password and try again.'));
       if (typeof err?.retryAfterSec === 'number') setRetryAfterSec(err.retryAfterSec);
     } finally {
       setIsLoading(false);
@@ -260,7 +261,7 @@ export const CompanyAuthPage: React.FC<CompanyAuthPageProps> = ({
       );
       navigate('/dashboard-company');
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Unable to register organization account.');
+      setErrorMsg(formatUserFriendlyError(err, 'Unable to register your organization right now. Please review your details and try again.'));
       if (typeof err?.retryAfterSec === 'number') setRetryAfterSec(err.retryAfterSec);
     } finally {
       setIsLoading(false);
@@ -287,7 +288,7 @@ export const CompanyAuthPage: React.FC<CompanyAuthPageProps> = ({
       setSuccessMsg(res.message || 'Company work email verified.');
       addToast('Company work email verified successfully!', 'success');
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Verification token is invalid or expired.');
+      setErrorMsg(formatUserFriendlyError(err, 'Verification token is invalid or expired.'));
     } finally {
       setIsLoading(false);
     }
@@ -313,7 +314,7 @@ export const CompanyAuthPage: React.FC<CompanyAuthPageProps> = ({
         setResetToken(res.devResetToken);
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Unable to process password reset request.');
+      setErrorMsg(formatUserFriendlyError(err, 'Unable to process your password reset request right now.'));
       if (typeof err?.retryAfterSec === 'number') setRetryAfterSec(err.retryAfterSec);
     } finally {
       setIsLoading(false);
@@ -346,7 +347,7 @@ export const CompanyAuthPage: React.FC<CompanyAuthPageProps> = ({
       setSuccessMsg(res.message);
       addToast('Employer password updated. Please sign in with your new password.', 'success');
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Unable to reset password. Token may be invalid or expired.');
+      setErrorMsg(formatUserFriendlyError(err, 'Unable to reset your password. The reset token may have expired.'));
     } finally {
       setIsLoading(false);
     }
@@ -363,47 +364,47 @@ export const CompanyAuthPage: React.FC<CompanyAuthPageProps> = ({
 
   const headerSubtitle =
     mode === 'register'
-      ? 'Create an authenticated organization account to submit life sciences openings, manage application destinations, and complete employer identity verification.'
+      ? 'Create an organization account to post biotechnology openings, manage application links, and request Verified Employer status.'
       : mode === 'verify'
-      ? 'Verify your organization email address to unlock job submissions and employer identity verification.'
+      ? 'Verify your organization email address to unlock job submissions and employer verification.'
       : mode === 'reset'
-      ? 'Securely reset your employer account password and revoke all prior active sessions.'
-      : 'Sign in with your organization account to manage biotechnology openings, verification status, and audit logs.';
+      ? 'Reset your employer account password and sign out all active sessions.'
+      : 'Sign in with your organization account to publish and manage biotechnology openings.';
 
   return (
-    <div className="min-h-[78vh] flex items-center justify-center px-4 py-10">
+    <div className="min-h-[78vh] flex items-center justify-center px-4 py-10 bg-[#F7FAFD] dark:bg-[#07111F]">
       <div
         className={`w-full ${
           mode === 'register' ? 'max-w-2xl' : 'max-w-md'
-        } bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden`}
+        } bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] shadow-lg overflow-hidden`}
       >
         {/* Top Branded Header Banner */}
-        <div className="bg-gradient-to-r from-slate-950 via-[#0B2A5B] to-slate-950 p-6 text-white text-center relative overflow-hidden">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 mb-3 shadow-inner">
+        <div className="bg-[#071D38] p-6 text-white text-center relative overflow-hidden">
+          <div className="inline-flex items-center justify-center w-13 h-13 rounded-2xl bg-white/10 border border-white/15 mb-3">
             {mode === 'reset' ? (
-              <KeyRound className="w-7 h-7 text-teal-300" />
+              <KeyRound className="w-6 h-6 text-[#26B7A5]" aria-hidden="true" />
             ) : mode === 'verify' ? (
-              <ShieldCheck className="w-7 h-7 text-teal-300" />
+              <ShieldCheck className="w-6 h-6 text-[#26B7A5]" aria-hidden="true" />
             ) : (
-              <Building2 className="w-7 h-7 text-teal-300" />
+              <Building2 className="w-6 h-6 text-[#26B7A5]" aria-hidden="true" />
             )}
           </div>
           <h1 className="text-xl font-bold tracking-tight text-white">{headerTitle}</h1>
-          <p className="text-xs text-slate-300 mt-1 max-w-md mx-auto leading-relaxed">
+          <p className="text-xs text-slate-300 mt-1.5 max-w-md mx-auto leading-relaxed">
             {headerSubtitle}
           </p>
         </div>
 
         {/* Mode Switch Tabs */}
         {(mode === 'login' || mode === 'register') && (
-          <div className="grid grid-cols-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-1.5 gap-1.5">
+          <div className="grid grid-cols-2 border-b border-[#E3EAF1] dark:border-[#1E334D] bg-[#F7FAFD] dark:bg-[#12243B] p-1.5 gap-1.5">
             <button
               type="button"
               onClick={() => switchMode('login')}
               className={`py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
                 mode === 'login'
-                  ? 'bg-white dark:bg-slate-800 text-[#0B2A5B] dark:text-sky-300 shadow-xs border border-slate-200 dark:border-slate-700'
-                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                  ? 'bg-white dark:bg-[#0D1B2E] text-[#071D38] dark:text-[#66DCCB] shadow-xs border border-[#CBD8E4] dark:border-[#2B4566]'
+                  : 'text-[#5A6B82] hover:text-[#071D38] dark:hover:text-slate-200'
               }`}
             >
               Employer Sign In
@@ -413,8 +414,8 @@ export const CompanyAuthPage: React.FC<CompanyAuthPageProps> = ({
               onClick={() => switchMode('register')}
               className={`py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
                 mode === 'register'
-                  ? 'bg-white dark:bg-slate-800 text-[#0B2A5B] dark:text-sky-300 shadow-xs border border-slate-200 dark:border-slate-700'
-                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                  ? 'bg-white dark:bg-[#0D1B2E] text-[#071D38] dark:text-[#66DCCB] shadow-xs border border-[#CBD8E4] dark:border-[#2B4566]'
+                  : 'text-[#5A6B82] hover:text-[#071D38] dark:hover:text-slate-200'
               }`}
             >
               Register Organization
@@ -517,7 +518,7 @@ export const CompanyAuthPage: React.FC<CompanyAuthPageProps> = ({
               <button
                 type="submit"
                 disabled={isLoading || (retryAfterSec !== null && retryAfterSec > 0)}
-                className="w-full py-3 px-4 bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] hover:from-blue-900 hover:to-teal-700 disabled:opacity-60 text-white font-bold text-xs rounded-xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3 px-4 bg-[#0F7A6E] hover:bg-[#0C655B] disabled:opacity-60 text-white font-bold text-xs rounded-xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
               >
                 {isLoading ? (
                   <span>Signing In...</span>
@@ -850,7 +851,7 @@ export const CompanyAuthPage: React.FC<CompanyAuthPageProps> = ({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 px-4 bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] hover:from-blue-900 hover:to-teal-700 disabled:opacity-60 text-white font-bold text-xs rounded-xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3 px-4 bg-[#0F7A6E] hover:bg-[#0C655B] disabled:opacity-60 text-white font-bold text-xs rounded-xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
               >
                 {isLoading ? (
                   <span>Registering Organization...</span>
@@ -875,7 +876,7 @@ export const CompanyAuthPage: React.FC<CompanyAuthPageProps> = ({
                   <button
                     type="button"
                     onClick={() => navigate(isCompanyAuthenticated ? '/dashboard-company' : '/company/login')}
-                    className="w-full py-3 px-4 bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] text-white font-bold rounded-xl cursor-pointer"
+                    className="w-full py-3 px-4 bg-[#0F7A6E] hover:bg-[#0C655B] text-white font-bold rounded-xl cursor-pointer"
                   >
                     {isCompanyAuthenticated ? 'Go to Employer Dashboard' : 'Continue to Employer Sign In'}
                   </button>
@@ -902,7 +903,7 @@ export const CompanyAuthPage: React.FC<CompanyAuthPageProps> = ({
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full py-3 px-4 bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] text-white font-bold rounded-xl cursor-pointer"
+                    className="w-full py-3 px-4 bg-[#0F7A6E] hover:bg-[#0C655B] text-white font-bold rounded-xl cursor-pointer"
                   >
                     {isLoading ? 'Verifying...' : 'Verify Work Email'}
                   </button>
@@ -932,7 +933,7 @@ export const CompanyAuthPage: React.FC<CompanyAuthPageProps> = ({
                       setResetCompleted(false);
                       switchMode('login');
                     }}
-                    className="w-full py-3 px-4 bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] text-white font-bold rounded-xl cursor-pointer"
+                    className="w-full py-3 px-4 bg-[#0F7A6E] hover:bg-[#0C655B] text-white font-bold rounded-xl cursor-pointer"
                   >
                     Sign In with New Password
                   </button>
@@ -982,7 +983,7 @@ export const CompanyAuthPage: React.FC<CompanyAuthPageProps> = ({
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full py-3 px-4 bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] hover:from-blue-900 hover:to-teal-700 disabled:opacity-60 text-white font-bold rounded-xl cursor-pointer"
+                    className="w-full py-3 px-4 bg-[#0F7A6E] hover:bg-[#0C655B] disabled:opacity-60 text-white font-bold rounded-xl cursor-pointer"
                   >
                     {isLoading ? 'Generating Reset Token...' : 'Request Password Reset'}
                   </button>
@@ -1076,7 +1077,7 @@ export const CompanyAuthPage: React.FC<CompanyAuthPageProps> = ({
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full py-3 px-4 bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] text-white font-bold rounded-xl cursor-pointer"
+                    className="w-full py-3 px-4 bg-[#0F7A6E] hover:bg-[#0C655B] text-white font-bold rounded-xl cursor-pointer"
                   >
                     {isLoading ? 'Updating Password...' : 'Confirm Password Reset'}
                   </button>
@@ -1094,15 +1095,15 @@ export const CompanyAuthPage: React.FC<CompanyAuthPageProps> = ({
           )}
 
           {/* Footer Security Disclosure */}
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
-            <span className="flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-teal-600" />
-              Role-Isolated Employer Auth
+          <div className="pt-4 border-t border-[#E3EAF1] dark:border-[#1E334D] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5A6B82] dark:text-slate-400">
+            <span className="flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#0F7A6E]" aria-hidden="true" />
+              <span>Dedicated Employer Account</span>
             </span>
             <button
               type="button"
               onClick={() => navigate('/student/login')}
-              className="text-[#0B2A5B] dark:text-sky-400 font-semibold hover:underline cursor-pointer"
+              className="text-[#0F7A6E] dark:text-[#66DCCB] font-semibold hover:underline cursor-pointer"
             >
               Student Portal &rarr;
             </button>

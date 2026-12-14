@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Layers,
   Briefcase,
@@ -16,6 +16,7 @@ import {
   shouldShowUniversalOpportunityNav,
   type OpportunityNavId,
 } from '../../utils/opportunityNav';
+import { parseRoute } from '../../utils/routeMatcher';
 
 const NAV_ICON_MAP: Record<OpportunityNavId, LucideIcon> = {
   opportunities: Layers,
@@ -29,22 +30,42 @@ const NAV_ICON_MAP: Record<OpportunityNavId, LucideIcon> = {
 
 export const UniversalOpportunityNav: React.FC = () => {
   const { currentPath, navigate } = useApp();
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const activeLinkRef = useRef<HTMLAnchorElement | null>(null);
 
-  const isVisible = shouldShowUniversalOpportunityNav(currentPath);
+  const parsed = parseRoute(currentPath || '/');
+  const isHome = parsed.route === 'home';
+  const isVisible = !isHome && shouldShowUniversalOpportunityNav(currentPath);
   const activeId = getActiveOpportunityNavId(currentPath);
 
+  useEffect(() => {
+    if (!isVisible) return;
+    const container = scrollContainerRef.current;
+    const activeEl = activeLinkRef.current;
+    if (!container || !activeEl) return;
+    const targetLeft = Math.max(
+      0,
+      activeEl.offsetLeft - (container.clientWidth - activeEl.clientWidth) / 2
+    );
+    container.scrollLeft = targetLeft;
+  }, [activeId, isVisible]);
+
+  // Avoid duplicating the primary navigation bar on the redesigned Homepage
   if (!isVisible) return null;
 
   return (
     <div
       data-testid="universal-opportunity-nav"
-      className="w-full bg-[#F4F8FB]/95 dark:bg-slate-950 border-b border-slate-200/80 dark:border-slate-800/80 transition-colors"
+      className="w-full bg-[#F7FAFD] dark:bg-[#0A1626] border-b border-[#E3EAF1] dark:border-[#1E334D] transition-colors"
     >
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 sm:py-2.5">
-        <div className="p-1.5 bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs">
+      <div className="bio-container py-2 sm:py-2.5">
+        <div
+          ref={scrollContainerRef}
+          className="p-1 bg-white dark:bg-[#0D1B2E] rounded-xl border border-[#E3EAF1] dark:border-[#1E334D] overflow-x-auto"
+        >
           <nav
             aria-label="Universal opportunity navigation"
-            className="flex flex-wrap lg:flex-nowrap items-center gap-1 sm:gap-1.5 lg:gap-2"
+            className="flex flex-nowrap items-center gap-1 sm:gap-1.5 min-w-max"
           >
             {UNIVERSAL_OPPORTUNITY_NAV_ITEMS.map((item) => {
               const Icon = NAV_ICON_MAP[item.id];
@@ -53,6 +74,7 @@ export const UniversalOpportunityNav: React.FC = () => {
               return (
                 <a
                   key={item.id}
+                  ref={isActive ? activeLinkRef : undefined}
                   href={item.path}
                   aria-current={isActive ? 'page' : undefined}
                   onClick={(e) => {
@@ -62,15 +84,15 @@ export const UniversalOpportunityNav: React.FC = () => {
                     e.preventDefault();
                     navigate(item.path);
                   }}
-                  className={`whitespace-nowrap inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg sm:rounded-full text-[11px] sm:text-[13px] font-semibold transition-all duration-150 cursor-pointer ${
+                  className={`whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg text-xs sm:text-[13px] font-semibold transition-colors duration-150 cursor-pointer ${
                     isActive
-                      ? 'bg-[#0B2A5B] text-white shadow-xs'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#0B2A5B] dark:hover:text-white'
+                      ? 'bg-[#071D38] dark:bg-[#0F7A6E] text-white'
+                      : 'text-[#13243B] dark:text-slate-300 hover:bg-[#F7FAFD] dark:hover:bg-[#12243B] hover:text-[#0F7A6E] dark:hover:text-[#66DCCB]'
                   }`}
                 >
                   <Icon
-                    className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${
-                      isActive ? 'text-white' : 'text-slate-500 dark:text-slate-400'
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      isActive ? 'text-[#66DCCB] dark:text-white' : 'text-[#5A6B82] dark:text-slate-400'
                     }`}
                     aria-hidden="true"
                   />

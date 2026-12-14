@@ -14,6 +14,14 @@ import {
 import { Job } from '../../types';
 import { bionexaApi } from '../../services/api/bionexaApiClient';
 import { NotFoundPage } from '../pages/NotFoundPage';
+import { Badge, Button, LoadingState, NoticeBanner } from '../ui';
+import {
+  describeDeadlineStatus,
+  describeVerificationTrust,
+  formatUserFriendlyError,
+  getOpportunityNextSteps,
+  hasMeaningfulValue,
+} from '../../services/opportunities/opportunityJourneyHelpers';
 import {
   applyDocumentSeo,
   buildJobDetailSeoMetadata,
@@ -55,7 +63,7 @@ interface JobDetailPageProps {
 }
 
 export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
-  const { jobs, isItemSaved, toggleSaveItem, recordExternalApplicationRedirect, applyToJob, addReport, addToast, currentUser, navigate } = useApp();
+  const { jobs, isItemSaved, toggleSaveItem, recordExternalApplicationRedirect, applyToJob, addReport, addToast, currentUser, isStudentAuthenticated, navigate } = useApp();
 
   // Resolve job from state and seed sources
   const inMemoryJob = useMemo<UnifiedJob | null>(() => {
@@ -243,8 +251,8 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
 
   if (!job && isLoadingJob) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-20 text-center text-sm text-slate-500 dark:text-slate-400">
-        Loading job verification record...
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <LoadingState label="Loading opportunity details and verification status..." />
       </div>
     );
   }
@@ -252,9 +260,9 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
   // If job was not found in any source -> render dedicated 404
   if (!job) {
     return (
-      <NotFoundPage 
+      <NotFoundPage
         title="Job Opening Not Found"
-        message={`The job listing with identifier "${jobId}" could not be located. It may have expired, been filled, or removed by the hiring organization.`}
+        message={`We could not find a live listing matching "${jobId}". It may have expired, been filled, or been removed by the hiring organization.`}
         requestedResource={jobId}
       />
     );
@@ -262,6 +270,26 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
 
   const isSaved = isItemSaved(job.id);
   const isApplyActionable = isApplicationLinkActionable(job);
+  const hasSalary = hasMeaningfulValue(job.salary);
+  const hasExperience = hasMeaningfulValue(job.experienceLevel);
+  const hasQualification = hasMeaningfulValue(job.qualification);
+  const deadlineMeta = describeDeadlineStatus({
+    deadline: job.deadline,
+    isExpired: job.isExpired || job.verificationStatus === 'Expired',
+    daysLeft: job.daysLeft,
+  });
+  const trustMeta = describeVerificationTrust({
+    status: job.verificationStatus,
+    isExpired: job.isExpired || job.verificationStatus === 'Expired',
+    providerName: job.sourceName || job.employer,
+  });
+  const nextSteps = getOpportunityNextSteps({
+    type: 'job',
+    isActionable: isApplyActionable,
+    isExpired: job.isExpired || job.verificationStatus === 'Expired',
+    destinationDomain: destinationInfo?.domain || null,
+    isAuthenticated: isStudentAuthenticated,
+  });
 
   const handleShare = () => {
     const url = `${window.location.origin}/jobs/${job.id}`;
@@ -327,47 +355,48 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
       setReportDetails('');
       addToast(result.message || 'Report logged. BIO-INEXA Trust & Safety team will audit this vacancy within 24 hours.', 'success');
     } catch (err: any) {
-      addToast(err?.message || 'Unable to submit job report. Please verify fields and retry.', 'error');
+      addToast(
+        formatUserFriendlyError(
+          err,
+          'We could not submit your report right now. Please review your details and try again.'
+        ),
+        'error'
+      );
     }
   };
 
-  // Status Badge Rendering Helper
+  // Status Badge Rendering Helper (using Phase 1 Badge primitive)
   const renderVerificationBadge = () => {
     switch (job.verificationStatus) {
       case 'Verified':
         return (
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>Verified Listing</span>
-          </span>
+          <Badge variant="verified" icon={<CheckCircle2 className="w-3.5 h-3.5" />}>
+            Verified Listing
+          </Badge>
         );
       case 'Pending Verification':
         return (
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-            <Clock className="w-3.5 h-3.5 animate-pulse" />
-            <span>Pending Verification</span>
-          </span>
+          <Badge variant="pending" icon={<Clock className="w-3.5 h-3.5" />}>
+            Pending Verification
+          </Badge>
         );
       case 'Link Unavailable':
         return (
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
-            <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
-            <span>Link Unavailable</span>
-          </span>
+          <Badge variant="pending" icon={<AlertTriangle className="w-3.5 h-3.5" />}>
+            Link Unavailable
+          </Badge>
         );
       case 'Expired':
         return (
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-            <AlertTriangle className="w-3.5 h-3.5" />
-            <span>Expired Vacancy</span>
-          </span>
+          <Badge variant="expired" icon={<AlertTriangle className="w-3.5 h-3.5" />}>
+            Expired Vacancy
+          </Badge>
         );
       case 'Rejected':
         return (
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-200 border border-rose-300 dark:border-rose-700">
-            <XCircle className="w-3.5 h-3.5" />
-            <span>Listing Rejected</span>
-          </span>
+          <Badge variant="expired" icon={<XCircle className="w-3.5 h-3.5" />}>
+            Listing Inactive
+          </Badge>
         );
       default:
         return null;
@@ -375,96 +404,93 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-8 px-4 sm:px-6 lg:px-8 animate-fade-in">
+    <div className="min-h-screen bg-[#F7FAFD] dark:bg-[#07111F] py-8 px-4 sm:px-6 lg:px-8 animate-fade-in">
       <div className="max-w-7xl mx-auto space-y-6">
 
         {/* Breadcrumb & Navigation Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800 text-xs">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-            <button 
-              onClick={() => navigate('/')} 
-              className="hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E3EAF1] dark:border-[#1E334D] text-xs">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[#5A6B82] dark:text-slate-400">
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="hover:text-[#071D38] dark:hover:text-white transition-colors cursor-pointer"
             >
               Home
             </button>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <button 
-              onClick={() => navigate('/jobs')} 
-              className="hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+            <ChevronRight className="w-3.5 h-3.5 text-[#94A3B8]" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => navigate('/jobs')}
+              className="hover:text-[#071D38] dark:hover:text-white transition-colors cursor-pointer"
             >
               Jobs
             </button>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <span className="font-semibold text-slate-800 dark:text-slate-200 truncate max-w-xs sm:max-w-md">
+            <ChevronRight className="w-3.5 h-3.5 text-[#94A3B8]" aria-hidden="true" />
+            <span className="font-semibold text-[#071D38] dark:text-slate-200 truncate max-w-[200px] sm:max-w-md">
               {job.title}
             </span>
           </nav>
 
           <button
+            type="button"
             onClick={() => navigate('/jobs')}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB] hover:underline transition-colors cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>Back to All Jobs</span>
           </button>
         </div>
 
         {/* Hero Header Card */}
-        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xs">
+        <div className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-6 sm:p-8 shadow-xs">
           <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
-            
             {/* Title & Company info */}
             <div className="space-y-4 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
-                  {job.type}
-                </span>
-
-                <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                  {job.sector}
-                </span>
-
-                {/* Primary Verification Badge */}
+                <Badge variant="info">{job.type}</Badge>
+                <Badge variant="neutral">{job.sector}</Badge>
                 {renderVerificationBadge()}
-
-                {/* Expiry urgency tag */}
-                {job.isExpired ? (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-                    <AlertTriangle className="w-3.5 h-3.5" />
+                {deadlineMeta.isClosedOrExpired ? (
+                  <Badge variant="expired" icon={<AlertTriangle className="w-3.5 h-3.5" />}>
                     Applications Closed
-                  </span>
+                  </Badge>
                 ) : job.isClosingSoon ? (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                    <Clock className="w-3.5 h-3.5 animate-pulse" />
-                    Closing Soon ({job.daysLeft !== null && job.daysLeft >= 0 ? `${job.daysLeft} days remaining` : 'Apply promptly'})
-                  </span>
+                  <Badge variant="pending" icon={<Clock className="w-3.5 h-3.5" />}>
+                    Closing Soon
+                  </Badge>
                 ) : null}
               </div>
 
               <div>
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#071D38] dark:text-white tracking-tight leading-tight">
                   {job.title}
                 </h1>
 
-                <div className="flex flex-wrap items-center gap-y-2 gap-x-4 mt-3 text-slate-600 dark:text-slate-300 text-sm">
-                  <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white text-base">
-                    <Building2 className="w-4 h-4 text-[#0B2A5B] dark:text-sky-400 shrink-0" />
+                <div className="flex flex-wrap items-center gap-y-2 gap-x-4 mt-3 text-[#47586E] dark:text-slate-300 text-sm">
+                  <div className="flex items-center gap-1.5 font-bold text-[#071D38] dark:text-white text-base">
+                    <Building2 className="w-4 h-4 text-[#0F7A6E] shrink-0" aria-hidden="true" />
                     <span>{job.employer}</span>
                   </div>
 
-                  <span className="text-slate-300 dark:text-slate-700">·</span>
+                  <span className="text-[#CBD8E4] dark:text-slate-700" aria-hidden="true">·</span>
 
                   <div className="flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
-                    <span>{job.location} ({job.workMode})</span>
+                    <MapPin className="w-4 h-4 text-[#5A6B82] shrink-0" aria-hidden="true" />
+                    <span>
+                      {job.location}
+                      {job.workMode ? ` (${job.workMode})` : ''}
+                    </span>
                   </div>
 
-                  <span className="text-slate-300 dark:text-slate-700">·</span>
-
-                  <div className="flex items-center gap-1.5 font-semibold text-emerald-600 dark:text-emerald-400">
-                    <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
-                    <span>{job.salary}</span>
-                  </div>
+                  {hasSalary && (
+                    <>
+                      <span className="text-[#CBD8E4] dark:text-slate-700" aria-hidden="true">·</span>
+                      <div className="flex items-center gap-1.5 font-semibold bio-mono text-[#0F7A6E] dark:text-[#66DCCB]">
+                        <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>{job.salary}</span>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -472,66 +498,91 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
             {/* Actions (Bookmark, Share, Report) */}
             <div className="flex items-center gap-2 shrink-0">
               <button
-                onClick={() => toggleSaveItem(job.id, job.title)}
-                className={`p-2.5 rounded-xl border transition-all cursor-pointer ${
+                type="button"
+                onClick={() =>
+                  toggleSaveItem(job.id, job.title, {
+                    itemType: 'opportunity',
+                    organization: job.employer || job.company,
+                    location: job.location,
+                    url: `/jobs/${job.id}`,
+                  })
+                }
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                   isSaved
-                    ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 border-amber-300 dark:border-amber-700'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    ? 'bg-[#FFFBEB] dark:bg-amber-950/40 text-[#92400E] dark:text-amber-300 border-[#FDE68A] dark:border-amber-700'
+                    : 'text-[#13243B] dark:text-slate-200 border-[#CBD8E4] dark:border-[#2B4566] hover:bg-[#F7FAFD] dark:hover:bg-[#12243B]'
                 }`}
-                title={isSaved ? 'Job Bookmarked' : 'Save Job'}
-                aria-label="Save Job"
+                title={isSaved ? 'Job Saved' : 'Save Job'}
+                aria-label={isSaved ? 'Remove job from saved list' : 'Save Job'}
               >
-                <Bookmark className="w-5 h-5" fill={isSaved ? 'currentColor' : 'none'} />
+                <Bookmark className="w-4 h-4" fill={isSaved ? 'currentColor' : 'none'} />
+                <span>{isSaved ? 'Saved' : 'Save'}</span>
               </button>
 
               <button
+                type="button"
                 onClick={handleShare}
-                className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="p-2.5 rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] text-[#47586E] hover:text-[#071D38] dark:hover:text-white hover:bg-[#F7FAFD] dark:hover:bg-[#12243B] transition-colors cursor-pointer"
                 title="Share Job"
                 aria-label="Share Job"
               >
-                <Share2 className="w-5 h-5" />
+                <Share2 className="w-4 h-4" />
               </button>
 
               <button
+                type="button"
                 onClick={() => setIsReporting(true)}
-                className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="p-2.5 rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] text-[#5A6B82] hover:text-[#BE123C] hover:bg-[#FFF1F2] dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
                 title="Report This Job"
                 aria-label="Report This Job"
               >
-                <Flag className="w-5 h-5" />
+                <Flag className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* Quick Metrics Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-6 mt-6 border-t border-slate-100 dark:border-slate-800 text-xs">
-            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl">
-              <span className="text-slate-400 block font-medium">Experience Level</span>
-              <strong className="text-slate-900 dark:text-white text-sm block mt-0.5">
-                {job.experienceLevel}
+          {/* Quick Metrics Strip (cleanly handles unavailable optional fields) */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-6 mt-6 border-t border-[#E3EAF1] dark:border-[#1E334D] text-xs">
+            <div className="p-3 bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] rounded-xl">
+              <span className="text-[#5A6B82] dark:text-slate-400 block font-medium">Experience Level</span>
+              <strong
+                className={`text-sm block mt-0.5 ${
+                  hasExperience ? 'text-[#071D38] dark:text-white' : 'text-[#5A6B82] dark:text-slate-400 font-medium'
+                }`}
+              >
+                {hasExperience ? job.experienceLevel : 'See role details'}
               </strong>
             </div>
 
-            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl">
-              <span className="text-slate-400 block font-medium">Qualification</span>
-              <strong className="text-slate-900 dark:text-white text-sm block mt-0.5 truncate">
-                {job.qualification || 'Not Specified'}
+            <div className="p-3 bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] rounded-xl">
+              <span className="text-[#5A6B82] dark:text-slate-400 block font-medium">Qualification</span>
+              <strong
+                className={`text-sm block mt-0.5 truncate ${
+                  hasQualification ? 'text-[#071D38] dark:text-white' : 'text-[#5A6B82] dark:text-slate-400 font-medium'
+                }`}
+              >
+                {hasQualification ? job.qualification : 'See eligibility below'}
               </strong>
             </div>
 
-            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl">
-              <span className="text-slate-400 block font-medium">Application Deadline</span>
-              <strong className={`text-sm block mt-0.5 ${
-                job.isExpired ? 'text-rose-600' : job.isClosingSoon ? 'text-amber-600' : 'text-slate-900 dark:text-white'
-              }`}>
-                {job.deadline}
+            <div className="p-3 bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] rounded-xl">
+              <span className="text-[#5A6B82] dark:text-slate-400 block font-medium">Application Deadline</span>
+              <strong
+                className={`text-sm block mt-0.5 bio-mono ${
+                  deadlineMeta.isClosedOrExpired
+                    ? 'text-[#BE123C] dark:text-rose-400'
+                    : job.isClosingSoon
+                    ? 'text-[#B45309] dark:text-amber-400'
+                    : 'text-[#071D38] dark:text-white'
+                }`}
+              >
+                {hasMeaningfulValue(job.deadline) ? job.deadline : 'Check Official Portal'}
               </strong>
             </div>
 
-            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl">
-              <span className="text-slate-400 block font-medium">Original Source</span>
-              <strong className="text-slate-900 dark:text-white text-sm block mt-0.5 truncate">
+            <div className="p-3 bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] rounded-xl">
+              <span className="text-[#5A6B82] dark:text-slate-400 block font-medium">Original Source</span>
+              <strong className="text-[#071D38] dark:text-white text-sm block mt-0.5 truncate">
                 {job.sourceName}
               </strong>
             </div>
@@ -539,7 +590,7 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
         </div>
 
         {/* SECTION: Comprehensive Verification & Audit Ledger Card */}
-        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-7 shadow-xs space-y-4">
+        <div className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-6 sm:p-7 shadow-xs space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
             <div className="flex items-center gap-2.5">
               <ShieldCheck className="w-5 h-5 text-teal-600 shrink-0" />
@@ -863,77 +914,83 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
           </div>
 
           {/* Right Column: Sticky Action & Summary Box */}
-          <div className="lg:col-span-4 sticky top-24 space-y-6">
-            
+          <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-5">
             {/* Primary Action Card */}
-            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 space-y-5 shadow-lg">
+            <div className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-6 space-y-5 shadow-sm">
               <div>
-                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
+                <span className="text-[11px] font-semibold text-[#0F7A6E] dark:text-[#66DCCB] uppercase tracking-wider block">
                   Position Application
                 </span>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white mt-1">
-                  Ready to apply?
-                </h3>
-                <p className="text-xs text-slate-500 mt-1">
-                  Apply directly on the employer&apos;s authentic candidate portal.
+                <h2 className="text-lg font-bold text-[#071D38] dark:text-white mt-1">
+                  {isApplyActionable ? 'Ready to apply?' : 'Application Status'}
+                </h2>
+                <p className="text-xs text-[#47586E] dark:text-slate-300 mt-1 leading-relaxed">
+                  {trustMeta.explanation}
                 </p>
               </div>
 
-              {/* Status Indicator */}
-              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-100 dark:border-slate-800 text-xs flex items-center justify-between">
-                <span className="text-slate-500">Verification Status:</span>
-                <span className="font-bold">
-                  {renderVerificationBadge()}
-                </span>
-              </div>
-
-              {/* External Destination Info */}
-              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-100 dark:border-slate-800 text-xs space-y-1">
-                <span className="text-slate-400 block font-medium">Application Destination:</span>
-                <div className="font-mono text-slate-800 dark:text-slate-200 text-[11px] truncate flex items-center gap-1">
-                  <ExternalLink className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                  <span className="truncate">{destinationInfo?.domain || 'External Portal'}</span>
+              {/* Verification & Deadline Summary */}
+              <div className="space-y-2.5 text-xs">
+                <div className="p-3 bg-[#F7FAFD] dark:bg-[#12243B] rounded-xl border border-[#E3EAF1] dark:border-[#1E334D] flex items-center justify-between gap-2">
+                  <span className="text-[#5A6B82] dark:text-slate-400">Verification:</span>
+                  <span>{renderVerificationBadge()}</span>
                 </div>
-                <span className="text-[10px] text-slate-400 block">
-                  {destinationInfo?.isOfficialDomain ? 'Verified Official Domain' : 'External Website'}
-                </span>
+
+                <div className="p-3 bg-[#F7FAFD] dark:bg-[#12243B] rounded-xl border border-[#E3EAF1] dark:border-[#1E334D] space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#5A6B82] dark:text-slate-400">Deadline Status:</span>
+                    <Badge variant={deadlineMeta.badgeVariant}>{deadlineMeta.label}</Badge>
+                  </div>
+                  <p className="text-[11px] text-[#47586E] dark:text-slate-300">{deadlineMeta.detail}</p>
+                </div>
+
+                <div className="p-3 bg-[#F7FAFD] dark:bg-[#12243B] rounded-xl border border-[#E3EAF1] dark:border-[#1E334D] space-y-1">
+                  <span className="text-[#5A6B82] dark:text-slate-400 block font-medium">
+                    Application Destination
+                  </span>
+                  <div className="bio-mono text-[#071D38] dark:text-slate-100 text-xs truncate flex items-center gap-1.5 font-semibold">
+                    <ExternalLink className="w-3.5 h-3.5 text-[#0F7A6E] shrink-0" aria-hidden="true" />
+                    <span className="truncate">{destinationInfo?.domain || 'External Portal'}</span>
+                  </div>
+                  <span className="text-[11px] text-[#5A6B82] dark:text-slate-400 block">
+                    {destinationInfo?.isOfficialDomain ? 'Verified Official Domain' : 'External Website'}
+                  </span>
+                </div>
               </div>
 
               {/* Action Buttons */}
               <div className="space-y-2.5">
                 {isApplyActionable ? (
-                  <button
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="lg"
+                    fullWidth
                     onClick={() => setIsRedirectModalOpen(true)}
-                    className="w-full py-3.5 px-4 bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] hover:from-blue-900 hover:to-teal-700 text-white font-bold text-sm rounded-2xl shadow-md hover:shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <span>Apply Now on Employer Portal</span>
-                    <ExternalLink className="w-4 h-4" />
-                  </button>
+                    <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                  </Button>
                 ) : (
                   <div className="space-y-2">
-                    <button
-                      disabled
-                      className="w-full py-3.5 px-4 bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold text-sm rounded-2xl cursor-not-allowed flex items-center justify-center gap-2"
-                    >
-                      <span>
-                        {job.isExpired || job.verificationStatus === 'Expired'
-                          ? 'Applications Closed / Expired' 
-                          : job.verificationStatus === 'Link Unavailable'
-                            ? 'Application Link Unavailable'
-                            : job.verificationStatus === 'Rejected'
-                              ? 'Listing Rejected / Inactive'
-                              : 'Application Link Unavailable'}
-                      </span>
-                    </button>
+                    <Button type="button" variant="secondary" size="lg" fullWidth disabled>
+                      {job.isExpired || job.verificationStatus === 'Expired'
+                        ? 'Applications Closed (Expired)'
+                        : job.verificationStatus === 'Link Unavailable'
+                        ? 'Application Link Unavailable'
+                        : job.verificationStatus === 'Rejected'
+                        ? 'Listing Inactive'
+                        : 'Application Link Unavailable'}
+                    </Button>
                     {job.verificationStatus === 'Link Unavailable' && officialPortal && (
                       <a
                         href={officialPortal.portalUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-full py-2.5 px-4 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-700 text-[#0B2A5B] dark:text-sky-400 border border-slate-200 dark:border-slate-700 font-bold text-xs rounded-2xl transition-colors flex items-center justify-center gap-1.5"
+                        className="w-full py-2.5 px-4 bg-[#F7FAFD] dark:bg-[#12243B] hover:bg-[#EAF4F2] dark:hover:bg-[#1A3350] text-[#071D38] dark:text-sky-300 border border-[#CBD8E4] dark:border-[#2B4566] font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5"
                       >
                         <span>Visit Official Career Portal</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
+                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                       </a>
                     )}
                   </div>
@@ -941,163 +998,213 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
 
                 {/* Quick Apply Button (Verified active jobs only) */}
                 {isJobQuickApplyAllowed(job) && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="md"
+                    fullWidth
+                    onClick={() => setIsQuickApplying(true)}
+                  >
+                    <Send className="w-3.5 h-3.5 text-[#0F7A6E]" aria-hidden="true" />
+                    <span>Quick Apply with BIO-INEXA CV</span>
+                  </Button>
+                )}
+
+                {isSaved && (
                   <button
                     type="button"
-                    onClick={() => setIsQuickApplying(true)}
-                    className="w-full py-3 px-4 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-bold text-xs rounded-2xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    onClick={() => navigate('/dashboard-student?tab=saved')}
+                    className="w-full py-2 px-3 text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB] hover:underline flex items-center justify-center gap-1 cursor-pointer"
                   >
-                    <Send className="w-3.5 h-3.5 text-sky-600" />
-                    <span>Quick Apply with BIO-INEXA CV</span>
+                    <span>View saved roles in Student Dashboard</span>
+                    <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 )}
               </div>
 
+              {/* Your Application Next Steps */}
+              <div className="pt-4 border-t border-[#E3EAF1] dark:border-[#1E334D] space-y-2.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#5A6B82] dark:text-slate-400">
+                  Your Application Steps
+                </h3>
+                <ol className="space-y-2 text-xs text-[#47586E] dark:text-slate-300">
+                  {nextSteps.map((step) => (
+                    <li key={step.step} className="flex items-start gap-2.5">
+                      <span className="w-5 h-5 rounded-full bg-[#E6F6F3] dark:bg-teal-950 text-[#0F7A6E] dark:text-[#66DCCB] font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">
+                        {step.step}
+                      </span>
+                      <span>
+                        <strong className="text-[#071D38] dark:text-white">{step.title}:</strong> {step.detail}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+
               {/* Fee Warning */}
-              <div className="pt-2 text-[11px] text-slate-400 text-center leading-normal">
-                Never pay any fee for job applications or tests. Legitimate opportunities are always free for candidates.
+              <div className="pt-2 text-[11px] text-[#5A6B82] dark:text-slate-400 text-center leading-normal border-t border-[#E3EAF1] dark:border-[#1E334D]">
+                Never pay any fee for job applications or tests. Legitimate biotech roles are always free to apply.
               </div>
             </div>
 
             {/* Similar / Related Jobs Card */}
             {relatedJobs.length > 0 && (
-              <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 space-y-4 shadow-xs">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center justify-between">
+              <div className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-5 space-y-4 shadow-xs">
+                <h3 className="text-sm font-bold text-[#071D38] dark:text-white flex items-center justify-between">
                   <span>Similar Biotech Positions</span>
-                  <button 
-                    onClick={() => navigate('/jobs')} 
-                    className="text-xs text-sky-600 dark:text-sky-400 hover:underline font-normal cursor-pointer"
+                  <button
+                    type="button"
+                    onClick={() => navigate('/jobs')}
+                    className="text-xs text-[#0F7A6E] dark:text-[#66DCCB] hover:underline font-semibold cursor-pointer"
                   >
                     View All
                   </button>
                 </h3>
 
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {relatedJobs.map((relJob) => (
-                    <div
+                    <button
+                      type="button"
                       key={relJob.id}
                       onClick={() => navigate(`/jobs/${relJob.id}`)}
-                      className="p-3 bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-800 transition-all cursor-pointer group"
+                      className="w-full text-left p-3 bg-[#F7FAFD] dark:bg-[#12243B] hover:bg-[#EAF4F2] dark:hover:bg-[#1A3350] rounded-xl border border-[#E3EAF1] dark:border-[#1E334D] transition-all cursor-pointer group"
                     >
-                      <h4 className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1 group-hover:text-sky-600 dark:group-hover:text-sky-400">
+                      <div className="text-xs font-bold text-[#071D38] dark:text-white line-clamp-1 group-hover:text-[#0F7A6E] dark:group-hover:text-[#66DCCB]">
                         {relJob.title}
-                      </h4>
-                      <div className="text-[11px] text-slate-500 mt-1 flex items-center justify-between">
-                        <span className="truncate">{relJob.employer || relJob.company}</span>
-                        <span className="font-semibold text-emerald-600">{relJob.salary}</span>
                       </div>
-                    </div>
+                      <div className="text-[11px] text-[#5A6B82] dark:text-slate-400 mt-1 flex items-center justify-between gap-2">
+                        <span className="truncate">{relJob.employer || relJob.company}</span>
+                        {hasMeaningfulValue(relJob.salary) && (
+                          <span className="font-semibold bio-mono text-[#0F7A6E] dark:text-[#66DCCB] shrink-0">
+                            {relJob.salary}
+                          </span>
+                        )}
+                      </div>
+                    </button>
                   ))}
                 </div>
               </div>
             )}
 
             {/* Google Jobs Discovery Card */}
-            <div className="bg-gradient-to-br from-slate-50 to-blue-50/50 dark:from-slate-900 dark:to-slate-800 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200">
-                <Compass className="w-4 h-4 text-teal-600" />
+            <div className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-5 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#071D38] dark:text-white">
+                <Compass className="w-4 h-4 text-[#0F7A6E]" aria-hidden="true" />
                 <span>Search Wider Industry on Google Jobs</span>
               </div>
-              <p className="text-[11px] text-slate-500 leading-relaxed">
-                Looking for more vacancies matching &ldquo;{job.title}&rdquo;? Search real-time listings aggregated across company career pages on Google Jobs.
+              <p className="text-xs text-[#47586E] dark:text-slate-300 leading-relaxed">
+                Looking for more openings like &ldquo;{job.title}&rdquo;? Explore live postings across employer career pages on Google Jobs.
               </p>
-              <button
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                fullWidth
                 onClick={() => navigate('/jobs?tab=google')}
-                className="w-full py-2.5 px-3 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <span>Open Google Jobs Discovery</span>
-                <ExternalLink className="w-3.5 h-3.5 text-teal-600" />
-              </button>
+                <ExternalLink className="w-3.5 h-3.5 text-[#0F7A6E]" aria-hidden="true" />
+              </Button>
             </div>
           </div>
         </div>
 
         {/* MODAL 1: External Application Redirection Guard Modal */}
         {isRedirectModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-fade-in">
-            <div className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-7 space-y-5">
-              <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="external-redirect-modal-title"
+            onClick={() => setIsRedirectModalOpen(false)}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#071D38]/65 backdrop-blur-xs animate-fade-in"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg bg-white dark:bg-[#0D1B2E] rounded-2xl shadow-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-6 sm:p-7 space-y-5"
+            >
+              <div className="flex items-start justify-between border-b border-[#E3EAF1] dark:border-[#1E334D] pb-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-2xl bg-teal-50 dark:bg-teal-950/50 flex items-center justify-center text-teal-600">
-                    <ExternalLink className="w-5 h-5" />
+                  <div className="w-10 h-10 rounded-xl bg-[#E6F6F3] dark:bg-teal-950/60 flex items-center justify-center text-[#0F7A6E]">
+                    <ExternalLink className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    <h3 id="external-redirect-modal-title" className="text-base font-bold text-[#071D38] dark:text-white">
                       External Application Destination
                     </h3>
-                    <p className="text-xs text-slate-500">
-                      You are navigating to an external employer portal
+                    <p className="text-xs text-[#5A6B82] dark:text-slate-400">
+                      You are leaving BIO-INEXA for the employer&apos;s official portal
                     </p>
                   </div>
                 </div>
-                <button 
+                <button
+                  type="button"
+                  aria-label="Close external destination dialog"
                   onClick={() => setIsRedirectModalOpen(false)}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
+                  className="text-[#5A6B82] hover:text-[#071D38] dark:hover:text-white p-1.5 rounded-lg hover:bg-[#F0F6FA] dark:hover:bg-[#12243B] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               {/* Destination Details Box */}
-              <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200/80 dark:border-slate-700 space-y-2 text-xs">
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-500">Employer:</span>
-                  <span className="font-bold text-slate-900 dark:text-white">{job.employer}</span>
+              <div className="p-4 bg-[#F7FAFD] dark:bg-[#12243B] rounded-xl border border-[#E3EAF1] dark:border-[#1E334D] space-y-2 text-xs">
+                <div className="flex justify-between items-center gap-3">
+                  <span className="text-[#5A6B82] dark:text-slate-400">Employer:</span>
+                  <span className="font-bold text-[#071D38] dark:text-white text-right">{job.employer}</span>
                 </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-500">Destination Domain:</span>
-                  <span className="font-mono font-bold text-teal-700 dark:text-teal-300">{destinationInfo?.domain}</span>
+                <div className="flex justify-between items-center gap-3">
+                  <span className="text-[#5A6B82] dark:text-slate-400">Destination Domain:</span>
+                  <span className="bio-mono font-bold text-[#0F7A6E] dark:text-[#66DCCB]">{destinationInfo?.domain}</span>
                 </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-500">Listing Source:</span>
-                  <span className="text-slate-700 dark:text-slate-300">{job.sourceName}</span>
+                <div className="flex justify-between items-center gap-3">
+                  <span className="text-[#5A6B82] dark:text-slate-400">Listing Source:</span>
+                  <span className="text-[#13243B] dark:text-slate-200">{job.sourceName}</span>
                 </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-500">Verification Status:</span>
+                <div className="flex justify-between items-center gap-3">
+                  <span className="text-[#5A6B82] dark:text-slate-400">Verification Status:</span>
                   <span>{renderVerificationBadge()}</span>
                 </div>
               </div>
 
               {/* Suspicious / Unverified Warning */}
               {destinationInfo?.warningMessage && (
-                <div className="p-3.5 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 rounded-2xl flex items-start gap-2.5 text-xs">
-                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                  <span className="text-amber-800 dark:text-amber-300">
-                    {destinationInfo.warningMessage}
-                  </span>
-                </div>
+                <NoticeBanner tone="warning" title="Please Verify This External Link">
+                  {destinationInfo.warningMessage}
+                </NoticeBanner>
               )}
 
               {/* Safety Disclaimers */}
-              <div className="p-4 bg-rose-50/60 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/60 rounded-2xl text-xs space-y-2 text-rose-800 dark:text-rose-300">
-                <div className="font-bold flex items-center gap-1.5 text-rose-900 dark:text-rose-200">
-                  <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
+              <div className="p-4 bg-[#FFF1F2] dark:bg-rose-950/30 border border-[#FECDD3] dark:border-rose-900/60 rounded-xl text-xs space-y-2 text-[#9F1239] dark:text-rose-200">
+                <div className="font-bold flex items-center gap-1.5">
+                  <ShieldAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>Candidate Security Reminder</span>
                 </div>
-                <ul className="space-y-1 list-disc list-inside text-[11px] text-rose-700 dark:text-rose-300">
+                <ul className="space-y-1 list-disc list-inside text-[11px]">
                   <li>NEVER pay application fees, registration fees, or training costs.</li>
                   <li>BIO-INEXA never collects funds on behalf of employers or guarantees selection.</li>
-                  <li>Confirm the browser address bar matches the employer&apos;s verified domain.</li>
+                  <li>Confirm the browser address bar matches the employer&apos;s official domain.</li>
                 </ul>
               </div>
 
               {/* Modal Actions */}
               <div className="flex flex-col sm:flex-row justify-end gap-2.5 pt-1">
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setIsRedirectModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                 >
                   Stay on BIO-INEXA
-                </button>
+                </Button>
                 <a
                   href={job.applicationUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={handleProceedToExternal}
-                  className="px-5 py-2.5 bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] hover:from-blue-900 hover:to-teal-700 text-white text-xs font-bold rounded-xl shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                  className="px-5 py-2.5 bg-[#0F7A6E] hover:bg-[#0C655B] text-white text-xs font-semibold rounded-xl shadow-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <span>Continue to Employer Application</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                 </a>
               </div>
             </div>

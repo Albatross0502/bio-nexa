@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { studentApi } from '../../services/student/studentApiClient';
+import { formatUserFriendlyError } from '../../services/opportunities/opportunityJourneyHelpers';
 
 export type StudentAuthMode = 'login' | 'register' | 'verify' | 'reset';
 
@@ -116,7 +117,7 @@ export const StudentAuthPage: React.FC<StudentAuthPageProps> = ({
           setSuccessMsg(res.message || 'Your email address has been verified.');
         } catch (err: any) {
           if (!cancelled) {
-            setErrorMsg(err?.message || 'Unable to verify email token.');
+            setErrorMsg(formatUserFriendlyError(err, 'Unable to verify your email link. Please request a fresh verification token.'));
           }
         } finally {
           if (!cancelled) setIsLoading(false);
@@ -176,7 +177,7 @@ export const StudentAuthPage: React.FC<StudentAuthPageProps> = ({
       addToast(`Welcome back, ${res.student.fullName}!`, 'success');
       navigate('/dashboard-student');
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Sign in failed. Please check your credentials.');
+      setErrorMsg(formatUserFriendlyError(err, 'Sign in failed. Please check your email and password and try again.'));
       if (typeof err?.remainingAttempts === 'number') setRemainingAttempts(err.remainingAttempts);
       if (typeof err?.retryAfterSec === 'number') setRetryAfterSec(err.retryAfterSec);
     } finally {
@@ -242,7 +243,7 @@ export const StudentAuthPage: React.FC<StudentAuthPageProps> = ({
       );
       navigate('/dashboard-student');
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Unable to complete registration. Please check your entries.');
+      setErrorMsg(formatUserFriendlyError(err, 'Unable to create your account right now. Please check your entries and try again.'));
       if (typeof err?.retryAfterSec === 'number') setRetryAfterSec(err.retryAfterSec);
     } finally {
       setIsLoading(false);
@@ -269,7 +270,7 @@ export const StudentAuthPage: React.FC<StudentAuthPageProps> = ({
       setSuccessMsg(res.message || 'Email address verified successfully.');
       addToast('Email verified successfully!', 'success');
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Verification token is invalid or expired.');
+      setErrorMsg(formatUserFriendlyError(err, 'Unable to verify that token. It may be invalid or expired.'));
     } finally {
       setIsLoading(false);
     }
@@ -295,7 +296,7 @@ export const StudentAuthPage: React.FC<StudentAuthPageProps> = ({
         setResetToken(res.devResetToken);
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Unable to process password reset request.');
+      setErrorMsg(formatUserFriendlyError(err, 'Unable to process your password reset request right now.'));
       if (typeof err?.retryAfterSec === 'number') setRetryAfterSec(err.retryAfterSec);
     } finally {
       setIsLoading(false);
@@ -328,7 +329,7 @@ export const StudentAuthPage: React.FC<StudentAuthPageProps> = ({
       setSuccessMsg(res.message);
       addToast('Password reset complete. Please sign in with your new password.', 'success');
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Unable to reset password. Token may be invalid or expired.');
+      setErrorMsg(formatUserFriendlyError(err, 'Unable to reset your password. The reset link or token may have expired.'));
     } finally {
       setIsLoading(false);
     }
@@ -345,43 +346,43 @@ export const StudentAuthPage: React.FC<StudentAuthPageProps> = ({
 
   const headerSubtitle =
     mode === 'register'
-      ? 'Register your private academic profile to track biotech applications, saved roles, and verified credentials.'
+      ? 'Create your private academic profile to save biotech roles, track scholarships, and organize your applications.'
       : mode === 'verify'
-      ? 'Confirm your email address to activate full student account protections.'
+      ? 'Confirm your email address to keep account recovery and opportunity alerts active.'
       : mode === 'reset'
-      ? 'Securely reset your password and automatically sign out prior sessions.'
-      : 'Sign in with your database-backed student account. Protected with Scrypt hashing and HttpOnly session cookies.';
+      ? 'Choose a new password for your student account and sign out previous sessions.'
+      : 'Sign in to access your saved biotechnology opportunities, application tracker, and student profile.';
 
   return (
-    <div className="min-h-[78vh] flex items-center justify-center px-4 py-10">
-      <div className={`w-full ${mode === 'register' ? 'max-w-xl' : 'max-w-md'} bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden`}>
-        {/* Top Branded Header Banner (consistent with portal auth design) */}
-        <div className="bg-gradient-to-r from-slate-950 via-[#0B2A5B] to-slate-950 p-6 text-white text-center relative overflow-hidden">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 mb-3 shadow-inner">
+    <div className="min-h-[78vh] flex items-center justify-center px-4 py-10 bg-[#F7FAFD] dark:bg-[#07111F]">
+      <div className={`w-full ${mode === 'register' ? 'max-w-xl' : 'max-w-md'} bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] shadow-lg overflow-hidden`}>
+        {/* Top Branded Header Banner */}
+        <div className="bg-[#071D38] p-6 text-white text-center relative overflow-hidden">
+          <div className="inline-flex items-center justify-center w-13 h-13 rounded-2xl bg-white/10 border border-white/15 mb-3">
             {mode === 'reset' ? (
-              <KeyRound className="w-7 h-7 text-teal-300" />
+              <KeyRound className="w-6 h-6 text-[#26B7A5]" aria-hidden="true" />
             ) : mode === 'verify' ? (
-              <ShieldCheck className="w-7 h-7 text-teal-300" />
+              <ShieldCheck className="w-6 h-6 text-[#26B7A5]" aria-hidden="true" />
             ) : (
-              <GraduationCap className="w-7 h-7 text-teal-300" />
+              <GraduationCap className="w-6 h-6 text-[#26B7A5]" aria-hidden="true" />
             )}
           </div>
           <h1 className="text-xl font-bold tracking-tight text-white">{headerTitle}</h1>
-          <p className="text-xs text-slate-300 mt-1 max-w-sm mx-auto leading-relaxed">
+          <p className="text-xs text-slate-300 mt-1.5 max-w-sm mx-auto leading-relaxed">
             {headerSubtitle}
           </p>
         </div>
 
         {/* Mode Switch Tabs for Login / Register */}
         {(mode === 'login' || mode === 'register') && (
-          <div className="grid grid-cols-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-1.5 gap-1.5">
+          <div className="grid grid-cols-2 border-b border-[#E3EAF1] dark:border-[#1E334D] bg-[#F7FAFD] dark:bg-[#12243B] p-1.5 gap-1.5">
             <button
               type="button"
               onClick={() => switchMode('login')}
               className={`py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
                 mode === 'login'
-                  ? 'bg-white dark:bg-slate-800 text-[#0B2A5B] dark:text-sky-300 shadow-xs border border-slate-200 dark:border-slate-700'
-                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                  ? 'bg-white dark:bg-[#0D1B2E] text-[#071D38] dark:text-[#66DCCB] shadow-xs border border-[#CBD8E4] dark:border-[#2B4566]'
+                  : 'text-[#5A6B82] hover:text-[#071D38] dark:hover:text-slate-200'
               }`}
             >
               Sign In
@@ -391,8 +392,8 @@ export const StudentAuthPage: React.FC<StudentAuthPageProps> = ({
               onClick={() => switchMode('register')}
               className={`py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
                 mode === 'register'
-                  ? 'bg-white dark:bg-slate-800 text-[#0B2A5B] dark:text-sky-300 shadow-xs border border-slate-200 dark:border-slate-700'
-                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                  ? 'bg-white dark:bg-[#0D1B2E] text-[#071D38] dark:text-[#66DCCB] shadow-xs border border-[#CBD8E4] dark:border-[#2B4566]'
+                  : 'text-[#5A6B82] hover:text-[#071D38] dark:hover:text-slate-200'
               }`}
             >
               Create Account
@@ -500,7 +501,7 @@ export const StudentAuthPage: React.FC<StudentAuthPageProps> = ({
               <button
                 type="submit"
                 disabled={isLoading || (retryAfterSec !== null && retryAfterSec > 0)}
-                className="w-full py-3 px-4 bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] hover:from-blue-900 hover:to-teal-700 disabled:opacity-60 text-white font-bold text-xs rounded-xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3 px-4 bg-[#0F7A6E] hover:bg-[#0C655B] disabled:opacity-60 text-white font-bold text-xs rounded-xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
               >
                 {isLoading ? (
                   <span>Signing In...</span>
@@ -764,7 +765,7 @@ export const StudentAuthPage: React.FC<StudentAuthPageProps> = ({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 px-4 bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] hover:from-blue-900 hover:to-teal-700 disabled:opacity-60 text-white font-bold text-xs rounded-xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3 px-4 bg-[#0F7A6E] hover:bg-[#0C655B] disabled:opacity-60 text-white font-bold text-xs rounded-xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer"
               >
                 {isLoading ? (
                   <span>Creating Student Account...</span>
@@ -789,7 +790,7 @@ export const StudentAuthPage: React.FC<StudentAuthPageProps> = ({
                   <button
                     type="button"
                     onClick={() => navigate(isStudentAuthenticated ? '/dashboard-student' : '/student/login')}
-                    className="w-full py-3 px-4 bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] text-white font-bold rounded-xl cursor-pointer"
+                    className="w-full py-3 px-4 bg-[#0F7A6E] hover:bg-[#0C655B] text-white font-bold rounded-xl cursor-pointer"
                   >
                     {isStudentAuthenticated ? 'Go to Student Dashboard' : 'Continue to Sign In'}
                   </button>
@@ -816,7 +817,7 @@ export const StudentAuthPage: React.FC<StudentAuthPageProps> = ({
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full py-3 px-4 bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] text-white font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full py-3 px-4 bg-[#0F7A6E] hover:bg-[#0C655B] text-white font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer"
                   >
                     {isLoading ? 'Verifying...' : 'Verify Email Address'}
                   </button>
@@ -846,7 +847,7 @@ export const StudentAuthPage: React.FC<StudentAuthPageProps> = ({
                       setResetCompleted(false);
                       switchMode('login');
                     }}
-                    className="w-full py-3 px-4 bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] text-white font-bold rounded-xl cursor-pointer"
+                    className="w-full py-3 px-4 bg-[#0F7A6E] hover:bg-[#0C655B] text-white font-bold rounded-xl cursor-pointer"
                   >
                     Sign In with New Password
                   </button>
@@ -896,7 +897,7 @@ export const StudentAuthPage: React.FC<StudentAuthPageProps> = ({
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full py-3 px-4 bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] hover:from-blue-900 hover:to-teal-700 disabled:opacity-60 text-white font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full py-3 px-4 bg-[#0F7A6E] hover:bg-[#0C655B] disabled:opacity-60 text-white font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer"
                   >
                     {isLoading ? 'Generating Reset Link...' : 'Request Password Reset'}
                   </button>
@@ -990,7 +991,7 @@ export const StudentAuthPage: React.FC<StudentAuthPageProps> = ({
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full py-3 px-4 bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] text-white font-bold rounded-xl cursor-pointer"
+                    className="w-full py-3 px-4 bg-[#0F7A6E] hover:bg-[#0C655B] text-white font-bold rounded-xl cursor-pointer"
                   >
                     {isLoading ? 'Updating Password...' : 'Confirm Password Reset'}
                   </button>
@@ -1016,9 +1017,19 @@ export const StudentAuthPage: React.FC<StudentAuthPageProps> = ({
             </div>
           )}
 
-          {/* Privacy & Security Assurance Footer */}
-          <div className="pt-3 text-center text-[10px] text-slate-400 border-t border-slate-100 dark:border-slate-800 leading-relaxed">
-            Private student accounts are strictly isolated from administrator consoles. Passwords are stored using salted Scrypt hashes and sessions use HttpOnly cookies.
+          {/* Privacy & Cross-Portal Footer (never exposes admin portal) */}
+          <div className="pt-4 border-t border-[#E3EAF1] dark:border-[#1E334D] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5A6B82] dark:text-slate-400">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#0F7A6E]" aria-hidden="true" />
+              <span>Private, encrypted student account</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => navigate('/company/login')}
+              className="text-[#0F7A6E] dark:text-[#66DCCB] font-semibold hover:underline cursor-pointer"
+            >
+              Employer Portal &rarr;
+            </button>
           </div>
         </div>
       </div>

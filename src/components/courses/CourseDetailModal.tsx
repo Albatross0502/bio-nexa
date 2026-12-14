@@ -11,9 +11,7 @@ import {
   GraduationCap,
   ListChecks,
   ShieldCheck,
-  Sparkles,
-  Tag,
-  X
+  X,
 } from 'lucide-react';
 import type { UnifiedCourse } from '../../services/courses/courseHelpers';
 import {
@@ -21,9 +19,16 @@ import {
   isCourseExpired,
   isCourseRegistrationClosed,
   normalizeCourseProviderType,
-  validateCourseRegistrationUrl
+  validateCourseRegistrationUrl,
 } from '../../services/courses/courseHelpers';
+import {
+  describeDeadlineStatus,
+  describeVerificationTrust,
+  getOpportunityNextSteps,
+  hasMeaningfulValue,
+} from '../../services/opportunities/opportunityJourneyHelpers';
 import { optimizeRemoteImageUrl } from '../../services/seo/seoManager';
+import { Badge, Button, NoticeBanner } from '../ui';
 
 interface CourseDetailModalProps {
   course: UnifiedCourse | null;
@@ -32,6 +37,10 @@ interface CourseDetailModalProps {
 
 export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({ course, onClose }) => {
   const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [course?.id]);
 
   useEffect(() => {
     if (!course) return;
@@ -60,25 +69,77 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({ course, on
   const certInfo = (course.certificateInfo || '').trim();
   const eligibility = (course.eligibility || '').trim();
   const providerName = (course.provider || '').trim() || (isThirdParty ? 'External Course Provider' : 'BIO-INEXA');
+  const isActionable = !expired && !isClosed && hasValidUrl;
+
+  const deadlineInfo = describeDeadlineStatus({
+    deadline: course.registrationDeadline,
+    isExpired: expired,
+    isClosed,
+  });
+
+  const trustInfo = describeVerificationTrust({
+    status: expired ? 'Expired' : isClosed ? 'Closed' : hasValidUrl ? 'Verified' : 'Pending Verification',
+    isThirdParty,
+    isExpired: expired || isClosed,
+    providerName,
+  });
+
+  const nextSteps = getOpportunityNextSteps({
+    type: 'course',
+    isActionable,
+    isExpired: expired || isClosed,
+    destinationDomain: hasValidUrl ? urlValidation.domain : null,
+    isThirdParty,
+  });
+
+  const specTiles = [
+    hasMeaningfulValue(course.duration)
+      ? { label: 'Duration', value: course.duration!, icon: Clock, tone: 'default' as const }
+      : null,
+    hasMeaningfulValue(course.deliveryMode)
+      ? { label: 'Delivery Mode', value: course.deliveryMode!, icon: Globe, tone: 'default' as const }
+      : null,
+    hasMeaningfulValue(course.fees)
+      ? {
+          label: `Fees (${pricingType === 'free' ? 'Free' : pricingType === 'paid' ? 'Paid' : 'Listed'})`,
+          value: course.fees!,
+          icon: BookOpen,
+          tone: 'accent' as const,
+        }
+      : null,
+    {
+      label: 'Registration Deadline',
+      value: hasMeaningfulValue(course.registrationDeadline)
+        ? course.registrationDeadline!
+        : 'Check provider portal',
+      icon: Calendar,
+      tone: isClosed || expired ? ('danger' as const) : ('default' as const),
+    },
+  ].filter(Boolean) as Array<{
+    label: string;
+    value: string;
+    icon: React.ComponentType<{ className?: string }>;
+    tone: 'default' | 'accent' | 'danger';
+  }>;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#071D38]/65 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="course-modal-title"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[92vh] flex flex-col text-xs"
+        className="w-full max-w-2xl bg-white dark:bg-[#0D1B2E] rounded-2xl shadow-2xl border border-[#E3EAF1] dark:border-[#1E334D] overflow-hidden max-h-[92vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Course Banner Image */}
-        <div className="relative h-36 sm:h-44 w-full bg-gradient-to-br from-[#0B2A5B] via-[#144D8C] to-[#14A3A0] shrink-0">
+        {/* Course Banner Image (decluttered: max 2 badges) */}
+        <div className="relative h-36 sm:h-44 w-full bg-[#071D38] shrink-0">
           {showFallbackHeader ? (
             <div className="w-full h-full flex flex-col items-center justify-center px-6 text-center text-white/90">
-              <GraduationCap className="w-10 h-10 text-teal-200 mb-1.5" aria-hidden="true" />
-              <span className="text-[11px] font-bold uppercase tracking-wider text-teal-100">
+              <GraduationCap className="w-9 h-9 text-[#26B7A5] mb-1.5" aria-hidden="true" />
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-200">
                 {category}
               </span>
             </div>
@@ -92,154 +153,130 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({ course, on
               className="w-full h-full object-cover"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/30 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#071D38]/90 via-[#071D38]/35 to-transparent" />
 
           <button
             type="button"
             onClick={onClose}
             aria-label="Close course details"
-            className="absolute top-3 right-3 p-2 rounded-full bg-slate-900/70 hover:bg-slate-900 text-white transition-colors cursor-pointer"
+            className="absolute top-3 right-3 p-2 rounded-xl bg-[#071D38]/80 hover:bg-[#071D38] text-white border border-white/15 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
 
           <div className="absolute bottom-3 left-5 right-5 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#0B2A5B]/90 text-white">
-              <BookOpen className="w-3 h-3 text-teal-300" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/95 text-[#071D38]">
+              <BookOpen className="w-3.5 h-3.5 text-[#0F7A6E]" aria-hidden="true" />
               <span>{category}</span>
             </span>
 
             <span
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                isThirdParty
-                  ? 'bg-slate-900/85 text-sky-200 border border-sky-400/30'
-                  : 'bg-[#14A3A0]/95 text-white'
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold ${
+                expired || isClosed
+                  ? 'bg-[#FFF1F2] text-[#9F1239]'
+                  : 'bg-[#E6F6F3] text-[#0F514A]'
               }`}
             >
-              <span>{isThirdParty ? 'Third-Party Course' : 'BIO-INEXA Provided'}</span>
+              <span>{expired ? 'Course Expired' : isClosed ? 'Enrollment Closed' : 'Enrollment Open'}</span>
             </span>
-
-            {course.level && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-800/85 text-teal-200 border border-teal-400/30">
-                <span>{course.level}</span>
-              </span>
-            )}
-
-            {(Boolean((course.fees || '').trim()) || course.pricingType === 'free' || course.pricingType === 'paid') && (pricingType === 'free' || pricingType === 'paid') ? (
-              <span
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                  pricingType === 'free'
-                    ? 'bg-emerald-600/90 text-white'
-                    : 'bg-indigo-600/90 text-white'
-                }`}
-              >
-                <Tag className="w-3 h-3" />
-                <span>{pricingType === 'free' ? 'Free' : 'Paid'}</span>
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-800/85 text-slate-200 border border-slate-600/50">
-                <Tag className="w-3 h-3" />
-                <span>Fee Not Specified</span>
-              </span>
-            )}
-
-            <span
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                expired
-                  ? 'bg-rose-700/90 text-white'
-                  : isClosed
-                  ? 'bg-slate-700/90 text-slate-200'
-                  : 'bg-emerald-600/90 text-white'
-              }`}
-            >
-              <span>{expired ? 'Expired' : isClosed ? 'Closed' : 'Available'}</span>
-            </span>
-
-            {course.featured && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/90 text-white">
-                <Sparkles className="w-3 h-3" />
-                <span>Featured</span>
-              </span>
-            )}
           </div>
         </div>
 
         {/* Scrollable Details Body */}
-        <div className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-teal-600 dark:text-teal-400">
-                <Building2 className="w-3.5 h-3.5" />
+        <div className="p-5 sm:p-6 space-y-5 overflow-y-auto flex-1 text-sm">
+          {/* Header Metadata & Title */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge variant={isThirdParty ? 'neutral' : 'verified'}>
+                {isThirdParty ? 'Third-Party Course' : 'BIO-INEXA Provided'}
+              </Badge>
+              {course.level && <Badge variant="info">{course.level}</Badge>}
+              {pricingType === 'free' && <Badge variant="verified">Free</Badge>}
+              {pricingType === 'paid' && <Badge variant="neutral">Paid</Badge>}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#0F7A6E] dark:text-[#66DCCB]">
+                <Building2 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{providerName}</span>
               </div>
-              {hasValidUrl && (
-                <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+              {hasValidUrl && urlValidation.domain && (
+                <span className="text-[11px] bio-mono text-[#5A6B82] dark:text-slate-400">
                   Official portal: {urlValidation.domain}
                 </span>
               )}
             </div>
-            <h2 id="course-modal-title" className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug">
+
+            <h2
+              id="course-modal-title"
+              className="text-xl sm:text-2xl font-bold text-[#071D38] dark:text-white leading-snug"
+            >
               {title}
             </h2>
+
             {course.instructor && course.instructor !== course.provider && (
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Instructor / Coordinator: {course.instructor}
+              <p className="text-xs text-[#5A6B82] dark:text-slate-400">
+                Instructor / Coordinator: <strong className="text-[#13243B] dark:text-slate-200">{course.instructor}</strong>
               </p>
             )}
           </div>
 
-          {/* 4 Key Specification Cards */}
+          {(expired || isClosed) && (
+            <NoticeBanner
+              tone="warning"
+              title={expired ? 'This Course Cohort Has Expired' : 'Enrollment Window Closed'}
+            >
+              Direct enrollment links are disabled for closed cohorts. Check the provider&apos;s official website for upcoming sessions.
+            </NoticeBanner>
+          )}
+
+          {/* Specification Cards (only populated fields + deadline) */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl">
-              <span className="text-[10px] text-slate-400 block">Duration</span>
-              <span className="font-bold text-slate-900 dark:text-white mt-0.5 flex items-center gap-1">
-                <Clock className="w-3 h-3 text-[#14A3A0] shrink-0" />
-                <span>{course.duration || 'Not specified'}</span>
-              </span>
-            </div>
-
-            <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl">
-              <span className="text-[10px] text-slate-400 block">Delivery Mode</span>
-              <span className="font-bold text-slate-900 dark:text-white mt-0.5 flex items-center gap-1">
-                <Globe className="w-3 h-3 text-sky-500 shrink-0" />
-                <span>{course.deliveryMode || 'Not specified'}</span>
-              </span>
-            </div>
-
-            <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl">
-              <span className="text-[10px] text-slate-400 block">
-                Fees ({pricingType === 'free' ? 'Free' : pricingType === 'paid' ? 'Paid' : 'Not Specified'})
-              </span>
-              <span className="font-bold text-emerald-700 dark:text-emerald-400 mt-0.5 block">
-                {course.fees || 'Not specified'}
-              </span>
-            </div>
-
-            <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl">
-              <span className="text-[10px] text-slate-400 block">Reg. Deadline</span>
-              <span className={`font-bold mt-0.5 flex items-center gap-1 ${isClosed ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`}>
-                <Calendar className="w-3 h-3 shrink-0" />
-                <span>{course.registrationDeadline || 'Not specified'}</span>
-              </span>
-            </div>
+            {specTiles.map((tile) => {
+              const Icon = tile.icon;
+              return (
+                <div
+                  key={tile.label}
+                  className="p-3 bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] rounded-xl"
+                >
+                  <span className="text-[11px] font-medium text-[#5A6B82] dark:text-slate-400 block">
+                    {tile.label}
+                  </span>
+                  <span
+                    className={`text-xs font-bold mt-1 flex items-center gap-1.5 ${
+                      tile.tone === 'accent'
+                        ? 'bio-mono text-[#0F7A6E] dark:text-[#66DCCB]'
+                        : tile.tone === 'danger'
+                        ? 'text-[#BE123C] dark:text-rose-400'
+                        : 'text-[#071D38] dark:text-white'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0 opacity-80" aria-hidden="true" />
+                    <span className="leading-snug">{tile.value}</span>
+                  </span>
+                </div>
+              );
+            })}
           </div>
 
           {/* Course Description */}
           <div className="space-y-1.5">
-            <h4 className="text-sm font-bold text-slate-900 dark:text-white">Course Description</h4>
-            <p className="text-slate-600 dark:text-slate-300 leading-relaxed text-xs whitespace-pre-line">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#5A6B82] dark:text-slate-400">
+              Course Overview
+            </h3>
+            <p className="text-sm text-[#47586E] dark:text-slate-300 leading-relaxed whitespace-pre-line">
               {course.description}
             </p>
           </div>
 
           {/* Eligibility (only shown if saved) */}
           {eligibility && (
-            <div className="p-3.5 rounded-2xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/60 space-y-1">
-              <div className="font-bold text-sky-900 dark:text-sky-200 flex items-center gap-1.5 text-xs">
-                <GraduationCap className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+            <div className="p-4 rounded-xl bg-[#F0FAF8] dark:bg-teal-950/30 border border-[#BDE7DF] dark:border-teal-800/60 space-y-1">
+              <h3 className="font-bold text-[#0F514A] dark:text-[#66DCCB] flex items-center gap-1.5 text-xs">
+                <GraduationCap className="w-4 h-4" aria-hidden="true" />
                 <span>Eligibility</span>
-              </div>
-              <p className="text-slate-700 dark:text-slate-300 text-xs leading-relaxed">
+              </h3>
+              <p className="text-xs sm:text-sm text-[#13243B] dark:text-slate-200 leading-relaxed">
                 {eligibility}
               </p>
             </div>
@@ -248,17 +285,17 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({ course, on
           {/* Curriculum */}
           {curriculum.length > 0 && (
             <div className="space-y-2">
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <ListChecks className="w-4 h-4 text-[#14A3A0]" />
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#5A6B82] dark:text-slate-400 flex items-center gap-1.5">
+                <ListChecks className="w-4 h-4 text-[#0F7A6E]" aria-hidden="true" />
                 <span>Curriculum ({curriculum.length} Modules)</span>
-              </h4>
-              <ul className="space-y-1.5">
+              </h3>
+              <ul className="space-y-1.5 text-xs sm:text-sm">
                 {curriculum.map((item, idx) => (
                   <li
                     key={idx}
-                    className="flex items-start gap-2 p-2.5 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-100 dark:border-slate-800 text-slate-700 dark:text-slate-300"
+                    className="flex items-start gap-2.5 p-2.5 bg-[#F7FAFD] dark:bg-[#12243B] rounded-xl border border-[#E3EAF1] dark:border-[#1E334D] text-[#13243B] dark:text-slate-200"
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#14A3A0] shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-4 h-4 text-[#0F7A6E] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -268,80 +305,79 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({ course, on
 
           {/* Certificate Info (Only displayed if saved — never fabricated) */}
           {certInfo && (
-            <div className="p-3.5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 space-y-1">
-              <div className="font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5 text-xs">
-                <Award className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            <div className="p-4 rounded-xl bg-[#FFFBEB] dark:bg-amber-950/30 border border-[#FDE68A] dark:border-amber-800/60 space-y-1">
+              <h3 className="font-bold text-[#92400E] dark:text-amber-200 flex items-center gap-1.5 text-xs">
+                <Award className="w-4 h-4 text-[#B45309] dark:text-amber-400" aria-hidden="true" />
                 <span>
                   {isThirdParty ? 'Provider Certificate Information' : 'BIO-INEXA Certificate Information'}
                 </span>
-              </div>
-              <p className="text-amber-900/90 dark:text-amber-200/90 text-xs leading-relaxed">
+              </h3>
+              <p className="text-xs text-[#92400E]/90 dark:text-amber-200/90 leading-relaxed">
                 {certInfo}
               </p>
             </div>
           )}
 
+          {/* What Happens Next */}
+          <div className="p-4 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#071D38] dark:text-white flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#0F7A6E]" aria-hidden="true" />
+                <span>Next Steps to Enroll</span>
+              </h3>
+              <Badge variant={deadlineInfo.badgeVariant}>{deadlineInfo.label}</Badge>
+            </div>
+            <ol className="space-y-2 text-xs text-[#47586E] dark:text-slate-300">
+              {nextSteps.map((item) => (
+                <li key={item.step} className="flex items-start gap-2.5">
+                  <span className="w-5 h-5 rounded-full bg-[#E6F6F3] dark:bg-teal-950 text-[#0F7A6E] dark:text-[#66DCCB] font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">
+                    {item.step}
+                  </span>
+                  <span>
+                    <strong className="text-[#071D38] dark:text-white">{item.title}:</strong> {item.detail}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+
           {/* Explicit Provider Provenance Transparency */}
-          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 flex items-start gap-2.5 text-[11px] text-slate-600 dark:text-slate-400">
-            <ShieldCheck className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
-            {isThirdParty ? (
-              <span>
-                This is a <strong className="text-slate-800 dark:text-slate-200">third-party course</strong> provided and administered by{' '}
-                <strong className="text-slate-800 dark:text-slate-200">{providerName}</strong>
-                {hasValidUrl ? ` (${urlValidation.domain})` : ''}. BIO-INEXA does not provide, conduct, or certify this course.
-              </span>
-            ) : (
-              <span>
-                This course is provided directly by <strong className="text-slate-800 dark:text-slate-200">{providerName}</strong>.
-                {hasValidUrl ? ` Enrollment destination: ${urlValidation.domain}.` : ''}
-              </span>
-            )}
+          <div className="p-3.5 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] flex items-start gap-2.5 text-xs text-[#47586E] dark:text-slate-300">
+            <ShieldCheck className="w-4 h-4 text-[#0F7A6E] shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              <strong className="text-[#071D38] dark:text-white">{trustInfo.label}:</strong>{' '}
+              {trustInfo.explanation}
+            </span>
           </div>
         </div>
 
         {/* Pinned Modal Footer Actions */}
-        <div className="shrink-0 flex items-center justify-end gap-3 px-5 sm:px-6 py-3.5 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl font-bold cursor-pointer"
-          >
+        <div className="shrink-0 flex flex-wrap items-center justify-end gap-2.5 px-5 sm:px-6 py-3.5 border-t border-[#E3EAF1] dark:border-[#1E334D] bg-white dark:bg-[#0D1B2E]">
+          <Button type="button" variant="ghost" size="sm" onClick={onClose}>
             Close
-          </button>
+          </Button>
 
           {expired ? (
-            <button
-              type="button"
-              disabled
-              className="px-6 py-2.5 bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 font-bold rounded-xl cursor-not-allowed"
-            >
+            <Button type="button" variant="secondary" size="sm" disabled>
               Course Expired
-            </button>
+            </Button>
           ) : isClosed ? (
-            <button
-              type="button"
-              disabled
-              className="px-6 py-2.5 bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 font-bold rounded-xl cursor-not-allowed"
-            >
-              Registration Closed
-            </button>
+            <Button type="button" variant="secondary" size="sm" disabled>
+              Enrollment Closed
+            </Button>
           ) : !hasValidUrl ? (
-            <button
-              type="button"
-              disabled
-              className="px-6 py-2.5 bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 font-bold rounded-xl cursor-not-allowed"
-            >
+            <Button type="button" variant="secondary" size="sm" disabled>
               Registration Link Pending
-            </button>
+            </Button>
           ) : (
             <a
               href={urlValidation.normalizedUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-6 py-2.5 bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] hover:from-blue-900 hover:to-teal-700 text-white font-bold rounded-xl shadow-md transition-all flex items-center gap-2"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#0F7A6E] hover:bg-[#0C655B] text-white text-xs font-semibold rounded-xl shadow-xs transition-colors"
             >
               <span>Enroll on {urlValidation.domain}</span>
-              <ExternalLink className="w-4 h-4" />
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
             </a>
           )}
         </div>

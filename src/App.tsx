@@ -4,6 +4,7 @@ import { Navbar } from './components/layout/Navbar';
 import { UniversalOpportunityNav } from './components/layout/UniversalOpportunityNav';
 import { Footer } from './components/layout/Footer';
 import { ToastContainer } from './components/common/Toast';
+import { LoadingState } from './components/ui';
 import { HomePage } from './components/home/HomePage';
 import { WelcomeLandingPage } from './components/welcome/WelcomeLandingPage';
 import { PrivacyConsentBanner } from './components/legal/PrivacyConsentBanner';
@@ -135,15 +136,8 @@ const NotFoundPage = lazy(() =>
 );
 
 const RouteLoadingFallback: React.FC = () => (
-  <div
-    role="status"
-    aria-live="polite"
-    className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 flex items-center justify-center min-h-[45vh]"
-  >
-    <div className="flex flex-col items-center gap-3 text-slate-500 dark:text-slate-400">
-      <div className="w-7 h-7 rounded-full border-2 border-slate-200 dark:border-slate-700 border-t-[#14A3A0] animate-spin" />
-      <span className="text-xs font-medium tracking-wide">Loading BIO-INEXA view...</span>
-    </div>
+  <div className="bio-container">
+    <LoadingState label="Loading BIO-INEXA view..." />
   </div>
 );
 
@@ -179,14 +173,32 @@ const MainContent: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isSearchOpen, setIsSearchOpen]);
 
+  const [routeAnnouncement, setRouteAnnouncement] = useState<string>('');
+  const appShellRef = React.useRef<HTMLDivElement>(null);
+
+  // Prevent keyboard focus and screen readers from leaking into the background shell while Welcome overlay is active
+  useEffect(() => {
+    const el = appShellRef.current;
+    if (!el) return;
+    if (!hasEntered) {
+      el.setAttribute('inert', '');
+    } else {
+      el.removeAttribute('inert');
+    }
+  }, [hasEntered]);
+
   // Synchronize per-route title, meta description, robots, Open Graph, Twitter cards & canonical URL
   useEffect(() => {
     const parsed = parseRoute(currentPath);
     const meta = getRouteSeoMetadata(currentPath);
     applyDocumentSeo(meta);
+    setRouteAnnouncement(meta.title);
     // Clear job-specific structured data whenever navigating away from a job detail page
     if (parsed.route !== 'job-detail' && parsed.route !== 'opportunity-detail') {
       upsertJsonLdScript('job-posting', null);
+    }
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
   }, [currentPath]);
 
@@ -323,14 +335,23 @@ const MainContent: React.FC = () => {
 
   return (
     <>
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#0B2A5B] focus:text-white focus:text-xs focus:font-semibold focus:shadow-lg"
-      >
-        Skip to main content
-      </a>
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {routeAnnouncement}
+      </div>
+      {hasEntered && (
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#071D38] focus:text-white focus:text-xs focus:font-semibold focus:shadow-lg"
+        >
+          Skip to main content
+        </a>
+      )}
       {!hasEntered && <WelcomeLandingPage onEnter={handleEnterWebsite} />}
-      <div className="min-h-screen flex flex-col overflow-x-clip bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+      <div
+        ref={appShellRef}
+        aria-hidden={!hasEntered || undefined}
+        className="min-h-screen flex flex-col overflow-x-clip bg-white dark:bg-[#07111F] text-[#13243B] dark:text-slate-100 transition-colors"
+      >
         <Navbar />
         <UniversalOpportunityNav />
         <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">

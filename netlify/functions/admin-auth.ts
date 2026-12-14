@@ -400,6 +400,10 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
       return methodNotAllowedResponse(event, ['GET']);
     }
 
+    if (event.queryStringParameters?.probe === '1' && !extractAdminToken(event)) {
+      return jsonResponse(event, 200, { authenticated: false }, ['GET']);
+    }
+
     const auth = await requireServerlessAdminAuthAsync(event, ['GET']);
     if (auth.authorized === false) {
       if (auth.response.statusCode === 503) {

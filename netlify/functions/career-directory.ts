@@ -8,7 +8,9 @@ import {
   type NetlifyEvent,
   type NetlifyResponse,
 } from './_shared/http';
+import { requireServerlessAdminAuthAsync } from './_shared/serverlessAuth';
 import {
+  ALLOWED_EMPLOYER_CATEGORIES,
   buildDirectorySummary,
   filterEmployers,
   filterLocations,
@@ -27,7 +29,7 @@ import {
   validateEmployerSuggestionInput,
 } from '../../src/services/careerDirectory/careerDirectoryEngine';
 
-const ALLOWED_METHODS = ['GET', 'POST'];
+const ALLOWED_METHODS = ['GET', 'POST', 'PATCH', 'DELETE'];
 const BASE_PREFIXES = [
   '/.netlify/functions/career-directory',
   '/api/career-directory',
@@ -39,8 +41,115 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
   if (preflight) return preflight;
 
   const method = (event.httpMethod || '').toUpperCase();
-  const subPath = extractSubPath(event, BASE_PREFIXES).replace(/^\/+|\/+$/g, '');
+  const rawPath = event.path || '';
+  const isAdminRoute = rawPath.startsWith('/api/admin/career-directory') || rawPath.startsWith('/.netlify/functions/career-directory/admin');
+  const subPath = extractSubPath(
+    event,
+    isAdminRoute
+      ? ['/.netlify/functions/career-directory/admin', '/api/admin/career-directory']
+      : BASE_PREFIXES
+  ).replace(/^\/+|\/+$/g, '');
   const params = event.queryStringParameters || {};
+
+  if (isAdminRoute) {
+    const auth = await requireServerlessAdminAuthAsync(event, ALLOWED_METHODS, {
+      requiredPermission: 'content:write',
+    });
+    if (auth.authorized === false) {
+      return auth.response;
+    }
+
+    if (method === 'GET' && (subPath === '' || subPath === 'suggestions')) {
+      return jsonResponse(
+        event,
+        200,
+        {
+          success: true,
+          suggestions: [],
+          counts: { total: 0, pending: 0, approved: 0, rejected: 0 },
+        },
+        ALLOWED_METHODS
+      );
+    }
+
+    if (method === 'PATCH' && subPath.startsWith('suggestions/')) {
+      const parsed = parseJsonBody<Record<string, unknown>>(event);
+      if (!parsed.ok) {
+        return errorResponse(event, 400, 'Bad Request', parsed.message, { allowedMethods: ALLOWED_METHODS });
+      }
+      const decision = String(parsed.data.decision || '').toLowerCase();
+      if (decision !== 'approved' && decision !== 'rejected') {
+        return errorResponse(event, 400, 'Validation Error', 'Decision must be "approved" or "rejected".', {
+          allowedMethods: ALLOWED_METHODS,
+        });
+      }
+      return errorResponse(event, 404, 'Not Found', 'Suggestion not found.', {
+        allowedMethods: ALLOWED_METHODS,
+      });
+    }
+
+    if (method === 'POST' && subPath === 'employers') {
+      const parsed = parseJsonBody<Record<string, unknown>>(event);
+      if (!parsed.ok) {
+        return errorResponse(event, 400, 'Bad Request', parsed.message, { allowedMethods: ALLOWED_METHODS });
+      }
+      const body = parsed.data;
+      const name = String(body.name || '').trim();
+      const sectorId = String(body.sectorId || '').trim();
+      const headquarters = String(body.headquarters || '').trim();
+      const headquartersState = String(body.headquartersState || '').trim();
+      const officialWebsite = String(body.officialWebsite || '').trim();
+      const category = String(body.category || 'Core Biotechnology').trim();
+      if (!name || !sectorId || !headquarters || !headquartersState || !/^https?:\/\//i.test(officialWebsite)) {
+        return errorResponse(
+          event,
+          400,
+          'Validation Error',
+          'Name, sectorId, headquarters, state, and valid officialWebsite URL are required.',
+          { allowedMethods: ALLOWED_METHODS }
+        );
+      }
+      if (!ALLOWED_EMPLOYER_CATEGORIES.includes(category as typeof ALLOWED_EMPLOYER_CATEGORIES[number])) {
+        return errorResponse(event, 400, 'Validation Error', 'Invalid employer category.', {
+          allowedMethods: ALLOWED_METHODS,
+        });
+      }
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      return jsonResponse(
+        event,
+        201,
+        {
+          success: true,
+          employer: {
+            id: `emp-custom-${Date.now().toString(36)}`,
+            slug,
+            name,
+            category,
+            sectorId,
+            headquarters,
+            headquartersState,
+            officialWebsite,
+          },
+        },
+        ALLOWED_METHODS
+      );
+    }
+
+    if (method === 'DELETE' && subPath.startsWith('employers/')) {
+      const id = decodeURIComponent(subPath.slice('employers/'.length));
+      const exists = STATIC_EMPLOYERS.some((e) => e.id === id);
+      if (!exists) {
+        return errorResponse(event, 404, 'Not Found', 'Employer not found.', {
+          allowedMethods: ALLOWED_METHODS,
+        });
+      }
+      return jsonResponse(event, 200, { success: true, deletedId: id }, ALLOWED_METHODS);
+    }
+
+    return errorResponse(event, 404, 'Not Found', 'Admin Career Directory route not found.', {
+      allowedMethods: ALLOWED_METHODS,
+    });
+  }
 
   if (method === 'GET') {
     if (!subPath || subPath === 'summary') {

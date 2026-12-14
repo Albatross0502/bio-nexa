@@ -67,6 +67,18 @@ test('resolveCorsOrigin allows configured origins and deploy previews, rejects u
     resolveCorsOrigin('https://evil.example.com', config),
     'https://bio-inexa-0.netlify.app'
   );
+  // Hosted dev preview origins must never be accepted in production mode
+  assert.equal(
+    resolveCorsOrigin('https://ais-dev-preview.asia-southeast1.run.app', config),
+    'https://bio-inexa-0.netlify.app'
+  );
+
+  // Hosted dev preview origins are allowed strictly in development mode
+  const devConfig = getRuntimeEnvironmentConfig({ NODE_ENV: 'development' });
+  assert.equal(
+    resolveCorsOrigin('https://ais-dev-preview.asia-southeast1.run.app', devConfig),
+    'https://ais-dev-preview.asia-southeast1.run.app'
+  );
 });
 
 test('getServerlessAdminCredentials never invents a fallback password in production', () => {

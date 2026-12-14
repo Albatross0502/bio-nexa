@@ -39,6 +39,11 @@ export function createCareerDirectoryRouter(deps: CareerDirectoryRouterDeps): Ro
   // PUBLIC READ-ONLY CAREER DIRECTORY & CAREER EXPLORER ENDPOINTS
   // =========================================================================
 
+  router.get('/career-directory', (_req: Request, res: Response) => {
+    const employers = careerDirectoryDb.getAllEmployers();
+    res.json(buildDirectorySummary(employers));
+  });
+
   router.get('/career-directory/summary', (_req: Request, res: Response) => {
     const employers = careerDirectoryDb.getAllEmployers();
     res.json(buildDirectorySummary(employers));

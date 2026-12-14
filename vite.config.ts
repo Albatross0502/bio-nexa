@@ -12,6 +12,8 @@ export default defineConfig(() => {
       },
     },
     build: {
+      // Static 301-employer / 204-role career directory JSON chunk is lazy-loaded on demand
+      chunkSizeWarningLimit: 1400,
       rollupOptions: {
         output: {
           manualChunks(id) {
@@ -20,6 +22,15 @@ export default defineConfig(() => {
             }
             if (id.includes('node_modules/lucide-react/')) {
               return 'vendor-icons';
+            }
+            if (id.includes('node_modules/motion/') || id.includes('node_modules/framer-motion/')) {
+              return 'vendor-motion';
+            }
+            if (id.includes('/src/data/scholarshipDirectoryData')) {
+              return 'data-scholarships';
+            }
+            if (id.includes('/src/data/careerDirectory/')) {
+              return 'data-career-directory';
             }
           },
         },

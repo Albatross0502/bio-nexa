@@ -360,7 +360,7 @@ class AdminApiClient {
 
   public async checkAuth(): Promise<{ authenticated: boolean; user?: AdminUser }> {
     try {
-      const res = await fetch('/api/admin/me', {
+      const res = await fetch('/api/admin/me?probe=1', {
         credentials: 'include',
         headers: this.getHeaders()
       });

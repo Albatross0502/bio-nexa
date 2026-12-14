@@ -16,6 +16,7 @@ import {
 } from '../../services/dashboard/dashboardHelpers';
 import { CompanyAuthPage } from '../company/CompanyAuthPage';
 import { EmailPreferencesAndHistoryCard } from '../notifications/EmailPreferencesAndHistoryCard';
+import { formatUserFriendlyError } from '../../services/opportunities/opportunityJourneyHelpers';
 import {
   Building2,
   PlusCircle,
@@ -214,7 +215,10 @@ export const CompanyDashboard: React.FC = () => {
       setCompanyNotifications(res.notifications || []);
       setUnreadNotificationsCount(res.unreadNotificationsCount || 0);
     } catch (err: any) {
-      addToast(err?.message || 'Unable to load employer dashboard from database.', 'error');
+      addToast(
+        formatUserFriendlyError(err, 'Unable to load your employer dashboard right now. Please try again.'),
+        'error'
+      );
     } finally {
       setJobsLoading(false);
     }
@@ -441,7 +445,9 @@ export const CompanyDashboard: React.FC = () => {
       await loadCompanyJobs();
       setActiveTab('my-jobs');
     } catch (err: any) {
-      setJobFormError(err?.message || 'Unable to save job opening.');
+      setJobFormError(
+        formatUserFriendlyError(err, 'Unable to save this job opening right now. Please review your entries and try again.')
+      );
     } finally {
       setIsSubmittingJob(false);
     }
@@ -631,20 +637,20 @@ export const CompanyDashboard: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Header Card (Preserving Existing CompanyDashboard Design Language) */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      {/* Header Card */}
+      <div className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-6 sm:p-7 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="flex items-start gap-4">
-          <div className="w-16 h-16 rounded-xl bg-blue-50 dark:bg-slate-800 border border-blue-200 dark:border-slate-700 flex items-center justify-center text-blue-600 font-bold text-xl shrink-0">
-            <Building2 className="w-8 h-8" />
+          <div className="w-16 h-16 rounded-xl bg-[#071D38] text-[#26B7A5] border-2 border-[#26B7A5]/30 flex items-center justify-center font-bold text-xl shrink-0">
+            <Building2 className="w-8 h-8" aria-hidden="true" />
           </div>
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
+              <h1 className="text-xl sm:text-2xl font-bold text-[#071D38] dark:text-white">
                 {companyUser.organizationName}
               </h1>
               {renderVerificationBadge()}
               {companyUser.emailVerified ? (
-                <span className="inline-flex items-center gap-1 text-[10px] uppercase font-bold text-teal-700 bg-teal-50 dark:bg-teal-950/60 dark:text-teal-300 px-2 py-0.5 rounded border border-teal-200 dark:border-teal-800">
+                <span className="inline-flex items-center gap-1 text-[10px] uppercase font-bold text-[#0F514A] bg-[#E6F6F3] dark:bg-teal-950/60 dark:text-[#66DCCB] px-2 py-0.5 rounded border border-[#BDE7DF] dark:border-teal-800">
                   <CheckCircle2 className="w-3 h-3" /> Email Verified
                 </span>
               ) : (
@@ -653,55 +659,55 @@ export const CompanyDashboard: React.FC = () => {
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
+            <p className="text-xs text-[#47586E] dark:text-slate-300">
               {companyUser.organizationType} · {companyUser.headquartersLocation} · Signed in as{' '}
-              <strong>{companyUser.contactName}</strong> ({companyUser.email})
+              <strong className="text-[#071D38] dark:text-white">{companyUser.contactName}</strong> ({companyUser.email})
             </p>
             {companyUser.officialWebsite && (
               <a
                 href={companyUser.officialWebsite}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B2A5B] dark:text-sky-400 hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB] hover:underline"
               >
-                <Globe className="w-3.5 h-3.5" />
+                <Globe className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{companyUser.officialWebsite}</span>
-                <ExternalLink className="w-3 h-3" />
+                <ExternalLink className="w-3 h-3" aria-hidden="true" />
               </a>
             )}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 border-t lg:border-t-0 lg:border-l border-slate-100 dark:border-slate-800 pt-4 lg:pt-0 lg:pl-6 text-center text-xs">
+        <div className="flex flex-wrap items-center gap-4 border-t lg:border-t-0 lg:border-l border-[#E3EAF1] dark:border-[#1E334D] pt-4 lg:pt-0 lg:pl-6 text-center text-xs">
           <div>
-            <div className="text-xl font-bold font-mono text-[#0B2A5B] dark:text-sky-300">
+            <div className="text-xl font-bold bio-mono text-[#071D38] dark:text-white">
               {jobSummary.total}
             </div>
-            <div className="text-slate-500 mt-0.5">Submitted</div>
+            <div className="text-[#5A6B82] mt-0.5">Submitted</div>
           </div>
           <div>
-            <div className="text-xl font-bold font-mono text-emerald-600">
+            <div className="text-xl font-bold bio-mono text-[#0F7A6E] dark:text-[#66DCCB]">
               {jobSummary.published}
             </div>
-            <div className="text-slate-500 mt-0.5">Published</div>
+            <div className="text-[#5A6B82] mt-0.5">Published</div>
           </div>
           <div>
-            <div className="text-xl font-bold font-mono text-amber-600">
+            <div className="text-xl font-bold bio-mono text-[#B45309] dark:text-amber-400">
               {jobSummary.pendingReview}
             </div>
-            <div className="text-slate-500 mt-0.5">Pending</div>
+            <div className="text-[#5A6B82] mt-0.5">Pending</div>
           </div>
           <div>
-            <div className="text-xl font-bold font-mono text-rose-600">
+            <div className="text-xl font-bold bio-mono text-[#BE123C] dark:text-rose-400">
               {jobSummary.rejected}
             </div>
-            <div className="text-slate-500 mt-0.5">Rejected</div>
+            <div className="text-[#5A6B82] mt-0.5">Rejected</div>
           </div>
           <div>
-            <div className="text-xl font-bold font-mono text-slate-500">
+            <div className="text-xl font-bold bio-mono text-[#5A6B82]">
               {jobSummary.expired}
             </div>
-            <div className="text-slate-500 mt-0.5">Expired</div>
+            <div className="text-[#5A6B82] mt-0.5">Expired</div>
           </div>
           <button
             type="button"
@@ -713,6 +719,40 @@ export const CompanyDashboard: React.FC = () => {
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Sign Out</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Quick Employer Actions Strip */}
+      <div className="bg-[#F7FAFD] dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <span className="font-semibold text-[#071D38] dark:text-slate-200">
+          Employer Quick Actions:
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              resetJobForm();
+              setActiveTab('post-job');
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0F7A6E] hover:bg-[#0C655B] text-white font-semibold transition-colors cursor-pointer"
+          >
+            <PlusCircle className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Post New Job Opening</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('organization')}
+            className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#12243B] border border-[#CBD8E4] dark:border-[#2B4566] text-[#071D38] dark:text-slate-200 hover:border-[#0F7A6E] font-semibold transition-colors cursor-pointer"
+          >
+            Verification &amp; Profile
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/jobs')}
+            className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#12243B] border border-[#CBD8E4] dark:border-[#2B4566] text-[#071D38] dark:text-slate-200 hover:border-[#0F7A6E] font-semibold transition-colors cursor-pointer"
+          >
+            View Live Jobs Portal
           </button>
         </div>
       </div>

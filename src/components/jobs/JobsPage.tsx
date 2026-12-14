@@ -36,8 +36,18 @@ import {
   Lock,
   RefreshCw,
   RotateCcw,
+  ArrowUpDown,
 } from 'lucide-react';
 import { GoogleJobsSearchSection } from './GoogleJobsSearchSection';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  ErrorState,
+  SearchField,
+  mapVerificationToBadgeVariant,
+} from '../ui';
+import { sortJobs, type JobSortOption } from '../../services/opportunities/opportunitySortHelpers';
 
 const JOBS_PAGE_SIZE = 12;
 
@@ -85,6 +95,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
   const [selectedExp, setSelectedExp] = useState<string>('all');
   const [selectedType, setSelectedType] = useState<string>('all');
   const [selectedVerification, setSelectedVerification] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<JobSortOption>('latest');
   const [visibleCount, setVisibleCount] = useState<number>(JOBS_PAGE_SIZE);
   const [selectedJob, setSelectedJob] = useState<UnifiedJob | null>(null);
 
@@ -166,16 +177,19 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
 
   const filteredJobs = useMemo(
     () =>
-      filterUnifiedJobs(allJobs, {
-        search: searchTerm,
-        sector: selectedSector,
-        location: selectedLocation,
-        qualification: selectedQualification,
-        experienceLevel: selectedExp,
-        type: selectedType,
-        verificationStatus: selectedVerification,
-        includeExpired: true,
-      }),
+      sortJobs(
+        filterUnifiedJobs(allJobs, {
+          search: searchTerm,
+          sector: selectedSector,
+          location: selectedLocation,
+          qualification: selectedQualification,
+          experienceLevel: selectedExp,
+          type: selectedType,
+          verificationStatus: selectedVerification,
+          includeExpired: true,
+        }),
+        sortBy
+      ),
     [
       allJobs,
       searchTerm,
@@ -185,6 +199,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
       selectedExp,
       selectedType,
       selectedVerification,
+      sortBy,
     ]
   );
 
@@ -287,31 +302,34 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="bio-container py-7 sm:py-9 space-y-6">
       {/* Page Header with Mode Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E3EAF1] dark:border-[#1E334D] pb-5">
+        <div className="space-y-1.5">
+          <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#0F7A6E] dark:text-[#66DCCB]">
+            BIO-INEXA Career Opportunities
+          </p>
+          <h1 className="bio-h1 text-[#071D38] dark:text-white">
             {activeTab === 'google-search'
               ? 'Live Biotechnology Job Portal'
               : 'Biotechnology & Life Sciences Jobs'}
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p className="text-sm text-[#5A6B82] dark:text-slate-400 max-w-2xl leading-relaxed">
             {activeTab === 'google-search'
               ? 'Run real-time Google Search job discovery queries and visit verified official employer career portals across India.'
-              : 'Explore BIO-INEXA-managed openings in fermentation, molecular biology, bioinformatics, and regulatory affairs.'}
+              : 'Explore BIO-INEXA-managed openings in fermentation, molecular biology, bioinformatics, QC/QA, and regulatory affairs.'}
           </p>
         </div>
 
         {/* Search Mode Switcher */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-xs self-start sm:self-auto shrink-0">
+        <div className="flex items-center gap-1 p-1 bg-[#F0F6FA] dark:bg-[#0D1B2E] rounded-xl border border-[#E3EAF1] dark:border-[#1E334D] text-xs self-start sm:self-auto shrink-0">
           <button
             type="button"
             onClick={() => handleSwitchMode('verified')}
-            className={`px-3.5 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
+            className={`px-3.5 py-2 rounded-lg font-semibold transition-all cursor-pointer ${
               activeTab === 'verified'
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                ? 'bg-white dark:bg-[#12243B] text-[#071D38] dark:text-white shadow-2xs'
+                : 'text-[#5A6B82] dark:text-slate-400 hover:text-[#071D38] dark:hover:text-white'
             }`}
           >
             BIO-INEXA Listings ({allJobs.length})
@@ -319,13 +337,13 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
           <button
             type="button"
             onClick={() => handleSwitchMode('google-search')}
-            className={`px-3.5 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-lg font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'google-search'
-                ? 'bg-[#0B2A5B] text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-[#0B2A5B] dark:hover:text-sky-300'
+                ? 'bg-[#071D38] text-white shadow-2xs'
+                : 'text-[#5A6B82] dark:text-slate-400 hover:text-[#071D38] dark:hover:text-[#66DCCB]'
             }`}
           >
-            <Compass className="w-3.5 h-3.5 text-teal-400" />
+            <Compass className="w-3.5 h-3.5 text-[#26B7A5]" aria-hidden="true" />
             <span>Live Job Portal</span>
           </button>
         </div>
@@ -337,368 +355,353 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
       ) : (
         <>
           {/* Compact Live Job Portal Switch Banner */}
-          <div className="p-4 bg-gradient-to-r from-blue-50/90 via-indigo-50/50 to-teal-50/90 dark:from-slate-800/80 dark:to-slate-800/50 rounded-xl border border-blue-100 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[#0B2A5B] text-white flex items-center justify-center shrink-0 shadow-xs">
-                <Compass className="w-4 h-4 text-teal-300" />
+          <div className="p-4 sm:p-5 bg-[#EDF6FF] dark:bg-[#0F233D] rounded-2xl border border-[#CFE5FC] dark:border-[#1D3E66] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-[#071D38] text-white flex items-center justify-center shrink-0">
+                <Compass className="w-4 h-4 text-[#66DCCB]" aria-hidden="true" />
               </div>
               <div>
-                <div className="font-bold text-slate-900 dark:text-slate-100 flex flex-wrap items-center gap-2">
+                <div className="text-sm font-bold text-[#071D38] dark:text-white flex flex-wrap items-center gap-2">
                   <span>Need live external vacancies beyond BIO-INEXA&apos;s moderated board?</span>
-                  <span className="text-[10px] font-semibold text-teal-700 dark:text-teal-300 bg-teal-100/60 dark:bg-teal-900/40 px-2 py-0.5 rounded">
-                    External Search &amp; Official Portals
-                  </span>
+                  <Badge variant="info">External Search &amp; Official Portals</Badge>
                 </div>
-                <p className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
+                <p className="text-xs text-[#47586E] dark:text-slate-300 mt-0.5 leading-relaxed">
                   Open the Live Job Portal to search Google Jobs by discipline &amp; city or jump straight to official biopharma and CSIR/DBT career portals.
                 </p>
               </div>
             </div>
-            <button
-              type="button"
+            <Button
+              variant="navy"
+              size="sm"
               onClick={() => handleSwitchMode('google-search')}
-              className="px-4 py-2 bg-[#0B2A5B] hover:bg-blue-900 text-white font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 shrink-0 shadow-xs cursor-pointer text-xs"
+              trailingIcon={<ArrowRight className="w-3.5 h-3.5" />}
+              className="shrink-0"
             >
-              <span>Open Live Job Portal</span>
-              <ArrowRight className="w-3.5 h-3.5 text-teal-300" />
-            </button>
+              Open Live Job Portal
+            </Button>
           </div>
 
           {/* Filter & Search Bar */}
-          <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-        <div className="flex flex-col md:flex-row gap-3">
-          <div className="flex-1 flex items-center gap-2 px-3 py-2 bg-slate-50 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
-            <Search className="w-4 h-4 text-slate-400 shrink-0" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search by job title, lab technique (e.g. CRISPR, HPLC, PCR), or company..."
-              className="w-full bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none"
-            />
-            {searchTerm && (
-              <button onClick={() => setSearchTerm('')} className="text-slate-400 hover:text-slate-600">
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
+          <div className="bg-white dark:bg-[#0D1B2E] p-4 sm:p-5 rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] shadow-xs space-y-4">
+            <div className="flex flex-col md:flex-row gap-3">
+              <SearchField
+                value={searchTerm}
+                onChange={setSearchTerm}
+                placeholder="Search by job title, lab technique (e.g. CRISPR, HPLC, PCR), or company..."
+                ariaLabel="Search biotechnology jobs"
+                className="flex-1"
+              />
+              <div className="flex items-center gap-2 shrink-0">
+                <label htmlFor="jobs-sort-select" className="text-xs font-semibold text-[#5A6B82] dark:text-slate-400 inline-flex items-center gap-1 whitespace-nowrap">
+                  <ArrowUpDown className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Sort:</span>
+                </label>
+                <select
+                  id="jobs-sort-select"
+                  aria-label="Sort jobs"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as JobSortOption)}
+                  className="min-h-[44px] px-3 py-2 text-xs font-semibold bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+                >
+                  <option value="latest">Latest &amp; Featured</option>
+                  <option value="deadline">Soonest Deadline</option>
+                  <option value="title">Title (A–Z)</option>
+                </select>
+              </div>
+            </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            {/* Sector filter (data-backed) */}
-            <select
-              aria-label="Filter jobs by sector"
-              value={selectedSector}
-              onChange={(e) => setSelectedSector(e.target.value)}
-              className="px-3 py-2 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none"
-            >
-              <option value="all">All Sectors</option>
-              {filterOptions.sectors.map((sector) => (
-                <option key={sector} value={sector}>
-                  {sector}
-                </option>
+            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+              {/* Sector filter (data-backed) */}
+              <select
+                aria-label="Filter jobs by sector"
+                value={selectedSector}
+                onChange={(e) => setSelectedSector(e.target.value)}
+                className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+              >
+                <option value="all">All Sectors</option>
+                {filterOptions.sectors.map((sector) => (
+                  <option key={sector} value={sector}>
+                    {sector}
+                  </option>
+                ))}
+              </select>
+
+              {/* Location filter (data-backed) */}
+              {filterOptions.locations.length > 0 && (
+                <select
+                  aria-label="Filter jobs by location"
+                  value={selectedLocation}
+                  onChange={(e) => setSelectedLocation(e.target.value)}
+                  className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] max-w-[190px] cursor-pointer"
+                >
+                  <option value="all">All Locations</option>
+                  {filterOptions.locations.map((loc) => (
+                    <option key={loc} value={loc}>
+                      {loc}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {/* Qualification filter (data-backed) */}
+              {filterOptions.qualifications.length > 0 && (
+                <select
+                  aria-label="Filter jobs by qualification"
+                  value={selectedQualification}
+                  onChange={(e) => setSelectedQualification(e.target.value)}
+                  className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] max-w-[200px] cursor-pointer"
+                >
+                  <option value="all">All Qualifications</option>
+                  {filterOptions.qualifications.map((qual) => (
+                    <option key={qual} value={qual}>
+                      {qual}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {/* Experience level (data-backed) */}
+              {filterOptions.experienceLevels.length > 0 && (
+                <select
+                  aria-label="Filter jobs by experience level"
+                  value={selectedExp}
+                  onChange={(e) => setSelectedExp(e.target.value)}
+                  className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+                >
+                  <option value="all">All Experience</option>
+                  {filterOptions.experienceLevels.map((exp) => (
+                    <option key={exp} value={exp}>
+                      {exp}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {/* Job Type (data-backed) */}
+              <select
+                aria-label="Filter jobs by employment type"
+                value={selectedType}
+                onChange={(e) => setSelectedType(e.target.value)}
+                className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+              >
+                <option value="all">All Types</option>
+                {filterOptions.types.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+
+              {/* Verification Status Filter */}
+              <select
+                aria-label="Filter jobs by verification status"
+                value={selectedVerification}
+                onChange={(e) => setSelectedVerification(e.target.value)}
+                className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] font-medium cursor-pointer"
+              >
+                <option value="all">All Statuses</option>
+                <option value="Verified">Verified Only</option>
+                <option value="Pending Verification">Pending Verification</option>
+                <option value="Expired">Expired</option>
+                <option value="Link Unavailable">Link Unavailable</option>
+              </select>
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleClearAllFilters}
+                  className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F0F6FA] dark:bg-[#12243B] hover:bg-[#E3EAF1] dark:hover:bg-[#1A3150] text-[#071D38] dark:text-slate-100 font-semibold transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Clear all filters</span>
+                </button>
+              )}
+            </div>
+
+            {/* Quick filter keywords */}
+            <div className="flex items-center gap-2.5 pt-2 border-t border-[#E3EAF1] dark:border-[#1E334D] overflow-x-auto text-xs">
+              <span className="text-[#5A6B82] dark:text-slate-400 font-medium whitespace-nowrap">Popular searches:</span>
+              {['CRISPR', 'Fermentation', 'HPLC', 'CSIR', 'Biocon', 'Serum Institute'].map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => setSearchTerm(tag)}
+                  className="text-[#071D38] dark:text-sky-300 hover:text-[#0F7A6E] dark:hover:text-[#66DCCB] font-medium underline underline-offset-4 decoration-[#CBD8E4] dark:decoration-slate-600 whitespace-nowrap cursor-pointer"
+                >
+                  {tag}
+                </button>
               ))}
-            </select>
-
-            {/* Location filter (data-backed) */}
-            {filterOptions.locations.length > 0 && (
-              <select
-                aria-label="Filter jobs by location"
-                value={selectedLocation}
-                onChange={(e) => setSelectedLocation(e.target.value)}
-                className="px-3 py-2 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none max-w-[190px]"
-              >
-                <option value="all">All Locations</option>
-                {filterOptions.locations.map((loc) => (
-                  <option key={loc} value={loc}>
-                    {loc}
-                  </option>
-                ))}
-              </select>
-            )}
-
-            {/* Qualification filter (data-backed) */}
-            {filterOptions.qualifications.length > 0 && (
-              <select
-                aria-label="Filter jobs by qualification"
-                value={selectedQualification}
-                onChange={(e) => setSelectedQualification(e.target.value)}
-                className="px-3 py-2 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none max-w-[200px]"
-              >
-                <option value="all">All Qualifications</option>
-                {filterOptions.qualifications.map((qual) => (
-                  <option key={qual} value={qual}>
-                    {qual}
-                  </option>
-                ))}
-              </select>
-            )}
-
-            {/* Experience level (data-backed) */}
-            {filterOptions.experienceLevels.length > 0 && (
-              <select
-                aria-label="Filter jobs by experience level"
-                value={selectedExp}
-                onChange={(e) => setSelectedExp(e.target.value)}
-                className="px-3 py-2 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none"
-              >
-                <option value="all">All Experience</option>
-                {filterOptions.experienceLevels.map((exp) => (
-                  <option key={exp} value={exp}>
-                    {exp}
-                  </option>
-                ))}
-              </select>
-            )}
-
-            {/* Job Type (data-backed) */}
-            <select
-              aria-label="Filter jobs by employment type"
-              value={selectedType}
-              onChange={(e) => setSelectedType(e.target.value)}
-              className="px-3 py-2 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none"
-            >
-              <option value="all">All Types</option>
-              {filterOptions.types.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-
-            {/* Verification Status Filter */}
-            <select
-              aria-label="Filter jobs by verification status"
-              value={selectedVerification}
-              onChange={(e) => setSelectedVerification(e.target.value)}
-              className="px-3 py-2 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none font-medium"
-            >
-              <option value="all">All Verification</option>
-              <option value="Verified">Verified Only</option>
-              <option value="Pending Verification">Pending Verification</option>
-              <option value="Expired">Expired</option>
-              <option value="Link Unavailable">Link Unavailable</option>
-            </select>
-
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={handleClearAllFilters}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold transition-colors cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Clear all filters</span>
-              </button>
-            )}
+            </div>
           </div>
-        </div>
-
-        {/* Quick filter badges */}
-        <div className="flex items-center gap-2 pt-1 overflow-x-auto text-xs">
-          <span className="text-slate-400 whitespace-nowrap">Popular searches:</span>
-          {['CRISPR', 'Fermentation', 'HPLC', 'CSIR', 'Biocon', 'Serum Institute'].map((tag) => (
-            <button
-              key={tag}
-              type="button"
-              onClick={() => setSearchTerm(tag)}
-              className="text-slate-600 dark:text-slate-300 hover:text-[#0B2A5B] dark:hover:text-sky-300 underline underline-offset-4 decoration-slate-300 whitespace-nowrap cursor-pointer"
-            >
-              {tag}
-            </button>
-          ))}
-        </div>
-      </div>
+          {/* (Filter bar unified above) */}
 
       {/* Main Jobs Layout: Listing & Detail Pane */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Job Cards */}
-        <div className="lg:col-span-5 space-y-3">
-          <div className="flex items-center justify-between text-xs text-slate-500 pb-1">
+        <div className="lg:col-span-5 space-y-3.5">
+          <div className="flex items-center justify-between text-xs text-[#5A6B82] dark:text-slate-400 pb-1">
             <span>
-              Showing <strong className="text-slate-900 dark:text-slate-100 font-mono">{displayedJobs.length}</strong> of{' '}
-              <strong className="text-slate-900 dark:text-slate-100 font-mono">{filteredJobs.length}</strong> matching positions
+              Showing <strong className="text-[#071D38] dark:text-white bio-mono">{displayedJobs.length}</strong> of{' '}
+              <strong className="text-[#071D38] dark:text-white bio-mono">{filteredJobs.length}</strong>{' '}
+              {filteredJobs.length === 1 ? 'matching position' : 'matching positions'}
             </span>
-            <span>Sorted by Latest</span>
+            <span className="font-medium">
+              {sortBy === 'deadline' ? 'Soonest Deadline' : sortBy === 'title' ? 'Title (A–Z)' : 'Latest & Featured'}
+            </span>
           </div>
 
           {jobsLoading ? (
-            <div className="space-y-3">
+            <div className="space-y-3" aria-busy="true">
               {[1, 2, 3].map((idx) => (
-                <div key={idx} className="h-32 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
+                <div key={idx} className="h-36 rounded-2xl bg-[#F0F6FA] dark:bg-[#0D1B2E] border border-[#E3EAF1] dark:border-[#1E334D] animate-pulse" />
               ))}
             </div>
           ) : jobsError ? (
-            <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-xl border border-rose-200 dark:border-rose-800 space-y-3">
-              <AlertCircle className="w-8 h-8 mx-auto text-rose-500" />
-              <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                Unable to load job openings right now
-              </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">{jobsError}</p>
-              <button
-                type="button"
-                onClick={refreshJobs}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-[#0B2A5B] text-white rounded-xl hover:bg-blue-900 cursor-pointer"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>Retry</span>
-              </button>
-            </div>
+            <ErrorState
+              title="Unable to load job openings right now"
+              description={jobsError}
+              retryLabel="Retry"
+              onRetry={refreshJobs}
+            />
           ) : filteredJobs.length === 0 ? (
-            <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 space-y-3">
-              <p className="text-sm font-semibold">No direct listings match your current filters.</p>
-              <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs">
-                <button
-                  type="button"
-                  onClick={handleClearAllFilters}
-                  className="text-xs text-[#0B2A5B] dark:text-sky-400 font-semibold hover:underline cursor-pointer"
-                >
-                  Clear all filters
-                </button>
-                <span className="text-slate-300">·</span>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('google-search')}
-                  className="text-xs font-bold text-teal-600 dark:text-teal-400 hover:underline flex items-center gap-1 cursor-pointer"
-                >
-                  <Compass className="w-3.5 h-3.5" />
-                  <span>Search on Google Jobs</span>
-                </button>
-              </div>
-            </div>
+            <EmptyState
+              title="No direct listings match your current filters"
+              description="Try clearing your filters, broadening your keywords, or searching live external openings in the Live Job Portal."
+              actionLabel={hasActiveFilters ? 'Clear all filters' : 'Open Live Job Portal'}
+              onAction={hasActiveFilters ? handleClearAllFilters : () => handleSwitchMode('google-search')}
+            />
           ) : (
             <>
               {displayedJobs.map((job) => {
-              const isSelected = selectedJob?.id === job.id;
-              return (
-                <div
-                  key={job.id}
-                  onClick={() => setSelectedJob(job)}
-                  className={`p-4 rounded-xl border cursor-pointer transition-all ${
-                    isSelected
-                      ? 'border-[#0B2A5B] bg-blue-50/40 dark:bg-slate-800/90 shadow-sm'
-                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-3">
+                const isSelected = selectedJob?.id === job.id;
+                const isExpiredOrClosed = Boolean(job.isExpired || job.isClosed || job.verificationStatus === 'Expired');
+                const hasRealSalary = Boolean(job.salary && !/not disclosed|not specified|n\/a/i.test(job.salary));
+                return (
+                  <article
+                    key={job.id}
+                    onClick={() => setSelectedJob(job)}
+                    className={`p-4 sm:p-5 rounded-2xl border cursor-pointer transition-all space-y-3 ${
+                      isSelected
+                        ? 'border-[#0F7A6E] bg-[#F7FAFD] dark:bg-[#12243B] shadow-sm ring-1 ring-[#26B7A5]/30'
+                        : 'border-[#E3EAF1] dark:border-[#1E334D] bg-white dark:bg-[#0D1B2E] hover:border-[#26B7A5]/60 hover:shadow-xs'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge variant="funded">{job.type || 'Full-time'}</Badge>
+                        {job.sector && <Badge variant="neutral">{job.sector}</Badge>}
+                      </div>
+                      <Badge
+                        variant={
+                          mapVerificationToBadgeVariant(
+                            isExpiredOrClosed ? 'Expired' : job.verificationStatus
+                          ).variant
+                        }
+                      >
+                        {isExpiredOrClosed ? 'Expired' : job.verificationStatus}
+                      </Badge>
+                    </div>
+
                     <div>
-                      <span className="text-xs font-semibold text-[#1F6FB2] dark:text-sky-400">
+                      <p className="text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
                         {job.company}
-                      </span>
-                      <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug mt-0.5">
+                      </p>
+                      <h2 className="text-base font-bold text-[#071D38] dark:text-white leading-snug mt-0.5">
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedJob(job);
                           }}
-                          className="text-left hover:text-[#0B2A5B] dark:hover:text-sky-300 transition-colors cursor-pointer"
+                          className="text-left hover:text-[#0F7A6E] dark:hover:text-[#66DCCB] transition-colors cursor-pointer"
                         >
                           {job.title}
                         </button>
                       </h2>
                     </div>
-                    <div className="flex flex-col items-end gap-1 shrink-0">
-                      {job.verificationStatus === 'Verified' ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
-                          <ShieldCheck className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                          <span>Verified</span>
-                        </span>
-                      ) : job.verificationStatus === 'Pending Verification' ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-800">
-                          <Clock className="w-3 h-3 text-amber-600 dark:text-amber-400" />
-                          <span>Pending Verification</span>
-                        </span>
-                      ) : job.verificationStatus === 'Link Unavailable' ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full border border-slate-300 dark:border-slate-700">
-                          <AlertCircle className="w-3 h-3 text-slate-500" />
-                          <span>Link Unavailable</span>
-                        </span>
-                      ) : job.verificationStatus === 'Expired' || job.isExpired ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-800">
-                          <AlertTriangle className="w-3 h-3 text-rose-600 dark:text-rose-400" />
-                          <span>Expired</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-800">
-                          <ShieldAlert className="w-3 h-3 text-rose-600 dark:text-rose-400" />
-                          <span>{job.verificationStatus}</span>
-                        </span>
-                      )}
-                      {job.featured && (
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded border border-teal-200">
-                          Featured
-                        </span>
-                      )}
-                    </div>
-                  </div>
 
-                  <div className="text-xs text-slate-500 flex items-center gap-2 mt-2">
-                    <span className="flex items-center gap-1">
-                      <MapPin className="w-3 h-3 text-slate-400" />
-                      <span>{job.location}</span>
-                    </span>
-                    <span>·</span>
-                    <span>
-                      {job.experienceLevel && job.experienceLevel !== 'Not Specified'
-                        ? job.experienceLevel
-                        : job.type || 'Full-time'}
-                    </span>
-                  </div>
-
-                  <div className="text-xs font-mono font-semibold text-emerald-600 mt-2">
-                    {job.salary || 'Not Disclosed'}
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5 text-[11px] text-slate-500 mt-3">
-                    {job.skills.slice(0, 3).map((s, idx) => (
-                      <span key={s}>
-                        {s}
-                        {idx < 2 && <span className="ml-1 text-slate-300">·</span>}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5A6B82] dark:text-slate-300">
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5 text-[#5A6B82] dark:text-slate-400 shrink-0" aria-hidden="true" />
+                        <span>{job.location}</span>
                       </span>
-                    ))}
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-3 mt-3 border-t border-slate-100 dark:border-slate-800">
-                    <span>Deadline: <strong className="text-slate-700 dark:text-slate-300">{job.deadline || 'Not Specified'}</strong></span>
-                    <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/jobs/${job.id}`)}
-                        className="px-2.5 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#0B2A5B] dark:hover:text-sky-300 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                      >
-                        Details
-                      </button>
-                      {isApplicationLinkActionable(job) ? (
-                        <button
-                          type="button"
-                          onClick={() => handleOpenExternalApply(job)}
-                          className="px-3 py-1 bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] hover:from-blue-900 hover:to-teal-700 text-white text-xs font-bold rounded-lg transition-all inline-flex items-center gap-1 shadow-xs cursor-pointer"
-                        >
-                          <span>Apply</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled
-                          className="px-3 py-1 bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 text-xs font-bold rounded-lg cursor-not-allowed border border-slate-300 dark:border-slate-700"
-                        >
-                          <span>{job.isExpired || job.verificationStatus === 'Expired' ? 'Expired' : job.isClosed ? 'Closed' : 'Unavailable'}</span>
-                        </button>
+                      {job.experienceLevel && job.experienceLevel !== 'Not Specified' && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{job.experienceLevel}</span>
+                        </>
                       )}
                     </div>
-                  </div>
-                </div>
-              );
-            })}
+
+                    {hasRealSalary && (
+                      <div className="text-xs bio-mono font-bold text-[#0F7A6E] dark:text-[#66DCCB]">
+                        {job.salary}
+                      </div>
+                    )}
+
+                    {job.skills.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 text-[11px] text-[#5A6B82] dark:text-slate-400">
+                        {job.skills.slice(0, 3).map((s, idx) => (
+                          <span key={s}>
+                            {s}
+                            {idx < Math.min(job.skills.length, 3) - 1 && (
+                              <span className="ml-1.5 text-[#CBD8E4] dark:text-slate-600" aria-hidden="true">·</span>
+                            )}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5A6B82] dark:text-slate-400 pt-3 border-t border-[#E3EAF1] dark:border-[#1E334D]">
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>
+                          Deadline:{' '}
+                          <strong className={isExpiredOrClosed ? 'text-[#BE123C] dark:text-rose-400' : 'text-[#13243B] dark:text-slate-200'}>
+                            {job.deadline || 'Not Specified'}
+                          </strong>
+                        </span>
+                      </span>
+                      <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/jobs/${job.id}`)}
+                          className="px-3 py-1.5 text-xs font-semibold text-[#071D38] dark:text-slate-200 border border-[#CBD8E4] dark:border-[#2B4566] hover:border-[#0F7A6E] rounded-lg transition-colors cursor-pointer"
+                        >
+                          Details
+                        </button>
+                        {isApplicationLinkActionable(job) ? (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenExternalApply(job)}
+                            className="px-3 py-1.5 bg-[#0F7A6E] hover:bg-[#0C655B] text-white text-xs font-semibold rounded-lg transition-colors inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <span>Apply</span>
+                            <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled
+                            className="px-3 py-1.5 bg-[#F0F6FA] dark:bg-[#12243B] text-[#5A6B82] dark:text-slate-500 text-xs font-semibold rounded-lg cursor-not-allowed border border-[#E3EAF1] dark:border-[#1E334D]"
+                          >
+                            <span>{job.isExpired || job.verificationStatus === 'Expired' ? 'Expired' : job.isClosed ? 'Closed' : 'Unavailable'}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
               {filteredJobs.length > visibleCount && (
                 <div className="pt-2 flex justify-center">
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setVisibleCount((prev) => prev + JOBS_PAGE_SIZE)}
-                    className="px-4 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                   >
                     Load more positions ({filteredJobs.length - visibleCount} remaining)
-                  </button>
+                  </Button>
                 </div>
               )}
             </>

@@ -1,7 +1,65 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ==========================================================================
+   BIO-INEXA DESIGN SYSTEM — PHASE 1 FOUNDATION TOKENS
+   Primary: Deep Navy (#071D38) & Dark Biotechnology Blue (#12385A)
+   Secondary: Turquoise / Teal (#26B7A5) & Aqua Green (#66DCCB)
+   Surface: Clean Clinical White (#FFFFFF) & Very Light Blue (#F7FAFD)
+   ========================================================================== */
+
 :root {
+  /* Brand & Core Palette (Section 3A Reference Direction) */
+  --color-primary: #071D38;
+  --color-primary-light: #12385A;
+  --color-primary-hover: #0D2D52;
+  --color-secondary: #26B7A5;
+  --color-secondary-strong: #0F7A6E;
+  --color-secondary-hover: #0C655B;
+  --color-accent: #66DCCB;
+
+  /* Neutrals & Surfaces */
+  --color-background: #F7FAFD;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F0F6FA;
+  --color-text: #13243B;
+  --color-muted: #5A6B82;
+  --color-border: #E3EAF1;
+  --color-border-strong: #CBD8E4;
+
+  /* Soft Pastel Category Card Tints */
+  --color-card-blue: #EDF6FF;
+  --color-card-blue-border: #CFE5FC;
+  --color-card-mint: #EBF9F5;
+  --color-card-mint-border: #C5ECE2;
+  --color-card-lavender: #F3F0FF;
+  --color-card-lavender-border: #DDD5FE;
+  --color-card-peach: #FFF4EC;
+  --color-card-peach-border: #FDE0C8;
+  --color-card-pink: #FDF0F6;
+  --color-card-pink-border: #F8D3E4;
+  --color-card-aqua: #ECF9FB;
+  --color-card-aqua-border: #C6ECF2;
+
+  /* Semantic Status Tokens */
+  --color-success: #0F766E;
+  --color-success-bg: #ECFDF5;
+  --color-warning: #B45309;
+  --color-warning-bg: #FFFBEB;
+  --color-danger: #BE123C;
+  --color-danger-bg: #FFF1F2;
+  --color-info: #0369A1;
+  --color-info-bg: #F0F9FF;
+
+  /* Layout & Radius Tokens */
+  --bio-container-max: 80rem;
+  --bio-radius-sm: 0.5rem;
+  --bio-radius-md: 0.75rem;
+  --bio-radius-lg: 1rem;
+  --bio-shadow-card: 0 1px 2px rgba(7, 29, 56, 0.04), 0 4px 12px rgba(7, 29, 56, 0.04);
+  --bio-shadow-card-hover: 0 8px 24px rgba(7, 29, 56, 0.09);
+
+  /* Legacy Aliases — Preserved for Backwards Compatibility Across Existing Pages */
   --color-bionexa-navy: #0B2A5B;
   --color-bionexa-blue: #1F6FB2;
   --color-bionexa-teal: #14A3A0;
@@ -10,18 +68,202 @@
   --color-bionexa-text: #1B2430;
 }
 
-body {
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  color: #1B2430;
-  background-color: #FFFFFF;
-  margin: 0;
-  padding: 0;
-  -webkit-font-smoothing: antialiased;
+.dark {
+  --color-primary: #071D38;
+  --color-primary-light: #12385A;
+  --color-primary-hover: #1A4973;
+  --color-secondary: #26B7A5;
+  --color-secondary-strong: #26B7A5;
+  --color-secondary-hover: #38C9B7;
+  --color-accent: #66DCCB;
+
+  --color-background: #07111F;
+  --color-surface: #0D1B2E;
+  --color-surface-subtle: #12243B;
+  --color-text: #F1F5F9;
+  --color-muted: #94A8BF;
+  --color-border: #1E334D;
+  --color-border-strong: #2B4566;
+
+  --color-card-blue: #0F233D;
+  --color-card-blue-border: #1D3E66;
+  --color-card-mint: #0C292A;
+  --color-card-mint-border: #18494A;
+  --color-card-lavender: #1D1B38;
+  --color-card-lavender-border: #332F61;
+  --color-card-peach: #2E1F18;
+  --color-card-peach-border: #543729;
+  --color-card-pink: #2E1A26;
+  --color-card-pink-border: #522B42;
+  --color-card-aqua: #0D2632;
+  --color-card-aqua-border: #1A485C;
+
+  --color-success: #5EEAD4;
+  --color-success-bg: rgba(20, 184, 166, 0.14);
+  --color-warning: #FCD34D;
+  --color-warning-bg: rgba(245, 158, 11, 0.14);
+  --color-danger: #FDA4AF;
+  --color-danger-bg: rgba(244, 63, 94, 0.14);
+  --color-info: #7DD3FC;
+  --color-info-bg: rgba(56, 189, 248, 0.14);
+
+  --bio-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0, 0, 0.2);
+  --bio-shadow-card-hover: 0 10px 26px rgba(0, 0, 0, 0.35);
 }
 
-/* Tabular numbers for scientific data & counts */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  margin: 0;
+  padding: 0;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ==========================================================================
+   TYPOGRAPHY & LAYOUT FOUNDATION UTILITIES
+   ========================================================================== */
+
+.bio-container {
+  width: 100%;
+  max-width: var(--bio-container-max);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+@media (min-width: 640px) {
+  .bio-container {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .bio-container {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+}
+
+.bio-section {
+  padding-top: 3rem;
+  padding-bottom: 3rem;
+}
+
+@media (min-width: 768px) {
+  .bio-section {
+    padding-top: 4.5rem;
+    padding-bottom: 4.5rem;
+  }
+}
+
+.bio-section-tight {
+  padding-top: 2rem;
+  padding-bottom: 2rem;
+}
+
+@media (min-width: 768px) {
+  .bio-section-tight {
+    padding-top: 3rem;
+    padding-bottom: 3rem;
+  }
+}
+
+.bio-h1 {
+  font-size: clamp(1.875rem, 3.6vw, 3.25rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.bio-h2 {
+  font-size: clamp(1.375rem, 2.3vw, 2rem);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.bio-h3 {
+  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.bio-h4 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.bio-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  color: var(--color-secondary-strong);
+}
+
+.bio-body {
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--color-text);
+}
+
+.bio-body-sm {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+.bio-meta {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--color-muted);
+}
+
+.bio-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tabular numbers for scientific data, salaries, stipends & counts */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Surface primitives */
+.bio-surface {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--bio-radius-lg);
+  box-shadow: var(--bio-shadow-card);
+}
+
+.bio-surface-interactive {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--bio-radius-lg);
+  box-shadow: var(--bio-shadow-card);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bio-surface-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--bio-shadow-card-hover);
+  border-color: var(--color-border-strong);
 }
 
 /* Accessible keyboard navigation focus indicator */
@@ -31,7 +273,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid #14A3A0;
+  outline: 2px solid var(--color-secondary);
   outline-offset: 2px;
 }
 
@@ -42,12 +284,16 @@ textarea:focus-visible,
 }
 
 ::-webkit-scrollbar-track {
-  background: #F4F8FB;
+  background: var(--color-background);
 }
 
 ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-radius: 4px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
 }
 
 ::-webkit-scrollbar-thumb:hover {

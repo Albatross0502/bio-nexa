@@ -1,20 +1,19 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Calendar,
-  Search,
   Filter,
   Sparkles,
   ShieldCheck,
   Plus,
   X,
-  RefreshCw,
   AlertCircle,
   CheckCircle2,
   Clock,
   Building2,
   MapPin,
   ExternalLink,
-  FlaskConical
+  FlaskConical,
+  RotateCcw
 } from 'lucide-react';
 import { WorkshopCard, UnifiedWorkshop } from './WorkshopCard';
 import { WorkshopDetailModal } from './WorkshopDetailModal';
@@ -37,6 +36,11 @@ import {
   validateWorkshopRegistrationUrl,
   type TrainingProviderGroup
 } from '../../services/workshops/workshopHelpers';
+import {
+  sortWorkshops,
+  type WorkshopSortOption
+} from '../../services/opportunities/opportunitySortHelpers';
+import { Badge, Button, EmptyState, ErrorState, LoadingState, SearchField } from '../ui';
 
 export const WorkshopsPage: React.FC = () => {
   const { isItemSaved, toggleSaveItem, addToast } = useApp();
@@ -52,6 +56,7 @@ export const WorkshopsPage: React.FC = () => {
   const [locationFilter, setLocationFilter] = useState<string>('all');
   const [availabilityFilter, setAvailabilityFilter] = useState<string>('all');
   const [includeExpired, setIncludeExpired] = useState<boolean>(false);
+  const [sortBy, setSortBy] = useState<WorkshopSortOption>('upcoming');
   const [providerGroupFilter, setProviderGroupFilter] = useState<'All' | TrainingProviderGroup>('All');
   const [showSkillsMatrix, setShowSkillsMatrix] = useState<boolean>(false);
   const WORKSHOPS_PAGE_SIZE = 12;
@@ -130,12 +135,7 @@ export const WorkshopsPage: React.FC = () => {
       includeExpired: includeExpired || statusFilter === 'completed',
       search: searchQuery
     });
-    return [...matches].sort((a, b) => {
-      const aExpired = isWorkshopExpired(a) || normalizeWorkshopStatus(a.status) === 'completed';
-      const bExpired = isWorkshopExpired(b) || normalizeWorkshopStatus(b.status) === 'completed';
-      if (aExpired !== bExpired) return aExpired ? 1 : -1;
-      return 0;
-    });
+    return sortWorkshops(matches, sortBy);
   }, [
     workshops,
     formatFilter,
@@ -145,7 +145,8 @@ export const WorkshopsPage: React.FC = () => {
     providerFilter,
     locationFilter,
     includeExpired,
-    searchQuery
+    searchQuery,
+    sortBy
   ]);
 
   useEffect(() => {
@@ -158,7 +159,8 @@ export const WorkshopsPage: React.FC = () => {
     providerFilter,
     locationFilter,
     includeExpired,
-    searchQuery
+    searchQuery,
+    sortBy
   ]);
 
   const displayedWorkshops = useMemo(
@@ -182,8 +184,9 @@ export const WorkshopsPage: React.FC = () => {
     providerFilter !== 'all' ||
     locationFilter !== 'all' ||
     availabilityFilter !== 'all' ||
-    !includeExpired ||
-    Boolean(searchQuery);
+    includeExpired ||
+    sortBy !== 'upcoming' ||
+    Boolean(searchQuery.trim());
 
   const resetAllFilters = () => {
     setFormatFilter('all');
@@ -192,7 +195,8 @@ export const WorkshopsPage: React.FC = () => {
     setProviderFilter('all');
     setLocationFilter('all');
     setAvailabilityFilter('all');
-    setIncludeExpired(true);
+    setIncludeExpired(false);
+    setSortBy('upcoming');
     setSearchQuery('');
     setVisibleCount(WORKSHOPS_PAGE_SIZE);
   };
@@ -278,109 +282,114 @@ export const WorkshopsPage: React.FC = () => {
   const urlDraftCheck = submitUrlDraft.trim() ? validateWorkshopRegistrationUrl(submitUrlDraft) : null;
 
   return (
-    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950 py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-8">
-        {/* Submit Workshop Action Bar (Universal Opportunity Navigation is rendered in the shared top header) */}
-        <div className="flex items-center justify-end">
-          <button
-            type="button"
-            onClick={() => {
-              setSubmitError(null);
-              setSubmitSuccessMsg(null);
-              setSubmitUrlDraft('');
-              setIsSubmitModalOpen(true);
-            }}
-            className="px-4 py-2 rounded-xl text-xs font-bold bg-[#14A3A0] hover:bg-teal-600 text-white transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Submit Workshop</span>
-          </button>
-        </div>
-
+    <div className="min-h-screen bg-[#F7FAFD] dark:bg-[#081322] py-6 sm:py-8">
+      <div className="bio-container space-y-6">
         {/* Hero Banner */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0B2A5B] via-[#12427b] to-[#14A3A0] text-white p-8 sm:p-10 shadow-xl">
-          <div className="relative z-10 max-w-3xl space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-teal-200 text-xs font-semibold">
-              <Sparkles className="w-3.5 h-3.5 text-teal-300" />
-              <span>National Biotechnology Skill Bootcamps &amp; Hands-on Training</span>
+        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#071D38] via-[#0F2F54] to-[#12385A] border border-[#1B426B] text-white p-6 sm:p-8 shadow-sm">
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div className="max-w-3xl space-y-3.5">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-white/10 border border-white/15 text-[#66DCCB] text-xs font-semibold">
+                <Sparkles className="w-3.5 h-3.5 text-[#66DCCB]" aria-hidden="true" />
+                <span>National Biotechnology Skill Bootcamps &amp; Hands-on Training</span>
+              </div>
+
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white">
+                Biotech Workshops &amp; Laboratory Training
+              </h1>
+
+              <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
+                Practical wet-lab and computational biology training programs organized by India&apos;s premier institutions (CSIR-IGIB, IISc, Biocon Academy, DBT-BIRAC, NCBS, RGCB).
+              </p>
+
+              {/* Quick Metrics */}
+              <div className="pt-1 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-200">
+                <div>
+                  <strong className="text-white text-sm sm:text-base font-mono font-bold mr-1">{stats.total}</strong>
+                  <span>Published Programs</span>
+                </div>
+                <span className="hidden sm:inline text-white/30" aria-hidden="true">·</span>
+                <div>
+                  <strong className="text-[#66DCCB] text-sm sm:text-base font-mono font-bold mr-1">{stats.active}</strong>
+                  <span>Active Sessions</span>
+                </div>
+                <span className="hidden sm:inline text-white/30" aria-hidden="true">·</span>
+                <div>
+                  <strong className="text-white text-sm sm:text-base font-mono font-bold mr-1">{stats.offline}</strong>
+                  <span>In-Person Wet Labs</span>
+                </div>
+                <span className="hidden sm:inline text-white/30" aria-hidden="true">·</span>
+                <div>
+                  <strong className="text-white text-sm sm:text-base font-mono font-bold mr-1">{stats.online}</strong>
+                  <span>Live Virtual Bootcamps</span>
+                </div>
+              </div>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight">
-              Biotech Workshops &amp; Laboratory Training
-            </h1>
-
-            <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
-              Accelerate your research career with verified practical wet-lab and computational biology training programs organized by India&apos;s premier institutions (CSIR-IGIB, IISc, Biocon Academy, DBT-BIRAC, NCBS, RGCB).
-            </p>
-
-            {/* Quick Metrics */}
-            <div className="pt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-teal-100">
-              <div>
-                <strong className="text-white text-base font-mono font-bold mr-1">{stats.total}</strong>
-                <span>Published Programs</span>
-              </div>
-              <div className="hidden sm:block w-1 h-1 rounded-full bg-teal-300/60" />
-              <div>
-                <strong className="text-white text-base font-mono font-bold mr-1">{stats.active}</strong>
-                <span>Active Sessions</span>
-              </div>
-              <div className="hidden sm:block w-1 h-1 rounded-full bg-teal-300/60" />
-              <div>
-                <strong className="text-white text-base font-mono font-bold mr-1">{stats.offline}</strong>
-                <span>In-Person Wet Labs</span>
-              </div>
-              <div className="hidden sm:block w-1 h-1 rounded-full bg-teal-300/60" />
-              <div>
-                <strong className="text-white text-base font-mono font-bold mr-1">{stats.online}</strong>
-                <span>Live Virtual Bootcamps</span>
-              </div>
+            <div className="shrink-0">
+              <Button
+                type="button"
+                variant="accent"
+                size="md"
+                onClick={() => {
+                  setSubmitError(null);
+                  setSubmitSuccessMsg(null);
+                  setSubmitUrlDraft('');
+                  setIsSubmitModalOpen(true);
+                }}
+                leadingIcon={<Plus className="w-4 h-4" />}
+              >
+                Submit Workshop
+              </Button>
             </div>
           </div>
-        </div>
+        </section>
 
         {/* Filters & Search Toolbar */}
-        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-5">
-          {/* Top Row: Search Input */}
-          <div className="flex flex-col sm:flex-row items-center gap-4">
-            <div className="flex-1 w-full flex items-center gap-2.5 px-4 py-3 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700">
-              <Search className="w-4 h-4 text-slate-400 shrink-0" />
-              <input
-                type="text"
-                aria-label="Search workshops"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by topic (CRISPR, RNA-Seq, HACCP), organizer, category, or venue..."
-                className="w-full bg-transparent text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none"
-              />
-              {searchQuery && (
-                <button
+        <div className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-4 sm:p-6 shadow-[0_1px_2px_rgba(7,29,56,0.04)] space-y-5">
+          {/* Top Row: Search Input + Sort + Reset */}
+          <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
+            <SearchField
+              id="workshops-search-input"
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search by topic (CRISPR, RNA-Seq, HACCP), organizer, category, or venue..."
+              ariaLabel="Search workshops"
+              className="flex-1"
+            />
+
+            <div className="flex items-center gap-2 shrink-0">
+              <select
+                aria-label="Sort workshops"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as WorkshopSortOption)}
+                className="min-h-[44px] px-3.5 py-2 text-xs font-semibold rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#071D38] dark:text-slate-100 focus:outline-none focus:border-[#0F7A6E]"
+              >
+                <option value="upcoming">Sort: Upcoming First</option>
+                <option value="deadline">Sort: Soonest Deadline</option>
+                <option value="title">Sort: Title (A–Z)</option>
+              </select>
+
+              {hasActiveFilters && (
+                <Button
                   type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="text-xs text-slate-400 hover:text-slate-600 px-2 cursor-pointer"
+                  variant="secondary"
+                  size="sm"
+                  onClick={resetAllFilters}
+                  leadingIcon={<RotateCcw className="w-3.5 h-3.5" />}
+                  className="min-h-[44px]"
                 >
-                  Clear
-                </button>
+                  Reset
+                </Button>
               )}
             </div>
-
-            {/* Quick reset */}
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={resetAllFilters}
-                className="text-xs font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 whitespace-nowrap px-3 py-2 cursor-pointer"
-              >
-                Reset All Filters
-              </button>
-            )}
           </div>
 
-          {/* Bottom Row: Filter Pills & Category/Seats Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
-            {/* Format Pills */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-slate-400 font-semibold mr-1 flex items-center gap-1">
-                <Filter className="w-3.5 h-3.5" />
+          {/* Format & Lifecycle Status Filter Row */}
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[#E3EAF1] dark:border-[#1E334D] text-xs">
+            {/* Format Filter */}
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter workshops by delivery format">
+              <span className="text-[#5A6B82] dark:text-slate-400 font-semibold mr-1 flex items-center gap-1">
+                <Filter className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Format:</span>
               </span>
               {[
@@ -393,10 +402,10 @@ export const WorkshopsPage: React.FC = () => {
                   key={f.id}
                   type="button"
                   onClick={() => setFormatFilter(f.id as 'all' | 'Online' | 'Offline' | 'Hybrid')}
-                  className={`px-3 py-1.5 rounded-xl font-semibold transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer min-h-[34px] ${
                     formatFilter === f.id
-                      ? 'bg-[#0B2A5B] text-white shadow-xs'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
+                      ? 'bg-[#071D38] text-white dark:bg-[#12385A]'
+                      : 'bg-[#F0F6FA] dark:bg-[#12243B] text-[#13243B] dark:text-slate-300 hover:bg-[#E3EAF1] dark:hover:bg-[#1A3352]'
                   }`}
                 >
                   {f.label}
@@ -404,9 +413,9 @@ export const WorkshopsPage: React.FC = () => {
               ))}
             </div>
 
-            {/* Status Pills */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-slate-400 font-semibold mr-1">Status:</span>
+            {/* Status Filter */}
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter workshops by status">
+              <span className="text-[#5A6B82] dark:text-slate-400 font-semibold mr-1">Status:</span>
               {[
                 { id: 'all', label: 'All' },
                 { id: 'upcoming', label: 'Upcoming' },
@@ -417,10 +426,10 @@ export const WorkshopsPage: React.FC = () => {
                   key={s.id}
                   type="button"
                   onClick={() => setStatusFilter(s.id as 'all' | 'upcoming' | 'ongoing' | 'completed')}
-                  className={`px-3 py-1.5 rounded-xl font-semibold transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer min-h-[34px] ${
                     statusFilter === s.id
-                      ? 'bg-teal-600 text-white shadow-xs'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
+                      ? 'bg-[#0F7A6E] text-white'
+                      : 'bg-[#F0F6FA] dark:bg-[#12243B] text-[#13243B] dark:text-slate-300 hover:bg-[#E3EAF1] dark:hover:bg-[#1A3352]'
                   }`}
                 >
                   {s.label}
@@ -428,93 +437,77 @@ export const WorkshopsPage: React.FC = () => {
               ))}
             </div>
 
-            {/* Category, Provider, Location, Availability & Expired controls */}
-            <div className="flex flex-wrap items-center gap-3 w-full pt-2 border-t border-slate-100 dark:border-slate-800/80">
-              <div className="flex items-center gap-2">
-                <label htmlFor="workshop-category-filter" className="text-slate-500 dark:text-slate-400 font-semibold">
-                  Subject:
-                </label>
+            {/* Subject, Provider, Location, Availability & Expired controls */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 w-full pt-3 border-t border-[#E3EAF1] dark:border-[#1E334D]">
+              <select
+                id="workshop-category-filter"
+                aria-label="Filter by subject domain"
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                className="min-h-[40px] px-3 py-2 rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 font-medium focus:outline-none focus:border-[#0F7A6E]"
+              >
+                <option value="all">All 10 Subject Domains</option>
+                {availableCategories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+
+              {availableProviders.length > 0 && (
                 <select
-                  id="workshop-category-filter"
-                  value={categoryFilter}
-                  onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-none font-medium focus:outline-none max-w-[240px]"
+                  id="workshop-provider-filter"
+                  aria-label="Filter by organizer"
+                  value={providerFilter}
+                  onChange={(e) => setProviderFilter(e.target.value)}
+                  className="min-h-[40px] px-3 py-2 rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 font-medium focus:outline-none focus:border-[#0F7A6E]"
                 >
-                  <option value="all">All 10 Subject Domains</option>
-                  {availableCategories.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
+                  <option value="all">All Organizers</option>
+                  {availableProviders.map((prov) => (
+                    <option key={prov} value={prov}>
+                      {prov}
                     </option>
                   ))}
                 </select>
-              </div>
-
-              {availableProviders.length > 0 && (
-                <div className="flex items-center gap-2">
-                  <label htmlFor="workshop-provider-filter" className="text-slate-500 dark:text-slate-400 font-semibold">
-                    Provider:
-                  </label>
-                  <select
-                    id="workshop-provider-filter"
-                    value={providerFilter}
-                    onChange={(e) => setProviderFilter(e.target.value)}
-                    className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-none font-medium focus:outline-none max-w-[210px]"
-                  >
-                    <option value="all">All Organizers</option>
-                    {availableProviders.map((prov) => (
-                      <option key={prov} value={prov}>
-                        {prov}
-                      </option>
-                    ))}
-                  </select>
-                </div>
               )}
 
               {availableLocations.length > 0 && (
-                <div className="flex items-center gap-2">
-                  <label htmlFor="workshop-location-filter" className="text-slate-500 dark:text-slate-400 font-semibold">
-                    Location:
-                  </label>
-                  <select
-                    id="workshop-location-filter"
-                    value={locationFilter}
-                    onChange={(e) => setLocationFilter(e.target.value)}
-                    className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-none font-medium focus:outline-none max-w-[180px]"
-                  >
-                    <option value="all">All Locations</option>
-                    {availableLocations.map((loc) => (
-                      <option key={loc} value={loc}>
-                        {loc}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <select
+                  id="workshop-location-filter"
+                  aria-label="Filter by location"
+                  value={locationFilter}
+                  onChange={(e) => setLocationFilter(e.target.value)}
+                  className="min-h-[40px] px-3 py-2 rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 font-medium focus:outline-none focus:border-[#0F7A6E]"
+                >
+                  <option value="all">All Locations</option>
+                  {availableLocations.map((loc) => (
+                    <option key={loc} value={loc}>
+                      {loc}
+                    </option>
+                  ))}
+                </select>
               )}
 
-              <div className="flex items-center gap-2">
-                <label htmlFor="workshop-availability-filter" className="text-slate-500 dark:text-slate-400 font-semibold">
-                  Seats:
-                </label>
-                <select
-                  id="workshop-availability-filter"
-                  value={availabilityFilter}
-                  onChange={(e) => setAvailabilityFilter(e.target.value)}
-                  className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-none font-medium focus:outline-none"
-                >
-                  <option value="all">All Availability</option>
-                  <option value="open">Open Registration</option>
-                  <option value="fast">Filling Fast</option>
-                  <option value="waitlist">Waitlist Available</option>
-                  <option value="closed">Closed</option>
-                </select>
-              </div>
+              <select
+                id="workshop-availability-filter"
+                aria-label="Filter by seat availability"
+                value={availabilityFilter}
+                onChange={(e) => setAvailabilityFilter(e.target.value)}
+                className="min-h-[40px] px-3 py-2 rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 font-medium focus:outline-none focus:border-[#0F7A6E]"
+              >
+                <option value="all">All Seat Availability</option>
+                <option value="open">Open Registration</option>
+                <option value="fast">Filling Fast</option>
+                <option value="waitlist">Waitlist Available</option>
+                <option value="closed">Closed</option>
+              </select>
 
-              <label className="inline-flex items-center gap-2 text-slate-600 dark:text-slate-300 font-medium cursor-pointer select-none ml-auto">
+              <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-[#E3EAF1] dark:border-[#1E334D] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-200 font-medium cursor-pointer select-none min-h-[40px]">
                 <input
                   type="checkbox"
                   checked={includeExpired}
                   onChange={(e) => setIncludeExpired(e.target.checked)}
-                  className="w-3.5 h-3.5 rounded accent-[#0B2A5B] cursor-pointer"
+                  className="w-4 h-4 rounded accent-[#0F7A6E] cursor-pointer"
                 />
                 <span>Show expired ({stats.expired})</span>
               </label>
@@ -522,16 +515,16 @@ export const WorkshopsPage: React.FC = () => {
           </div>
 
           {/* 10 Canonical Biotechnology Subject Categories + Toggleable 25 Lab Skills Guide */}
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+          <div className="pt-3 border-t border-[#E3EAF1] dark:border-[#1E334D] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-bold text-[#0B2A5B] dark:text-sky-300 flex items-center gap-1.5">
-                <FlaskConical className="w-3.5 h-3.5 text-[#14A3A0]" />
+              <span className="font-bold text-[#071D38] dark:text-sky-300 flex items-center gap-1.5">
+                <FlaskConical className="w-3.5 h-3.5 text-[#0F7A6E] dark:text-[#66DCCB]" aria-hidden="true" />
                 <span>Browse by 10 Biotechnology Training Subject Domains</span>
               </span>
               <button
                 type="button"
                 onClick={() => setShowSkillsMatrix((v) => !v)}
-                className="text-xs font-semibold text-[#1F6FB2] dark:text-sky-400 hover:underline cursor-pointer"
+                className="text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB] hover:underline cursor-pointer"
               >
                 {showSkillsMatrix ? 'Hide 25 Core Lab & Computational Skills' : 'Explore 25 Core Lab & Computational Skills'}
               </button>
@@ -541,10 +534,10 @@ export const WorkshopsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCategoryFilter('all')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer border ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer border ${
                   categoryFilter === 'all'
-                    ? 'bg-[#0B2A5B] text-white border-[#0B2A5B]'
-                    : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-[#14A3A0]'
+                    ? 'bg-[#071D38] text-white border-[#071D38] dark:bg-[#12385A] dark:border-[#12385A]'
+                    : 'bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-300 border-[#E3EAF1] dark:border-[#1E334D] hover:border-[#26B7A5]'
                 }`}
               >
                 All Domains
@@ -554,10 +547,10 @@ export const WorkshopsPage: React.FC = () => {
                   key={subject}
                   type="button"
                   onClick={() => setCategoryFilter(categoryFilter === subject ? 'all' : subject)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer border ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer border ${
                     categoryFilter === subject
-                      ? 'bg-[#14A3A0] text-white border-[#14A3A0]'
-                      : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-[#14A3A0]'
+                      ? 'bg-[#0F7A6E] text-white border-[#0F7A6E]'
+                      : 'bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-300 border-[#E3EAF1] dark:border-[#1E334D] hover:border-[#26B7A5]'
                   }`}
                 >
                   {subject}
@@ -566,8 +559,8 @@ export const WorkshopsPage: React.FC = () => {
             </div>
 
             {showSkillsMatrix && (
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">
-                <p className="text-[11px] text-slate-600 dark:text-slate-300">
+              <div className="p-4 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] space-y-2.5">
+                <p className="text-xs text-[#5A6B82] dark:text-slate-300">
                   Select a hands-on biotechnology technique to search matching saved workshops, or use the official Indian training provider portals below to check upcoming schedules.
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -579,7 +572,7 @@ export const WorkshopsPage: React.FC = () => {
                         setSearchQuery(topic.searchHint);
                         setCategoryFilter('all');
                       }}
-                      className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#14A3A0] hover:text-[#0B2A5B] dark:hover:text-teal-300 transition-colors cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg text-xs font-medium bg-white dark:bg-[#0D1B2E] border border-[#CBD8E4] dark:border-[#2B4566] text-[#13243B] dark:text-slate-200 hover:border-[#0F7A6E] hover:text-[#0F7A6E] dark:hover:text-[#66DCCB] transition-colors cursor-pointer"
                       title={`Domain: ${topic.subjectCategory}`}
                     >
                       {topic.skill}
@@ -592,58 +585,60 @@ export const WorkshopsPage: React.FC = () => {
         </div>
 
         {/* Results Counter & Credibility Banner */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#5A6B82] dark:text-slate-400">
           <div>
-            Showing <strong className="text-slate-900 dark:text-white font-mono">{displayedWorkshops.length}</strong> of{' '}
-            <strong className="text-slate-900 dark:text-white font-mono">{filteredWorkshops.length}</strong> matching biotechnology workshops
+            Showing{' '}
+            <strong className="text-[#071D38] dark:text-white font-mono tabular-nums">
+              {displayedWorkshops.length}
+            </strong>{' '}
+            of{' '}
+            <strong className="text-[#071D38] dark:text-white font-mono tabular-nums">
+              {filteredWorkshops.length}
+            </strong>{' '}
+            matching biotechnology workshops
+            {!includeExpired && stats.expired > 0 && (
+              <span className="ml-1 text-[#5A6B82] dark:text-slate-400">
+                ({stats.expired} past {stats.expired === 1 ? 'session' : 'sessions'} hidden)
+              </span>
+            )}
           </div>
 
-          <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/60 px-3 py-1 rounded-xl">
-            <ShieldCheck className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0" />
-            <span>All workshop registrations redirect directly to validated organizer portals.</span>
-          </div>
+          <Badge variant="verified" icon={<ShieldCheck className="w-3.5 h-3.5" />}>
+            All workshop registrations redirect directly to validated organizer portals
+          </Badge>
         </div>
 
         {/* Workshops Cards Grid */}
         {isLoading ? (
-          <div className="p-16 text-center text-slate-400 space-y-3">
-            <div className="w-8 h-8 mx-auto border-3 border-[#0B2A5B] border-t-transparent rounded-full animate-spin" />
-            <p className="text-sm font-semibold">Loading verified workshop sessions from database...</p>
-          </div>
+          <LoadingState label="Loading verified workshop sessions..." />
         ) : loadError ? (
-          <div className="p-14 text-center bg-white dark:bg-slate-900 rounded-3xl border border-rose-200 dark:border-rose-900/60 space-y-3">
-            <AlertCircle className="w-10 h-10 mx-auto text-rose-500" />
-            <h3 className="text-base font-bold text-slate-800 dark:text-slate-200">Unable to Load Workshops</h3>
-            <p className="text-xs text-slate-500 max-w-md mx-auto">{loadError}</p>
-            <button
-              type="button"
-              onClick={loadWorkshops}
-              className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 bg-[#0B2A5B] text-white rounded-xl text-xs font-bold cursor-pointer hover:bg-blue-900"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Retry Database Sync</span>
-            </button>
-          </div>
+          <ErrorState
+            title="Unable to Load Workshops"
+            description={loadError}
+            retryLabel="Retry Loading"
+            onRetry={loadWorkshops}
+          />
         ) : filteredWorkshops.length === 0 ? (
-          <div className="p-16 text-center bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-3">
-            <Calendar className="w-10 h-10 mx-auto text-slate-400" />
-            <h3 className="text-base font-bold text-slate-800 dark:text-slate-200">No Workshops Found</h3>
-            <p className="text-xs text-slate-500 max-w-sm mx-auto">
-              No saved workshop matches your active search or filters. Try adjusting your query or resetting your criteria.
-            </p>
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={resetAllFilters}
-                className="mt-2 px-4 py-2 bg-[#0B2A5B] text-white rounded-xl text-xs font-bold cursor-pointer"
-              >
-                Reset Filters
-              </button>
-            )}
-          </div>
+          !hasActiveFilters && !includeExpired && stats.expired > 0 ? (
+            <EmptyState
+              icon={<Calendar className="w-6 h-6" />}
+              title="No Currently Open Workshops"
+              description={`All ${stats.expired} published workshop sessions currently in the directory have passed their registration dates. You can inspect past sessions for reference or check official Indian training provider portals below.`}
+              actionLabel={`Show ${stats.expired} Past / Completed Workshops`}
+              onAction={() => setIncludeExpired(true)}
+            />
+          ) : (
+            <EmptyState
+              icon={<Calendar className="w-6 h-6" />}
+              title="No Workshops Match Your Filters"
+              description="No saved workshop matches your active search or filters. Try adjusting your query or resetting your criteria."
+              actionLabel={hasActiveFilters ? 'Reset Filters' : undefined}
+              onAction={hasActiveFilters ? resetAllFilters : undefined}
+            />
+          )
         ) : (
           <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {displayedWorkshops.map((ws) => (
                 <WorkshopCard
                   key={ws.id}
@@ -668,13 +663,14 @@ export const WorkshopsPage: React.FC = () => {
             </div>
             {filteredWorkshops.length > visibleCount && (
               <div className="flex justify-center">
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="md"
                   onClick={() => setVisibleCount((prev) => prev + WORKSHOPS_PAGE_SIZE)}
-                  className="px-5 py-2.5 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                 >
-                  Load more workshops ({filteredWorkshops.length - visibleCount} remaining)
-                </button>
+                  Load More Workshops ({filteredWorkshops.length - visibleCount} remaining)
+                </Button>
               </div>
             )}
           </div>

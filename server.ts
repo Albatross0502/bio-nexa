@@ -354,6 +354,19 @@ function sendApiError(
 // Authentication & Authorization Helper Middleware
 // -------------------------------------------------------------
 
+function getSessionCookieOptions(req: Request | undefined, maxAge?: number) {
+  const host = String(req?.headers?.host || '').toLowerCase();
+  const isHttps = Boolean(req?.secure || req?.headers?.['x-forwarded-proto'] === 'https');
+  const isHostedPreviewIframeHttps = !runtimeEnv.isProduction && host.endsWith('.run.app') && isHttps;
+  return {
+    httpOnly: true,
+    secure: isHostedPreviewIframeHttps ? true : runtimeEnv.cookieSecure,
+    sameSite: (isHostedPreviewIframeHttps ? 'none' : runtimeEnv.cookieSameSite) as 'lax' | 'strict' | 'none',
+    path: '/',
+    ...(typeof maxAge === 'number' ? { maxAge } : {}),
+  };
+}
+
 function extractSessionToken(req: Request): string | null {
   if (req.cookies && req.cookies.bionexa_admin_session) {
     return req.cookies.bionexa_admin_session;
@@ -692,7 +705,11 @@ app.post('/api/jobs/submit', (req: Request, res: Response) => {
       jobId: newJob.id
     });
   } catch (err: any) {
-    res.status(500).json({ error: 'Internal Server Error', message: err.message });
+    console.error('[POST /api/jobs] Unexpected submission error:', err);
+    res.status(500).json({
+      error: 'Internal Server Error',
+      message: 'Failed to submit job listing. Please try again shortly.'
+    });
   }
 });
 
@@ -791,7 +808,11 @@ app.post('/api/compliance/request', (req: Request, res: Response) => {
           : 'Your listing report / content removal request has been logged with reference ' + record.referenceId + ' for priority moderation review.'
     });
   } catch (err: any) {
-    res.status(500).json({ error: 'Internal Server Error', message: err.message });
+    console.error('[POST /api/compliance] Unexpected request error:', err);
+    res.status(500).json({
+      error: 'Internal Server Error',
+      message: 'Failed to submit compliance request. Please try again shortly.'
+    });
   }
 });
 
@@ -2101,13 +2122,7 @@ app.post('/api/admin/login', (req: Request, res: Response) => {
     details: { role: matchedUser.role },
   });
 
-  res.cookie('bionexa_admin_session', session.token, {
-    httpOnly: true,
-    secure: runtimeEnv.cookieSecure,
-    sameSite: runtimeEnv.cookieSameSite,
-    path: '/',
-    maxAge: 8 * 60 * 60 * 1000 // 8 hours
-  });
+  res.cookie('bionexa_admin_session', session.token, getSessionCookieOptions(req, 8 * 60 * 60 * 1000));
 
   // Never leak session token into frontend JSON body — HttpOnly cookie carries the session
   res.json({
@@ -2143,7 +2158,7 @@ app.post('/api/admin/logout', (req: Request, res: Response) => {
     }
   }
 
-  res.clearCookie('bionexa_admin_session', { path: '/' });
+  res.clearCookie('bionexa_admin_session', getSessionCookieOptions(req));
   res.json({
     success: true,
     message: 'Administrative session terminated.'
@@ -2154,6 +2169,10 @@ app.post('/api/admin/logout', (req: Request, res: Response) => {
 app.get('/api/admin/me', (req: Request, res: Response) => {
   const token = extractSessionToken(req);
   if (!token) {
+    if (req.query.probe === '1') {
+      res.json({ authenticated: false });
+      return;
+    }
     res.status(401).json({ authenticated: false });
     return;
   }
@@ -4551,22 +4570,11 @@ function extractStudentSessionToken(req: Request): string {
 }
 
 function setStudentSessionCookie(res: Response, rawToken: string): void {
-  res.cookie(STUDENT_SESSION_COOKIE, rawToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/',
-    maxAge: STUDENT_SESSION_DURATION_MS,
-  });
+  res.cookie(STUDENT_SESSION_COOKIE, rawToken, getSessionCookieOptions(res.req, STUDENT_SESSION_DURATION_MS));
 }
 
 function clearStudentSessionCookie(res: Response): void {
-  res.clearCookie(STUDENT_SESSION_COOKIE, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/',
-  });
+  res.clearCookie(STUDENT_SESSION_COOKIE, getSessionCookieOptions(res.req));
 }
 
 function requireStudentPermission(permission?: StudentPermission) {
@@ -5464,22 +5472,11 @@ const companyRegisterRateLimiter = new CompanyAuthRateLimiter(10, 60 * 60 * 1000
 const companyResetRateLimiter = new CompanyAuthRateLimiter(6, 30 * 60 * 1000, 30 * 60 * 1000);
 
 function setCompanySessionCookie(res: Response, rawToken: string): void {
-  res.cookie(COMPANY_SESSION_COOKIE, rawToken, {
-    httpOnly: true,
-    secure: runtimeEnv.cookieSecure,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: COMPANY_SESSION_TTL_MS,
-  });
+  res.cookie(COMPANY_SESSION_COOKIE, rawToken, getSessionCookieOptions(res.req, COMPANY_SESSION_TTL_MS));
 }
 
 function clearCompanySessionCookie(res: Response): void {
-  res.clearCookie(COMPANY_SESSION_COOKIE, {
-    httpOnly: true,
-    secure: runtimeEnv.cookieSecure,
-    sameSite: 'lax',
-    path: '/',
-  });
+  res.clearCookie(COMPANY_SESSION_COOKIE, getSessionCookieOptions(res.req));
 }
 
 function formatCompanyJob(job: any) {

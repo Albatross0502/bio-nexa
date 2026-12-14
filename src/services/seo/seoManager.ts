@@ -560,6 +560,121 @@ export function buildJobDetailSeoMetadata(
   };
 }
 
+function truncateSeoText(text: string, maxLen: number): string {
+  const normalized = text.replace(/\s+/g, ' ').trim();
+  if (normalized.length <= maxLen) return normalized;
+  const sliced = normalized.slice(0, maxLen);
+  const lastSpace = sliced.lastIndexOf(' ');
+  const boundary = lastSpace > Math.floor(maxLen * 0.6) ? sliced.slice(0, lastSpace) : sliced;
+  return boundary.replace(/[\s\-–—,:;|]+$/, '').trim();
+}
+
+export function buildScholarshipDetailSeoMetadata(
+  scholarship: {
+    slug: string;
+    name: string;
+    country: string;
+    fundingAmount?: string;
+    overview?: string;
+    applicationPeriod?: string;
+  },
+  siteUrl: string = CANONICAL_SITE_URL
+): RouteSeoMetadata {
+  const cleanName = scholarship.name.trim();
+  const cleanCountry = scholarship.country.trim();
+  const rawTitle = `${cleanName} | ${BRAND_NAME}`;
+  const title =
+    rawTitle.length <= 68
+      ? rawTitle
+      : `${truncateSeoText(cleanName, 54)} | ${BRAND_NAME}`;
+
+  const summaryBits = [
+    `${cleanName} (${cleanCountry}).`,
+    scholarship.fundingAmount ? `Funding: ${scholarship.fundingAmount.trim()}.` : '',
+    scholarship.overview ? scholarship.overview.trim() : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const description =
+    summaryBits.length > 158
+      ? `${truncateSeoText(summaryBits, 155)}...`
+      : summaryBits.length >= 90
+      ? summaryBits
+      : `${cleanName} for biotechnology students (${cleanCountry}). Inspect verified funding, eligibility, documents, deadlines, and official portal on ${BRAND_NAME}.`;
+
+  const canonicalPath = `/scholarships/${encodeURIComponent(scholarship.slug.trim())}`;
+  return {
+    routeKey: 'scholarship-detail',
+    title,
+    description,
+    canonicalPath,
+    canonicalUrl: resolveCanonicalUrl(canonicalPath, siteUrl),
+    robots: 'index, follow',
+    ogType: 'article',
+    ogImage: DEFAULT_OG_IMAGE_URL,
+    ogImageAlt: `${cleanName} — Biotechnology Scholarship Guide on ${BRAND_NAME}`,
+  };
+}
+
+export function buildCareerDirectoryDetailSeoMetadata(
+  kind: 'employer' | 'sector' | 'role',
+  item: {
+    slug: string;
+    name: string;
+    subtitle?: string;
+    summary?: string;
+  },
+  siteUrl: string = CANONICAL_SITE_URL
+): RouteSeoMetadata {
+  const cleanName = item.name.trim();
+  const routeSegment =
+    kind === 'employer' ? 'employers' : kind === 'sector' ? 'sectors' : 'roles';
+  const suffix =
+    kind === 'employer'
+      ? 'Employer Profile'
+      : kind === 'sector'
+      ? 'Biotech Sector'
+      : 'Career Role';
+
+  const rawWithSuffix = `${cleanName} — ${suffix} | ${BRAND_NAME}`;
+  const rawShort = `${cleanName} | ${BRAND_NAME}`;
+  const title =
+    rawWithSuffix.length <= 68
+      ? rawWithSuffix
+      : rawShort.length <= 68
+      ? rawShort
+      : `${truncateSeoText(cleanName, 54)} | ${BRAND_NAME}`;
+
+  const rawDesc = [
+    cleanName,
+    item.subtitle ? `(${item.subtitle.trim()})` : '',
+    item.summary ? `— ${item.summary.trim()}` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const description =
+    rawDesc.length > 158
+      ? `${truncateSeoText(rawDesc, 155)}...`
+      : rawDesc.length >= 90
+      ? rawDesc
+      : `Explore ${cleanName} in the BIO-INEXA India Biotechnology Career Directory: verified activities, locations, qualifications, skills, and official links.`;
+
+  const canonicalPath = `/career-directory/${routeSegment}/${encodeURIComponent(item.slug.trim())}`;
+  return {
+    routeKey: `career-directory-${kind}-detail`,
+    title,
+    description,
+    canonicalPath,
+    canonicalUrl: resolveCanonicalUrl(canonicalPath, siteUrl),
+    robots: 'index, follow',
+    ogType: 'article',
+    ogImage: DEFAULT_OG_IMAGE_URL,
+    ogImageAlt: `${cleanName} — ${BRAND_NAME} India Biotechnology Career Directory`,
+  };
+}
+
 /**
  * Honest Organization & WebSite JSON-LD graph.
  * Does NOT fabricate corporate registration numbers, physical street addresses, or fake social handles.
@@ -973,6 +1088,7 @@ export function applyDocumentSeo(meta: RouteSeoMetadata): void {
   upsertLinkTag('canonical', meta.canonicalUrl);
 
   upsertMetaTag('property', 'og:type', meta.ogType);
+  upsertMetaTag('property', 'og:locale', 'en_IN');
   upsertMetaTag('property', 'og:site_name', BRAND_NAME);
   upsertMetaTag('property', 'og:title', meta.title);
   upsertMetaTag('property', 'og:description', meta.description);
@@ -984,6 +1100,7 @@ export function applyDocumentSeo(meta: RouteSeoMetadata): void {
   upsertMetaTag('name', 'twitter:title', meta.title);
   upsertMetaTag('name', 'twitter:description', meta.description);
   upsertMetaTag('name', 'twitter:image', meta.ogImage);
+  upsertMetaTag('name', 'twitter:image:alt', meta.ogImageAlt);
 }
 
 export function upsertJsonLdScript(scriptId: string, data: Record<string, unknown> | null): void {
