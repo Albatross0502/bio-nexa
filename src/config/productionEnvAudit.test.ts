@@ -88,6 +88,8 @@ test('buildContentSecurityPolicy generates strict CSP directives with optional S
   assert.ok(prodCsp.includes("default-src 'self'"));
   assert.ok(prodCsp.includes("object-src 'none'"));
   assert.ok(prodCsp.includes("frame-ancestors 'self'"));
+  assert.ok(prodCsp.includes("worker-src 'self'"));
+  assert.ok(prodCsp.includes("manifest-src 'self'"));
   assert.ok(prodCsp.includes("frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com"));
   assert.ok(prodCsp.includes('https://bionexa-prod.supabase.co'));
   assert.ok(!prodCsp.includes("'unsafe-eval'"));
@@ -96,5 +98,7 @@ test('buildContentSecurityPolicy generates strict CSP directives with optional S
   const devCsp = buildContentSecurityPolicy({ isDevelopment: true });
   assert.ok(devCsp.includes("'unsafe-eval'"));
   assert.ok(devCsp.includes('ws:'));
+  assert.ok(devCsp.includes("worker-src 'self'"));
+  assert.ok(devCsp.includes("manifest-src 'self'"));
   assert.ok(devCsp.includes('https://aistudio.google.com'));
 });

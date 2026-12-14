@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#071D38" />
+    <title>Offline — BIO-INEXA</title>
+    <style>
+      :root {
+        --navy: #071d38;
+        --navy-light: #12385a;
+        --teal: #0f7a6e;
+        --teal-bright: #26b7a5;
+        --bg: #f7fafd;
+        --surface: #ffffff;
+        --text: #13243b;
+        --muted: #5a6b82;
+        --border: #e3eaf1;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #07111f;
+          --surface: #0d1b2e;
+          --text: #f1f5f9;
+          --muted: #94a8bf;
+          --border: #1e334d;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background-color: var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+      }
+
+      .card {
+        width: 100%;
+        max-width: 28rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 1rem;
+        padding: 2rem 1.75rem;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(7, 29, 56, 0.08);
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.625rem;
+        margin-bottom: 1.25rem;
+      }
+
+      .brand img {
+        width: 44px;
+        height: 44px;
+        border-radius: 0.625rem;
+        border: 1px solid var(--border);
+        background: #ffffff;
+        padding: 3px;
+      }
+
+      .brand-name {
+        font-size: 1.125rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: var(--text);
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.3rem 0.75rem;
+        border-radius: 9999px;
+        background: rgba(38, 183, 165, 0.14);
+        color: var(--teal);
+        font-size: 0.75rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .badge {
+          color: #66dccb;
+        }
+      }
+
+      h1 {
+        margin: 0 0 0.625rem;
+        font-size: 1.375rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+
+      p {
+        margin: 0 0 1.25rem;
+        font-size: 0.9375rem;
+        color: var(--muted);
+      }
+
+      .note {
+        text-align: left;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        padding: 0.875rem 1rem;
+        font-size: 0.8125rem;
+        color: var(--muted);
+        margin-bottom: 1.5rem;
+      }
+
+      .note strong {
+        color: var(--text);
+      }
+
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.625rem;
+      }
+
+      button {
+        appearance: none;
+        border: 0;
+        border-radius: 0.625rem;
+        padding: 0.75rem 1.25rem;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        cursor: pointer;
+        background: var(--navy);
+        color: #ffffff;
+        transition: background-color 150ms ease, transform 150ms ease;
+      }
+
+      button:hover {
+        background: var(--navy-light);
+      }
+
+      button:active {
+        transform: scale(0.99);
+      }
+
+      .status {
+        margin-top: 1rem;
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card" role="main">
+      <div class="brand">
+        <img src="/pwa-192x192.png" alt="BIO-INEXA" width="44" height="44" />
+        <span class="brand-name">BIO-INEXA</span>
+      </div>
+
+      <div>
+        <span class="badge">No Internet Connection</span>
+      </div>
+
+      <h1>You&rsquo;re currently offline</h1>
+      <p>
+        BIO-INEXA requires an active internet connection to load live biotechnology opportunities,
+        account access, and the latest verified updates.
+      </p>
+
+      <div class="note">
+        <strong>Why you see this page:</strong> To avoid showing outdated job openings, deadlines,
+        or private account details, BIO-INEXA does not display cached opportunity or account data
+        while offline.
+      </div>
+
+      <div class="actions">
+        <button type="button" id="retry-btn">Try Again</button>
+      </div>
+
+      <div class="status" id="connection-status" aria-live="polite">
+        Reconnect to Wi-Fi or mobile data and tap Try Again.
+      </div>
+    </main>
+
+    <script>
+      (function () {
+        var btn = document.getElementById('retry-btn');
+        var status = document.getElementById('connection-status');
+
+        function reloadWhenReady() {
+          if (navigator.onLine) {
+            if (status) status.textContent = 'Connection restored — reloading BIO-INEXA...';
+            window.location.reload();
+          } else if (status) {
+            status.textContent = 'Still offline. Please check your network connection and try again.';
+          }
+        }
+
+        if (btn) {
+          btn.addEventListener('click', reloadWhenReady);
+        }
+
+        window.addEventListener('online', reloadWhenReady);
+      })();
+    </script>
+  </body>
+</html>

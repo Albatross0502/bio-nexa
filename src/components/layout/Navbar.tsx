@@ -17,6 +17,7 @@ import {
   AlertCircle,
   GraduationCap,
 } from 'lucide-react';
+import { PWAInstallButton } from '../pwa/PWAInstallButton';
 
 interface NavGroup {
   heading: string;
@@ -323,6 +324,8 @@ export const Navbar: React.FC = () => {
               </kbd>
             </button>
 
+            <PWAInstallButton variant="navbar" />
+
             <button
               type="button"
               onClick={toggleDarkMode}
@@ -583,6 +586,8 @@ export const Navbar: React.FC = () => {
           aria-label="Mobile navigation"
           className="lg:hidden border-t border-[#E3EAF1] dark:border-[#1E334D] bg-white dark:bg-[#07111F] px-4 pt-3 pb-5 max-h-[82vh] overflow-y-auto space-y-4"
         >
+          <PWAInstallButton variant="drawer" onActionStart={() => setMobileMenuOpen(false)} />
+
           <div>
             <p className="px-3 pb-1.5 text-[11px] font-bold text-[#5A6B82] dark:text-slate-400">
               Primary Categories

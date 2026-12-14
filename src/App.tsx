@@ -8,6 +8,9 @@ import { LoadingState } from './components/ui';
 import { HomePage } from './components/home/HomePage';
 import { WelcomeLandingPage } from './components/welcome/WelcomeLandingPage';
 import { PrivacyConsentBanner } from './components/legal/PrivacyConsentBanner';
+import { OfflineBanner } from './components/pwa/OfflineBanner';
+import { PWAUpdateBanner } from './components/pwa/PWAUpdateBanner';
+import { detectCurrentStandaloneMode } from './services/pwa/installPromptManager';
 import { parseRoute } from './utils/routeMatcher';
 import {
   applyDocumentSeo,
@@ -148,6 +151,8 @@ const MainContent: React.FC = () => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('welcome') === '1') return false;
     if (params.get('autostart') === '1') return true;
+    // Installed standalone PWA launches open directly into BIO-INEXA without splash obstruction
+    if (detectCurrentStandaloneMode()) return true;
     // Direct deep routes should open directly without welcome splash obstruction
     if (window.location.pathname !== '/' && window.location.pathname !== '') return true;
     return sessionStorage.getItem('bionexa_welcome_entered') === 'true';
@@ -353,6 +358,7 @@ const MainContent: React.FC = () => {
         className="min-h-screen flex flex-col overflow-x-clip bg-white dark:bg-[#07111F] text-[#13243B] dark:text-slate-100 transition-colors"
       >
         <Navbar />
+        <OfflineBanner />
         <UniversalOpportunityNav />
         <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
           <Suspense fallback={<RouteLoadingFallback />}>{renderRoute()}</Suspense>
@@ -364,6 +370,7 @@ const MainContent: React.FC = () => {
           </Suspense>
         )}
         <PrivacyConsentBanner />
+        <PWAUpdateBanner />
         <ToastContainer />
       </div>
     </>

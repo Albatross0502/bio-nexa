@@ -93,6 +93,8 @@ export function buildContentSecurityPolicy(options?: {
     "font-src 'self' data:",
     `img-src ${Array.from(imgSources).join(' ')}`,
     `connect-src ${Array.from(connectSources).join(' ')}`,
+    "worker-src 'self'",
+    "manifest-src 'self'",
     "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com",
     `frame-ancestors ${frameAncestors}`,
     "object-src 'none'",

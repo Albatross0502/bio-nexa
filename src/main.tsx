@@ -11,5 +11,9 @@ import '@fontsource/jetbrains-mono/latin-500.css';
 import '@fontsource/jetbrains-mono/latin-600.css';
 import App from './App.tsx';
 import './index.css';
+import { initBioInexaServiceWorker } from './services/pwa/registerServiceWorker';
+import { initBioInexaInstallManager } from './services/pwa/installPromptManager';
 
+initBioInexaInstallManager();
 createRoot(document.getElementById('root')!).render(<App />);
+initBioInexaServiceWorker();

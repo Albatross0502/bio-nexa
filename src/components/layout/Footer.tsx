@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ArrowRight, CheckCircle2, ShieldCheck, Mail } from 'lucide-react';
+import { PWAInstallButton } from '../pwa/PWAInstallButton';
 
 export const Footer: React.FC = () => {
   const { navigate, subscribeNewsletter } = useApp();
@@ -417,7 +418,8 @@ export const Footer: React.FC = () => {
             <span className="hidden sm:inline" aria-hidden="true">|</span>
             <span>&copy; {new Date().getFullYear()} BIO-INEXA. Informational Discovery Platform.</span>
           </div>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center justify-center gap-5">
+            <PWAInstallButton variant="footer" />
             <a
               href="/career-directory/sources"
               onClick={(e) => handleLinkClick(e, '/career-directory/sources')}
