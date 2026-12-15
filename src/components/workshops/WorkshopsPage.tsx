@@ -40,7 +40,38 @@ import {
   sortWorkshops,
   type WorkshopSortOption
 } from '../../services/opportunities/opportunitySortHelpers';
-import { Badge, Button, EmptyState, ErrorState, LoadingState, SearchField } from '../ui';
+import { Badge, Button, CountryFlagBadge, EmptyState, ErrorState, LoadingState, SearchField } from '../ui';
+import { extractUniqueCountries, formatCountryWithFlag, resolveCountryFlag } from '../../utils/countryFlags';
+
+const WORKSHOP_EVENT_TYPES = [
+  'Workshop',
+  'Laboratory Training',
+  'Conference',
+  'Seminar',
+  'Webinar',
+  'Industrial Training',
+] as const;
+
+function matchesWorkshopEventType(ws: UnifiedWorkshop, eventType: string): boolean {
+  if (eventType === 'all') return true;
+  const hay = `${ws.title || ''} ${ws.description || ''} ${ws.category || ''} ${ws.format || ''}`.toLowerCase();
+  switch (eventType) {
+    case 'Workshop':
+      return hay.includes('workshop') || hay.includes('bootcamp') || hay.includes('hands-on');
+    case 'Laboratory Training':
+      return hay.includes('lab') || hay.includes('wet-lab') || hay.includes('wet lab') || hay.includes('training') || hay.includes('pcr') || hay.includes('culture');
+    case 'Conference':
+      return hay.includes('conference') || hay.includes('symposium') || hay.includes('summit') || hay.includes('congress');
+    case 'Seminar':
+      return hay.includes('seminar') || hay.includes('colloquium') || hay.includes('lecture');
+    case 'Webinar':
+      return hay.includes('webinar') || hay.includes('online') || hay.includes('virtual');
+    case 'Industrial Training':
+      return hay.includes('industrial') || hay.includes('gmp') || hay.includes('bioprocess') || hay.includes('industry') || hay.includes('biocon');
+    default:
+      return true;
+  }
+}
 
 export const WorkshopsPage: React.FC = () => {
   const { isItemSaved, toggleSaveItem, addToast } = useApp();
@@ -54,6 +85,8 @@ export const WorkshopsPage: React.FC = () => {
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [providerFilter, setProviderFilter] = useState<string>('all');
   const [locationFilter, setLocationFilter] = useState<string>('all');
+  const [countryFilter, setCountryFilter] = useState<string>('all');
+  const [eventTypeFilter, setEventTypeFilter] = useState<string>('all');
   const [availabilityFilter, setAvailabilityFilter] = useState<string>('all');
   const [includeExpired, setIncludeExpired] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<WorkshopSortOption>('upcoming');
@@ -117,6 +150,13 @@ export const WorkshopsPage: React.FC = () => {
 
   const availableProviders = useMemo(() => extractWorkshopProviders(workshops), [workshops]);
   const availableLocations = useMemo(() => extractWorkshopLocations(workshops), [workshops]);
+  const availableCountries = useMemo(
+    () =>
+      extractUniqueCountries(workshops, (w) => ({
+        location: w.venue || w.location || w.organizer,
+      })),
+    [workshops]
+  );
 
   const filteredDirectoryProviders = useMemo(() => {
     if (providerGroupFilter === 'All') return INDIAN_TRAINING_PROVIDERS;
@@ -125,7 +165,7 @@ export const WorkshopsPage: React.FC = () => {
 
   // Filtered workshops — always sort active/upcoming/ongoing sessions before expired/completed
   const filteredWorkshops = useMemo(() => {
-    const matches = filterWorkshops(workshops, {
+    let matches = filterWorkshops(workshops, {
       format: formatFilter,
       status: statusFilter,
       availability: availabilityFilter,
@@ -135,6 +175,14 @@ export const WorkshopsPage: React.FC = () => {
       includeExpired: includeExpired || statusFilter === 'completed',
       search: searchQuery
     });
+    if (countryFilter !== 'all') {
+      matches = matches.filter(
+        (ws) => resolveCountryFlag(undefined, ws.venue || ws.location || ws.organizer).country === countryFilter
+      );
+    }
+    if (eventTypeFilter !== 'all') {
+      matches = matches.filter((ws) => matchesWorkshopEventType(ws, eventTypeFilter));
+    }
     return sortWorkshops(matches, sortBy);
   }, [
     workshops,
@@ -144,6 +192,8 @@ export const WorkshopsPage: React.FC = () => {
     categoryFilter,
     providerFilter,
     locationFilter,
+    countryFilter,
+    eventTypeFilter,
     includeExpired,
     searchQuery,
     sortBy
@@ -158,6 +208,8 @@ export const WorkshopsPage: React.FC = () => {
     categoryFilter,
     providerFilter,
     locationFilter,
+    countryFilter,
+    eventTypeFilter,
     includeExpired,
     searchQuery,
     sortBy
@@ -183,6 +235,8 @@ export const WorkshopsPage: React.FC = () => {
     categoryFilter !== 'all' ||
     providerFilter !== 'all' ||
     locationFilter !== 'all' ||
+    countryFilter !== 'all' ||
+    eventTypeFilter !== 'all' ||
     availabilityFilter !== 'all' ||
     includeExpired ||
     sortBy !== 'upcoming' ||
@@ -194,6 +248,8 @@ export const WorkshopsPage: React.FC = () => {
     setCategoryFilter('all');
     setProviderFilter('all');
     setLocationFilter('all');
+    setCountryFilter('all');
+    setEventTypeFilter('all');
     setAvailabilityFilter('all');
     setIncludeExpired(false);
     setSortBy('upcoming');
@@ -437,8 +493,8 @@ export const WorkshopsPage: React.FC = () => {
               ))}
             </div>
 
-            {/* Subject, Provider, Location, Availability & Expired controls */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 w-full pt-3 border-t border-[#E3EAF1] dark:border-[#1E334D]">
+            {/* Subject, Event Type, Country, Provider, Location, Availability & Expired controls */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 w-full pt-3 border-t border-[#E3EAF1] dark:border-[#1E334D]">
               <select
                 id="workshop-category-filter"
                 aria-label="Filter by subject domain"
@@ -453,6 +509,38 @@ export const WorkshopsPage: React.FC = () => {
                   </option>
                 ))}
               </select>
+
+              <select
+                id="workshop-event-type-filter"
+                aria-label="Filter by event type"
+                value={eventTypeFilter}
+                onChange={(e) => setEventTypeFilter(e.target.value)}
+                className="min-h-[40px] px-3 py-2 rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 font-medium focus:outline-none focus:border-[#0F7A6E]"
+              >
+                <option value="all">All Event Types</option>
+                {WORKSHOP_EVENT_TYPES.map((evType) => (
+                  <option key={evType} value={evType}>
+                    {evType}
+                  </option>
+                ))}
+              </select>
+
+              {availableCountries.length > 0 && (
+                <select
+                  id="workshop-country-filter"
+                  aria-label="Filter by country"
+                  value={countryFilter}
+                  onChange={(e) => setCountryFilter(e.target.value)}
+                  className="min-h-[40px] px-3 py-2 rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 font-medium focus:outline-none focus:border-[#0F7A6E]"
+                >
+                  <option value="all">All Countries</option>
+                  {availableCountries.map((countryName) => (
+                    <option key={countryName} value={countryName}>
+                      {formatCountryWithFlag(countryName)}
+                    </option>
+                  ))}
+                </select>
+              )}
 
               {availableProviders.length > 0 && (
                 <select
@@ -479,7 +567,7 @@ export const WorkshopsPage: React.FC = () => {
                   onChange={(e) => setLocationFilter(e.target.value)}
                   className="min-h-[40px] px-3 py-2 rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 font-medium focus:outline-none focus:border-[#0F7A6E]"
                 >
-                  <option value="all">All Locations</option>
+                  <option value="all">All Venues / Cities</option>
                   {availableLocations.map((loc) => (
                     <option key={loc} value={loc}>
                       {loc}
@@ -735,10 +823,7 @@ export const WorkshopsPage: React.FC = () => {
                     <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/60 text-[#0B2A5B] dark:text-sky-300 border border-sky-200 dark:border-sky-800">
                       {provider.group}
                     </span>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 inline-flex items-center gap-1 text-right">
-                      <MapPin className="w-3 h-3 shrink-0 text-rose-500" />
-                      <span className="line-clamp-1">{provider.location}</span>
-                    </span>
+                    <CountryFlagBadge location={provider.location} compact />
                   </div>
 
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-snug">

@@ -50,11 +50,17 @@ import {
 import {
   Badge,
   Button,
+  CountryFlagBadge,
   EmptyState,
   ErrorState,
   SearchField,
   mapVerificationToBadgeVariant,
 } from '../ui';
+import {
+  extractUniqueCountries,
+  formatCountryWithFlag,
+  resolveCountryFlag,
+} from '../../utils/countryFlags';
 import {
   extractUniqueDurations,
   matchesDurationFilter,
@@ -164,6 +170,8 @@ export const InternshipsPage: React.FC = () => {
 
   // Filters
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCountry, setSelectedCountry] = useState<string>('all');
+  const [selectedQualification, setSelectedQualification] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedLocation, setSelectedLocation] = useState<string>('all');
   const [selectedCompensation, setSelectedCompensation] = useState<InternshipCompensationFilter>('all');
@@ -216,6 +224,10 @@ export const InternshipsPage: React.FC = () => {
     }
   }, [records]);
 
+  const countryOptions = useMemo(
+    () => extractUniqueCountries(records, (item) => ({ location: item.location })),
+    [records]
+  );
   const locationOptions = useMemo(() => extractInternshipLocations(records), [records]);
   const durationOptions = useMemo(() => extractUniqueDurations(records), [records]);
 
@@ -227,16 +239,34 @@ export const InternshipsPage: React.FC = () => {
       compensation: selectedCompensation,
       mode: selectedMode,
       includeExpired: showExpired
-    }).filter((item) => matchesDurationFilter(item.duration, selectedDuration));
+    })
+      .filter((item) => matchesDurationFilter(item.duration, selectedDuration))
+      .filter((item) => {
+        if (selectedCountry !== 'all') {
+          const resolved = resolveCountryFlag(undefined, item.location);
+          if (resolved.country.toLowerCase() !== selectedCountry.toLowerCase()) return false;
+        }
+        if (selectedQualification !== 'all') {
+          const elig = `${item.eligibility || ''} ${item.title || ''} ${item.description || ''}`.toLowerCase();
+          if (selectedQualification === 'UG') {
+            if (!/\b(ug|undergraduate|b\.?sc|b\.?tech|bachelor|2nd year|3rd year)\b/i.test(elig)) return false;
+          } else if (selectedQualification === 'PG') {
+            if (!/\b(pg|postgraduate|m\.?sc|m\.?tech|master|graduate)\b/i.test(elig)) return false;
+          } else if (selectedQualification === 'PhD') {
+            if (!/\b(ph\.?d|doctoral|research scholar|postdoc)\b/i.test(elig)) return false;
+          }
+        }
+        return true;
+      });
     if (sortBy === 'deadline') {
       return sortInternshipsByUpcomingDeadline(filtered);
     }
     return sortInternships(filtered, sortBy);
-  }, [records, searchTerm, selectedCategory, selectedLocation, selectedCompensation, selectedMode, selectedDuration, showExpired, sortBy]);
+  }, [records, searchTerm, selectedCountry, selectedQualification, selectedCategory, selectedLocation, selectedCompensation, selectedMode, selectedDuration, showExpired, sortBy]);
 
   useEffect(() => {
     setVisibleCount(INTERNSHIPS_PAGE_SIZE);
-  }, [searchTerm, selectedCategory, selectedLocation, selectedCompensation, selectedMode, selectedDuration, showExpired, sortBy]);
+  }, [searchTerm, selectedCountry, selectedQualification, selectedCategory, selectedLocation, selectedCompensation, selectedMode, selectedDuration, showExpired, sortBy]);
 
   const displayedInternships = useMemo(
     () => filteredInternships.slice(0, visibleCount),
@@ -256,6 +286,8 @@ export const InternshipsPage: React.FC = () => {
 
   const hasActiveFilters =
     Boolean(searchTerm.trim()) ||
+    selectedCountry !== 'all' ||
+    selectedQualification !== 'all' ||
     selectedCategory !== 'all' ||
     selectedLocation !== 'all' ||
     selectedCompensation !== 'all' ||
@@ -265,6 +297,8 @@ export const InternshipsPage: React.FC = () => {
 
   const resetFilters = () => {
     setSearchTerm('');
+    setSelectedCountry('all');
+    setSelectedQualification('all');
     setSelectedCategory('all');
     setSelectedLocation('all');
     setSelectedCompensation('all');
@@ -486,12 +520,38 @@ export const InternshipsPage: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2.5 text-xs">
           <select
+            aria-label="Filter internships by country"
+            value={selectedCountry}
+            onChange={(e) => setSelectedCountry(e.target.value)}
+            className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+          >
+            <option value="all">All Countries</option>
+            {countryOptions.map((country) => (
+              <option key={country} value={country}>
+                {formatCountryWithFlag(country)}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter internships by qualification"
+            value={selectedQualification}
+            onChange={(e) => setSelectedQualification(e.target.value)}
+            className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+          >
+            <option value="all">All Qualifications</option>
+            <option value="UG">Undergraduate (B.Sc / B.Tech)</option>
+            <option value="PG">Postgraduate (M.Sc / M.Tech)</option>
+            <option value="PhD">Ph.D / Research Scholar</option>
+          </select>
+
+          <select
             aria-label="Filter by category"
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
             className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
           >
-            <option value="all">All Research Areas</option>
+            <option value="all">All Internship Types</option>
             {INTERNSHIP_CATEGORIES.map((category) => (
               <option key={category} value={category}>
                 {category}
@@ -651,6 +711,9 @@ export const InternshipsPage: React.FC = () => {
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge variant="info">
+                          <CountryFlagBadge location={intern.location} compact />
+                        </Badge>
                         <Badge variant="verified">{intern.category}</Badge>
                         <Badge variant="neutral">{intern.mode}</Badge>
                       </div>
@@ -772,9 +835,10 @@ export const InternshipsPage: React.FC = () => {
                     {selectedIntern.title}
                   </h2>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#47586E] dark:text-slate-300">
-                    <span className="flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-[#5A6B82]" aria-hidden="true" />
-                      {selectedIntern.location}
+                    <span className="inline-flex items-center gap-1.5">
+                      <CountryFlagBadge location={selectedIntern.location} compact />
+                      <span aria-hidden="true">·</span>
+                      <span>{selectedIntern.location}</span>
                     </span>
                     <span aria-hidden="true">·</span>
                     <span>

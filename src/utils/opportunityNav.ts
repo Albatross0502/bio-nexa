@@ -1,12 +1,13 @@
 import { parseRoute } from './routeMatcher';
 
 export type OpportunityNavId =
-  | 'opportunities'
+  | 'career-explorer'
   | 'jobs'
   | 'internships'
   | 'scholarships'
   | 'workshops'
   | 'courses'
+  | 'opportunities'
   | 'live-job-portal';
 
 export interface OpportunityNavItem {
@@ -15,13 +16,24 @@ export interface OpportunityNavItem {
   path: string;
 }
 
+/**
+ * Canonical navigation order across BIO-INEXA:
+ * 1. Career Explorer
+ * 2. Biotechnology Jobs
+ * 3. Internships
+ * 4. Scholarships
+ * 5. Workshops
+ * 6. Courses
+ * Followed by cross-branch directory tools (All Opportunities, Live Job Portal).
+ */
 export const UNIVERSAL_OPPORTUNITY_NAV_ITEMS: readonly OpportunityNavItem[] = [
-  { id: 'opportunities', label: 'All Opportunities', path: '/opportunities' },
-  { id: 'jobs', label: 'Jobs', path: '/jobs' },
+  { id: 'career-explorer', label: 'Career Explorer', path: '/career-explorer' },
+  { id: 'jobs', label: 'Biotechnology Jobs', path: '/jobs' },
   { id: 'internships', label: 'Internships', path: '/internships' },
   { id: 'scholarships', label: 'Scholarships', path: '/scholarships' },
   { id: 'workshops', label: 'Workshops', path: '/workshops' },
   { id: 'courses', label: 'Courses', path: '/courses' },
+  { id: 'opportunities', label: 'All Opportunities', path: '/opportunities' },
   { id: 'live-job-portal', label: 'Live Job Portal', path: '/live-job-portal' },
 ] as const;
 
@@ -64,6 +76,10 @@ export function getActiveOpportunityNavId(rawPath: string): OpportunityNavId | n
     parsed.queryParams.discovery ||
     ''
   ).toLowerCase();
+
+  if (parsed.route === 'career-explorer' || cleanPathname === '/career-explorer') {
+    return 'career-explorer';
+  }
 
   if (
     parsed.route === 'live-job-portal' ||

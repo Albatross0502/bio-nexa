@@ -255,6 +255,43 @@ export const AutomatedJobsPanel: React.FC<AutomatedJobsPanelProps> = ({
           </div>
         </div>
 
+        {/* Phase 9: Human-in-the-Loop Opportunity Verification Pipeline */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2 border-t border-white/10">
+          {[
+            {
+              step: '01 · DISCOVER',
+              title: 'Authorized Feeds & Submissions',
+              detail: 'Collects official APIs, RSS, and public submissions with deduplication.',
+            },
+            {
+              step: '02 · VERIFY',
+              title: 'URL Reachability & Deadlines',
+              detail: 'Audits official application links (404 probe) and flags expired listings.',
+            },
+            {
+              step: '03 · REVIEW',
+              title: `Admin Moderation (${totalPendingCount} Pending)`,
+              detail: 'All newly ingested items stay in Pending Verification until reviewed.',
+            },
+            {
+              step: '04 · PUBLISH',
+              title: `Live Verified Catalog (${activeVerifiedJobs.length})`,
+              detail: 'Only approved opportunities with valid source links publish publicly.',
+            },
+          ].map((stage) => (
+            <div
+              key={stage.step}
+              className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1"
+            >
+              <div className="text-[10px] font-mono font-bold text-teal-300 tracking-wider">
+                {stage.step}
+              </div>
+              <div className="text-xs font-bold text-white leading-snug">{stage.title}</div>
+              <div className="text-[11px] text-slate-300 leading-relaxed">{stage.detail}</div>
+            </div>
+          ))}
+        </div>
+
         {/* Real-time Status Badges */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-white/10">
           <div className="p-3 bg-black/20 rounded-xl border border-white/5">

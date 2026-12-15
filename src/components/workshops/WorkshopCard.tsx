@@ -29,7 +29,7 @@ import {
   type WorkshopApprovalStatus
 } from '../../services/workshops/workshopHelpers';
 import { optimizeRemoteImageUrl } from '../../services/seo/seoManager';
-import { Badge } from '../ui';
+import { Badge, CountryFlagBadge } from '../ui';
 
 export type { UnifiedWorkshop };
 
@@ -188,6 +188,7 @@ export const WorkshopCard: React.FC<WorkshopCardProps> = ({
         <div className="p-5 space-y-3">
           <div>
             <div className="flex flex-wrap items-center gap-1.5 mb-2">
+              <CountryFlagBadge location={venue || workshop.organizer} compact />
               {workshop.category && (
                 <Badge variant="funded" icon={<Tag className="w-3 h-3" />}>
                   {workshop.category}

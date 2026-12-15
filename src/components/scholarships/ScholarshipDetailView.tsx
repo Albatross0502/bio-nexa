@@ -27,7 +27,8 @@ import {
   extractDisplayDomain,
   getOpportunityNextSteps,
 } from '../../services/opportunities/opportunityJourneyHelpers';
-import { Badge, Button, NoticeBanner } from '../ui';
+import { Badge, Button, CountryFlagBadge, NoticeBanner } from '../ui';
+import { formatCountryWithFlag } from '../../utils/countryFlags';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { applyDocumentSeo, buildScholarshipDetailSeoMetadata } from '../../services/seo/seoManager';
 
@@ -131,7 +132,7 @@ export const ScholarshipDetailView: React.FC<ScholarshipDetailViewProps> = ({ sl
           <div className="space-y-3 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="info">{scholarship.category}</Badge>
-              <Badge variant="neutral">{scholarship.country}</Badge>
+              <CountryFlagBadge country={scholarship.country} />
               <Badge variant={scholarship.fundingTier === 'fully_funded' ? 'verified' : 'neutral'}>
                 {scholarship.fundingTier === 'fully_funded' ? 'Fully Funded' : 'Partially Funded'}
               </Badge>
@@ -223,7 +224,7 @@ export const ScholarshipDetailView: React.FC<ScholarshipDetailViewProps> = ({ sl
               {scholarship.eligibleDegreeLevels.join(' · ')}
             </div>
             <div className="text-xs text-[#47586E] dark:text-slate-300">
-              Country / Scope: {scholarship.country}
+              Country / Scope: {formatCountryWithFlag(scholarship.country)}
             </div>
           </div>
 
@@ -264,7 +265,7 @@ export const ScholarshipDetailView: React.FC<ScholarshipDetailViewProps> = ({ sl
               <div className="p-3 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D]">
                 <span className="text-[#5A6B82] dark:text-slate-400 block">Country / Region</span>
                 <strong className="text-[#071D38] dark:text-white text-sm">
-                  {scholarship.country} ({scholarship.region})
+                  {formatCountryWithFlag(scholarship.country)} ({scholarship.region})
                 </strong>
               </div>
               <div className="p-3 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D]">

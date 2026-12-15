@@ -48,3 +48,7 @@ export type {
   NoticeBannerProps,
   ModalShellProps
 } from './FeedbackStates';
+
+export { CountryFlagBadge } from './CountryFlagBadge';
+export type { CountryFlagBadgeProps } from './CountryFlagBadge';
+

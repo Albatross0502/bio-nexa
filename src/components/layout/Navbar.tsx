@@ -90,14 +90,14 @@ export const Navbar: React.FC = () => {
     };
   }, [accountDropdownOpen, moreDropdownOpen, mobileMenuOpen]);
 
-  // Phase 2 Primary Navigation — 6 core categories for first-time clarity
+  // Canonical 6-section BIO-INEXA Primary Navigation Order (Desktop & Mobile)
   const primaryNavLinks = [
-    { label: 'Jobs', path: '/jobs' },
+    { label: 'Career Explorer', path: '/career-explorer' },
+    { label: 'Biotechnology Jobs', path: '/jobs' },
     { label: 'Internships', path: '/internships' },
     { label: 'Scholarships', path: '/scholarships' },
     { label: 'Workshops', path: '/workshops' },
     { label: 'Courses', path: '/courses' },
-    { label: 'Career Explorer', path: '/career-explorer' },
   ];
 
   // Grouped Secondary Destinations — preserves every existing route cleanly

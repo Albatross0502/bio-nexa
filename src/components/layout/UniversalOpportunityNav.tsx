@@ -19,13 +19,14 @@ import {
 import { parseRoute } from '../../utils/routeMatcher';
 
 const NAV_ICON_MAP: Record<OpportunityNavId, LucideIcon> = {
-  opportunities: Layers,
+  'career-explorer': Compass,
   jobs: Briefcase,
   internships: GraduationCap,
   scholarships: Award,
   workshops: Calendar,
   courses: BookOpen,
-  'live-job-portal': Compass,
+  opportunities: Layers,
+  'live-job-portal': Briefcase,
 };
 
 export const UniversalOpportunityNav: React.FC = () => {

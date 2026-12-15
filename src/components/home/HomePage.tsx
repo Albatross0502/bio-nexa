@@ -39,7 +39,7 @@ import type {
   QualificationRecord,
   SectorRecord,
 } from '../../types/careerDirectory';
-import { Badge, Button, Card, EmptyState, SectionHeader, type CardTint } from '../ui';
+import { Badge, Button, Card, CountryFlagBadge, EmptyState, SectionHeader, type CardTint } from '../ui';
 import {
   aggregateHomeOpportunities,
   buildHeroSearchRoute,
@@ -176,6 +176,7 @@ export const HomePage: React.FC = () => {
     navigate(buildHeroSearchRoute(heroQuery, heroScope));
   };
 
+  // Canonical 6-Section BIO-INEXA Order with Page 1 PDF Photographic Icon Designs
   const categoryCards: Array<{
     title: string;
     description: string;
@@ -183,74 +184,88 @@ export const HomePage: React.FC = () => {
     path: string;
     tint: CardTint;
     icon: React.ComponentType<{ className?: string }>;
-    iconTone: string;
+    iconWebp: string;
+    iconPng: string;
+    iconAlt: string;
     meta: string;
   }> = [
     {
+      title: 'Career Explorer',
+      description:
+        'Match your biotechnology degree, lab preference, and skills to realistic research, industry, and academia pathways.',
+      ctaLabel: 'Launch Explorer',
+      path: '/career-explorer',
+      tint: 'aqua',
+      icon: Compass,
+      iconWebp: '/assets/icons/career-explorer.webp',
+      iconPng: '/assets/icons/career-explorer.png',
+      iconAlt: 'Career Explorer — Research, Industry, Academia and Innovation signpost',
+      meta: `${summary.counts.roles} documented biotech roles`,
+    },
+    {
       title: 'Biotechnology Jobs',
       description:
-        'Verified R&D, bioprocess, QC/QA, clinical research, and national institute vacancies across India.',
+        'Verified R&D, bioprocess, QC/QA, clinical research, bioinformatics, and national institute vacancies.',
       ctaLabel: 'Browse Jobs',
       path: '/jobs',
       tint: 'blue',
       icon: Briefcase,
-      iconTone: 'bg-white dark:bg-[#12243B] text-[#071D38] dark:text-sky-300 border-[#CFE5FC] dark:border-[#1D3E66]',
+      iconWebp: '/assets/icons/biotech-jobs.webp',
+      iconPng: '/assets/icons/biotech-jobs.png',
+      iconAlt: 'Biotechnology Jobs — DNA helix and professional laboratory tablet',
       meta: `${jobs.length} ${jobs.length === 1 ? 'listed vacancy' : 'listed vacancies'} + Live Job Portal`,
     },
     {
       title: 'Internships',
       description:
-        'Summer research fellowships, industrial R&D placements, and academic dissertation tracks.',
+        'Government, private, international, summer/winter research fellowships, and industrial training tracks.',
       ctaLabel: 'Explore Internships',
       path: '/internships',
       tint: 'mint',
       icon: GraduationCap,
-      iconTone: 'bg-white dark:bg-[#12243B] text-[#0F7A6E] dark:text-[#66DCCB] border-[#C5ECE2] dark:border-[#18494A]',
+      iconWebp: '/assets/icons/internships.webp',
+      iconPng: '/assets/icons/internships.png',
+      iconAlt: 'Internships — Laboratory micropipette, tubes and scientific equipment',
       meta: `${internships.length} ${internships.length === 1 ? 'curated fellowship & lab role' : 'curated fellowships & lab roles'}`,
     },
     {
       title: 'Scholarships',
       description:
-        'Indian government fellowships and international biotechnology funding with eligibility & official portals.',
+        'Indian government fellowships and international biotechnology funding with country flags, eligibility & official portals.',
       ctaLabel: 'View Scholarships',
       path: '/scholarships',
       tint: 'lavender',
       icon: Award,
-      iconTone: 'bg-white dark:bg-[#12243B] text-[#4C1D95] dark:text-violet-300 border-[#DDD5FE] dark:border-[#332F61]',
+      iconWebp: '/assets/icons/scholarships.webp',
+      iconPng: '/assets/icons/scholarships.png',
+      iconAlt: 'Scholarships — Graduation cap, academic books and ribbon diploma',
       meta: `${scholarshipCounts.total} Indian & international schemes`,
     },
     {
       title: 'Workshops',
       description:
-        'Hands-on wet-lab training, CRISPR, flow cytometry, and bioinformatics workshops across institutes.',
+        'Hands-on wet-lab training, CRISPR, flow cytometry, conferences, seminars, and bioinformatics workshops.',
       ctaLabel: 'Browse Workshops',
       path: '/workshops',
       tint: 'peach',
       icon: Calendar,
-      iconTone: 'bg-white dark:bg-[#12243B] text-[#B45309] dark:text-amber-300 border-[#FDE0C8] dark:border-[#543729]',
+      iconWebp: '/assets/icons/workshops.webp',
+      iconPng: '/assets/icons/workshops.png',
+      iconAlt: 'Workshops — Biotechnology seminar classroom and students',
       meta: workshops.length > 0 ? `${workshops.length}+ scheduled trainings` : 'Online & on-site lab training',
     },
     {
       title: 'Courses',
       description:
-        'Structured biotechnology learning modules, study guides, quizzes, and verified certificate tracks.',
+        '15-subject structured YouTube biotechnology learning library plus certified courses and study modules.',
       ctaLabel: 'Open Courses',
       path: '/courses',
       tint: 'pink',
       icon: BookOpen,
-      iconTone: 'bg-white dark:bg-[#12243B] text-[#9F1239] dark:text-pink-300 border-[#F8D3E4] dark:border-[#522B42]',
-      meta: `${courses.length} ${courses.length === 1 ? 'structured life-science course' : 'structured life-science courses'}`,
-    },
-    {
-      title: 'Career Explorer',
-      description:
-        'Match your biotechnology degree, lab preference, and skills to realistic Indian career roles.',
-      ctaLabel: 'Launch Explorer',
-      path: '/career-explorer',
-      tint: 'aqua',
-      icon: Compass,
-      iconTone: 'bg-white dark:bg-[#12243B] text-[#0E5A6D] dark:text-cyan-300 border-[#C6ECF2] dark:border-[#1A485C]',
-      meta: `${summary.counts.roles} documented biotech roles`,
+      iconWebp: '/assets/icons/courses.webp',
+      iconPng: '/assets/icons/courses.png',
+      iconAlt: 'Courses — Laptop displaying Biotechnology Course and DNA education content',
+      meta: '15 core subjects + verified catalog',
     },
   ];
 
@@ -472,54 +487,61 @@ export const HomePage: React.FC = () => {
             data-testid="homepage-opportunity-shortcuts"
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"
           >
-            {categoryCards.map((card) => {
-              const Icon = card.icon;
-              return (
-                <Card
-                  key={card.path}
-                  tint={card.tint}
-                  interactive
-                  padding="none"
-                  className="overflow-hidden"
+            {categoryCards.map((card) => (
+              <Card
+                key={card.path}
+                tint={card.tint}
+                interactive
+                padding="none"
+                className="overflow-hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => navigate(card.path)}
+                  className="w-full h-full text-left p-4 sm:p-5 flex flex-col justify-between gap-4 cursor-pointer group focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#26B7A5]"
                 >
-                  <button
-                    type="button"
-                    onClick={() => navigate(card.path)}
-                    className="w-full h-full text-left p-5 sm:p-6 flex flex-col justify-between gap-5 cursor-pointer group focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#26B7A5]"
-                  >
-                    <div className="space-y-3.5">
-                      <div className="flex items-center justify-between gap-3">
-                        <div
-                          className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${card.iconTone}`}
-                        >
-                          <Icon className="w-5 h-5" aria-hidden="true" />
-                        </div>
-                        <span className="text-xs font-medium text-[#5A6B82] dark:text-slate-300 tabular-nums">
-                          {card.meta}
-                        </span>
-                      </div>
+                  <div className="space-y-3.5">
+                    {/* Official BIO-INEXA Photographic Section Icon (Page 1 PDF Design) */}
+                    <div className="relative w-full aspect-[474/454] rounded-xl overflow-hidden bg-[#071D38] shadow-xs">
+                      <picture>
+                        <source srcSet={card.iconWebp} type="image/webp" />
+                        <img
+                          src={card.iconPng}
+                          alt={card.iconAlt}
+                          width={474}
+                          height={454}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover scale-[1.01] transition-transform duration-300 group-hover:scale-[1.04]"
+                        />
+                      </picture>
+                    </div>
 
-                      <div>
+                    <div className="space-y-1.5 px-0.5">
+                      <div className="flex items-center justify-between gap-2">
                         <h3 className="bio-h3 text-[#071D38] dark:text-white group-hover:text-[#0F7A6E] dark:group-hover:text-[#66DCCB] transition-colors">
                           {card.title}
                         </h3>
-                        <p className="mt-1.5 text-sm text-[#47586E] dark:text-slate-300 leading-relaxed">
-                          {card.description}
-                        </p>
                       </div>
+                      <p className="text-xs font-medium text-[#5A6B82] dark:text-slate-300 tabular-nums">
+                        {card.meta}
+                      </p>
+                      <p className="pt-0.5 text-sm text-[#47586E] dark:text-slate-300 leading-relaxed">
+                        {card.description}
+                      </p>
                     </div>
+                  </div>
 
-                    <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#071D38] dark:text-[#66DCCB]">
-                      <span>{card.ctaLabel}</span>
-                      <ArrowRight
-                        className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-1"
-                        aria-hidden="true"
-                      />
-                    </div>
-                  </button>
-                </Card>
-              );
-            })}
+                  <div className="px-0.5 pt-2 border-t border-black/5 dark:border-white/10 inline-flex items-center justify-between text-sm font-semibold text-[#071D38] dark:text-[#66DCCB]">
+                    <span>{card.ctaLabel}</span>
+                    <ArrowRight
+                      className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-1"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </button>
+              </Card>
+            ))}
           </div>
         </div>
       </section>
@@ -606,7 +628,11 @@ export const HomePage: React.FC = () => {
                     <dl className="space-y-1.5 text-xs text-[#47586E] dark:text-slate-300 pt-1">
                       {item.location && (
                         <div className="flex items-center gap-2">
-                          <MapPin className="w-3.5 h-3.5 text-[#5A6B82] dark:text-slate-400 shrink-0" aria-hidden="true" />
+                          <CountryFlagBadge
+                            location={item.location}
+                            showName={false}
+                            compact
+                          />
                           <dt className="sr-only">Location</dt>
                           <dd className="truncate">{item.location}</dd>
                         </div>
@@ -972,8 +998,10 @@ export const HomePage: React.FC = () => {
                   className="text-left p-3.5 rounded-xl bg-white dark:bg-[#0D1B2E] border border-[#E3EAF1] dark:border-[#1E334D] hover:border-[#26B7A5] transition-colors flex items-center justify-between gap-3 cursor-pointer"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
-                      {scheme.country} · {scheme.fundingType}
+                    <p className="text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB] flex items-center gap-1.5 flex-wrap">
+                      <CountryFlagBadge country={scheme.country} compact />
+                      <span aria-hidden="true">·</span>
+                      <span>{scheme.fundingType}</span>
                     </p>
                     <p className="text-sm font-bold text-[#071D38] dark:text-white truncate mt-0.5">
                       {scheme.name}

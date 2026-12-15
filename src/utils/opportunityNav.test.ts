@@ -6,22 +6,26 @@ import {
   shouldShowUniversalOpportunityNav,
 } from './opportunityNav';
 
-test('defines all seven required opportunity navigation items in order with existing routes', () => {
+test('defines all canonical BIO-INEXA navigation items in strict required order', () => {
   assert.deepEqual(
     UNIVERSAL_OPPORTUNITY_NAV_ITEMS.map((item) => ({ label: item.label, path: item.path })),
     [
-      { label: 'All Opportunities', path: '/opportunities' },
-      { label: 'Jobs', path: '/jobs' },
+      { label: 'Career Explorer', path: '/career-explorer' },
+      { label: 'Biotechnology Jobs', path: '/jobs' },
       { label: 'Internships', path: '/internships' },
       { label: 'Scholarships', path: '/scholarships' },
       { label: 'Workshops', path: '/workshops' },
       { label: 'Courses', path: '/courses' },
+      { label: 'All Opportunities', path: '/opportunities' },
       { label: 'Live Job Portal', path: '/live-job-portal' },
     ]
   );
 });
 
 test('resolves active tab across all opportunity routes, aliases, query params, and subpages', () => {
+  assert.equal(getActiveOpportunityNavId('/career-explorer'), 'career-explorer');
+  assert.equal(getActiveOpportunityNavId('/career-explorer?qual=qual-msc-biotech'), 'career-explorer');
+
   assert.equal(getActiveOpportunityNavId('/opportunities'), 'opportunities');
   assert.equal(getActiveOpportunityNavId('/opportunity'), 'opportunities');
   assert.equal(getActiveOpportunityNavId('/opportunities?branch=biotechnology'), 'opportunities');
@@ -66,6 +70,7 @@ test('returns null active tab on non-opportunity pages such as homepage or direc
 
 test('shows navigation on homepage, opportunity domains, and public pages while hiding on dashboards/auth/admin', () => {
   assert.equal(shouldShowUniversalOpportunityNav('/'), true);
+  assert.equal(shouldShowUniversalOpportunityNav('/career-explorer'), true);
   assert.equal(shouldShowUniversalOpportunityNav('/opportunities'), true);
   assert.equal(shouldShowUniversalOpportunityNav('/jobs'), true);
   assert.equal(shouldShowUniversalOpportunityNav('/jobs/biocon-01'), true);

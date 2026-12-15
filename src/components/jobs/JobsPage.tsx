@@ -42,12 +42,25 @@ import { GoogleJobsSearchSection } from './GoogleJobsSearchSection';
 import {
   Badge,
   Button,
+  CountryFlagBadge,
   EmptyState,
   ErrorState,
   SearchField,
   mapVerificationToBadgeVariant,
 } from '../ui';
 import { sortJobs, type JobSortOption } from '../../services/opportunities/opportunitySortHelpers';
+import {
+  BIOTECH_JOB_CATEGORIES,
+  classifyJobOrganizationType,
+  matchesBiotechJobCategory,
+  matchesJobLifecycleTab,
+  type JobLifecycleTab,
+} from '../../services/jobs/jobCategories';
+import {
+  extractUniqueCountries,
+  formatCountryWithFlag,
+  resolveCountryFlag,
+} from '../../utils/countryFlags';
 
 const JOBS_PAGE_SIZE = 12;
 
@@ -89,15 +102,30 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
 
   // Search & combinable filter states
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedJobCategory, setSelectedJobCategory] = useState<string>('all');
+  const [selectedCountry, setSelectedCountry] = useState<string>('all');
+  const [selectedOrgType, setSelectedOrgType] = useState<string>('all');
   const [selectedSector, setSelectedSector] = useState<string>('all');
   const [selectedLocation, setSelectedLocation] = useState<string>('all');
   const [selectedQualification, setSelectedQualification] = useState<string>('all');
   const [selectedExp, setSelectedExp] = useState<string>('all');
   const [selectedType, setSelectedType] = useState<string>('all');
   const [selectedVerification, setSelectedVerification] = useState<string>('all');
+  const [lifecycleTab, setLifecycleTab] = useState<JobLifecycleTab>('all');
   const [sortBy, setSortBy] = useState<JobSortOption>('latest');
   const [visibleCount, setVisibleCount] = useState<number>(JOBS_PAGE_SIZE);
   const [selectedJob, setSelectedJob] = useState<UnifiedJob | null>(null);
+
+  const countryOptions = useMemo(
+    () => extractUniqueCountries(allJobs, (j) => ({ location: j.location })),
+    [allJobs]
+  );
+
+  const lifecycleCounts = useMemo(() => {
+    const active = allJobs.filter((j) => matchesJobLifecycleTab(j, 'active')).length;
+    const archived = allJobs.filter((j) => matchesJobLifecycleTab(j, 'archived')).length;
+    return { active, archived, total: allJobs.length };
+  }, [allJobs]);
 
   // Application Modal state (no fabricated demo phone or CV filename)
   const [isApplying, setIsApplying] = useState(false);
@@ -121,21 +149,29 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
 
   const hasActiveFilters =
     Boolean(searchTerm.trim()) ||
+    selectedJobCategory !== 'all' ||
+    selectedCountry !== 'all' ||
+    selectedOrgType !== 'all' ||
     selectedSector !== 'all' ||
     selectedLocation !== 'all' ||
     selectedQualification !== 'all' ||
     selectedExp !== 'all' ||
     selectedType !== 'all' ||
-    selectedVerification !== 'all';
+    selectedVerification !== 'all' ||
+    lifecycleTab !== 'all';
 
   const handleClearAllFilters = () => {
     setSearchTerm('');
+    setSelectedJobCategory('all');
+    setSelectedCountry('all');
+    setSelectedOrgType('all');
     setSelectedSector('all');
     setSelectedLocation('all');
     setSelectedQualification('all');
     setSelectedExp('all');
     setSelectedType('all');
     setSelectedVerification('all');
+    setLifecycleTab('all');
     setVisibleCount(JOBS_PAGE_SIZE);
   };
 
@@ -187,18 +223,33 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
           type: selectedType,
           verificationStatus: selectedVerification,
           includeExpired: true,
+        }).filter((job) => {
+          if (!matchesJobLifecycleTab(job, lifecycleTab)) return false;
+          if (!matchesBiotechJobCategory(job, selectedJobCategory)) return false;
+          if (selectedCountry !== 'all') {
+            const resolved = resolveCountryFlag(undefined, job.location);
+            if (resolved.country.toLowerCase() !== selectedCountry.toLowerCase()) return false;
+          }
+          if (selectedOrgType !== 'all') {
+            if (classifyJobOrganizationType(job) !== selectedOrgType) return false;
+          }
+          return true;
         }),
         sortBy
       ),
     [
       allJobs,
       searchTerm,
+      selectedJobCategory,
+      selectedCountry,
+      selectedOrgType,
       selectedSector,
       selectedLocation,
       selectedQualification,
       selectedExp,
       selectedType,
       selectedVerification,
+      lifecycleTab,
       sortBy,
     ]
   );
@@ -208,12 +259,16 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
     setVisibleCount(JOBS_PAGE_SIZE);
   }, [
     searchTerm,
+    selectedJobCategory,
+    selectedCountry,
+    selectedOrgType,
     selectedSector,
     selectedLocation,
     selectedQualification,
     selectedExp,
     selectedType,
     selectedVerification,
+    lifecycleTab,
   ]);
 
   useEffect(() => {
@@ -410,7 +465,79 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
               </div>
             </div>
 
+            {/* Active vs Expired / Archived Status Switcher */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E3EAF1] dark:border-[#1E334D] text-xs">
+              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#F0F6FA] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D]" role="group" aria-label="Filter jobs by active or archived status">
+                {(
+                  [
+                    ['all', `All Listings (${lifecycleCounts.total})`],
+                    ['active', `Active Open (${lifecycleCounts.active})`],
+                    ['archived', `Expired / Archive (${lifecycleCounts.archived})`],
+                  ] as const
+                ).map(([val, label]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => setLifecycleTab(val)}
+                    className={`px-3 py-1.5 rounded-lg font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                      lifecycleTab === val
+                        ? 'bg-[#071D38] dark:bg-[#0F7A6E] text-white'
+                        : 'text-[#5A6B82] dark:text-slate-300 hover:text-[#071D38] dark:hover:text-white'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <span className="text-[11px] text-[#5A6B82] dark:text-slate-400">
+                Expired vacancies automatically transition to the Archive and are never promoted as active.
+              </span>
+            </div>
+
             <div className="flex flex-wrap items-center gap-2.5 text-xs">
+              {/* 16 Biotechnology Job Categories Filter */}
+              <select
+                aria-label="Filter jobs by biotechnology category"
+                value={selectedJobCategory}
+                onChange={(e) => setSelectedJobCategory(e.target.value)}
+                className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] max-w-[230px] cursor-pointer"
+              >
+                <option value="all">All 16 Job Categories</option>
+                {BIOTECH_JOB_CATEGORIES.map((cat) => (
+                  <option key={cat.id} value={cat.label}>
+                    {cat.label}
+                  </option>
+                ))}
+              </select>
+
+              {/* Country Filter with Flags */}
+              <select
+                aria-label="Filter jobs by country"
+                value={selectedCountry}
+                onChange={(e) => setSelectedCountry(e.target.value)}
+                className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+              >
+                <option value="all">All Countries</option>
+                {countryOptions.map((c) => (
+                  <option key={c} value={c}>
+                    {formatCountryWithFlag(c)}
+                  </option>
+                ))}
+              </select>
+
+              {/* Organization Type Filter (Government / Private / Academic) */}
+              <select
+                aria-label="Filter jobs by organization type"
+                value={selectedOrgType}
+                onChange={(e) => setSelectedOrgType(e.target.value)}
+                className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+              >
+                <option value="all">All Organizations</option>
+                <option value="Government / Public">Government / Public</option>
+                <option value="Private Industry">Private Industry</option>
+                <option value="Academic / University">Academic / University</option>
+              </select>
+
               {/* Sector filter (data-backed) */}
               <select
                 aria-label="Filter jobs by sector"
@@ -621,8 +748,8 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                     </div>
 
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5A6B82] dark:text-slate-300">
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5 text-[#5A6B82] dark:text-slate-400 shrink-0" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1.5">
+                        <CountryFlagBadge location={job.location} showName={false} compact />
                         <span>{job.location}</span>
                       </span>
                       {job.experienceLevel && job.experienceLevel !== 'Not Specified' && (

@@ -103,12 +103,21 @@ export const Footer: React.FC = () => {
             </div>
           </div>
 
-          {/* Col 3: Opportunities & Portals */}
+          {/* Col 3: Primary BIO-INEXA Sections (Exact Canonical Order) */}
           <nav aria-label="Opportunities and portals">
             <h4 className="text-xs font-bold tracking-wide text-white mb-3.5">
-              Opportunities &amp; Learning
+              Core Sections
             </h4>
             <ul className="space-y-2.5 text-xs text-slate-300">
+              <li>
+                <a
+                  href="/career-explorer"
+                  onClick={(e) => handleLinkClick(e, '/career-explorer')}
+                  className="hover:text-[#66DCCB] transition-colors font-semibold text-[#66DCCB]"
+                >
+                  Career Explorer
+                </a>
+              </li>
               <li>
                 <a
                   href="/jobs"
@@ -120,47 +129,20 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <a
-                  href="/live-job-portal"
-                  onClick={(e) => handleLinkClick(e, '/live-job-portal')}
-                  className="hover:text-[#66DCCB] transition-colors font-semibold text-[#66DCCB]"
-                >
-                  Live Job Portal
-                </a>
-              </li>
-              <li>
-                <a
                   href="/internships"
                   onClick={(e) => handleLinkClick(e, '/internships')}
                   className="hover:text-[#66DCCB] transition-colors"
                 >
-                  Internships &amp; Fellowships
+                  Internships
                 </a>
               </li>
               <li>
                 <a
                   href="/scholarships"
                   onClick={(e) => handleLinkClick(e, '/scholarships')}
-                  className="hover:text-[#66DCCB] transition-colors font-semibold text-[#66DCCB]"
-                >
-                  Scholarships (India &amp; Abroad)
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/scholarships/masters-courses"
-                  onClick={(e) => handleLinkClick(e, '/scholarships/masters-courses')}
                   className="hover:text-[#66DCCB] transition-colors"
                 >
-                  Biotech Master&apos;s Abroad
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/scholarships/guidance"
-                  onClick={(e) => handleLinkClick(e, '/scholarships/guidance')}
-                  className="hover:text-[#66DCCB] transition-colors"
-                >
-                  2028 Checklist &amp; Calendar
+                  Scholarships
                 </a>
               </li>
               <li>
@@ -169,7 +151,7 @@ export const Footer: React.FC = () => {
                   onClick={(e) => handleLinkClick(e, '/workshops')}
                   className="hover:text-[#66DCCB] transition-colors"
                 >
-                  Workshops &amp; Lab Training
+                  Workshops
                 </a>
               </li>
               <li>
@@ -178,7 +160,16 @@ export const Footer: React.FC = () => {
                   onClick={(e) => handleLinkClick(e, '/courses')}
                   className="hover:text-[#66DCCB] transition-colors"
                 >
-                  Biotech Courses &amp; Guides
+                  Courses
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/live-job-portal"
+                  onClick={(e) => handleLinkClick(e, '/live-job-portal')}
+                  className="hover:text-[#66DCCB] transition-colors"
+                >
+                  Live Job Portal
                 </a>
               </li>
               <li>

@@ -7,6 +7,11 @@ import {
   RotateCcw,
   Briefcase,
   Building2,
+  GraduationCap,
+  BookOpen,
+  FlaskConical,
+  Layers,
+  ShieldCheck,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { careerDirectoryApi } from '../../services/careerDirectory/careerDirectoryApiClient';
@@ -17,6 +22,10 @@ import {
   type CareerExplorerMatch,
 } from '../../services/careerDirectory/careerDirectoryEngine';
 import type { QualificationRecord, WorkType } from '../../types/careerDirectory';
+import {
+  CAREER_DOMAIN_PATHWAYS,
+  CAREER_PATHWAYS_DISCLAIMER,
+} from '../../data/careerPathwaysData';
 
 const WORK_INTEREST_OPTIONS: Array<{ value: WorkType; label: string; hint: string }> = [
   { value: 'Wet Laboratory', label: 'Wet Laboratory', hint: 'Bench assays, cell culture, molecular biology' },
@@ -39,10 +48,13 @@ export const CareerExplorerPage: React.FC = () => {
   const [preferredSectorId, setPreferredSectorId] = useState<string>('all');
   const [experienceLevel, setExperienceLevel] = useState<string>('all');
 
+  const [activePathwayId, setActivePathwayId] = useState<string>(CAREER_DOMAIN_PATHWAYS[0].id);
   const [loading, setLoading] = useState(false);
   const [matches, setMatches] = useState<CareerExplorerMatch[]>([]);
   const [matchedQual, setMatchedQual] = useState<QualificationRecord | null>(null);
   const [totalEvaluated, setTotalEvaluated] = useState<number>(204);
+  const selectedPathway =
+    CAREER_DOMAIN_PATHWAYS.find((p) => p.id === activePathwayId) || CAREER_DOMAIN_PATHWAYS[0];
 
   // Sync URL query params (?qual=..., ?sector=..., ?interest=...)
   useEffect(() => {
@@ -112,15 +124,208 @@ export const CareerExplorerPage: React.FC = () => {
       <header className="max-w-3xl space-y-3">
         <div className="text-xs font-semibold uppercase tracking-wider text-[#14A3A0] flex items-center gap-1.5">
           <Compass className="w-4 h-4" />
-          <span>Interactive Role Matcher · India Biotechnology Ecosystem</span>
+          <span>Interactive Career Explorer · 10 Biotechnology Domains &amp; Role Matcher</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-bold text-[#0B2A5B] dark:text-white tracking-tight">
-          What Work Can I Do After Biotechnology?
+          Biotechnology Career Explorer
         </h1>
         <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-          Select your qualification, preferred type of work, and skills to inspect realistic career roles across India’s biopharma, CRO, diagnostics, bioinformatics, agri-biotech, food, and public research sectors.
+          Explore 10 core biotechnology career domains — from R&amp;D, Pharma, and Diagnostics to Bioinformatics, Agriculture, Government Labs, and Clinical Research — or use the interactive matcher below to map your qualification and skills to 204 documented roles.
         </p>
       </header>
+
+      {/* Phase 7: 10 Biotechnology Career Domain Pathways */}
+      <section aria-label="10 Biotechnology Career Domains" className="space-y-5" data-testid="career-domain-pathways">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-bold text-[#0B2A5B] dark:text-white tracking-tight">
+              10 Core Biotechnology Career Pathways
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+              Select any domain to inspect required qualifications, essential skills, recommended courses, live job searches, higher education routes, and research pathways.
+            </p>
+          </div>
+        </div>
+
+        {/* 10 Domain Selector Cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+          {CAREER_DOMAIN_PATHWAYS.map((pathway, idx) => {
+            const isActive = pathway.id === selectedPathway.id;
+            return (
+              <button
+                key={pathway.id}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => setActivePathwayId(pathway.id)}
+                className={`text-left p-3.5 rounded-xl border transition-all cursor-pointer space-y-1 ${
+                  isActive
+                    ? 'bg-[#071D38] text-white border-[#071D38] shadow-sm dark:bg-[#12385A] dark:border-[#26B7A5]'
+                    : 'bg-white dark:bg-[#0D1B2E] text-[#071D38] dark:text-slate-100 border-[#E3EAF1] dark:border-[#1E334D] hover:border-[#26B7A5]'
+                }`}
+              >
+                <div className={`text-[10px] font-mono font-bold ${isActive ? 'text-[#66DCCB]' : 'text-[#0F7A6E] dark:text-[#66DCCB]'}`}>
+                  {String(idx + 1).padStart(2, '0')} · PATHWAY
+                </div>
+                <div className="text-xs sm:text-sm font-bold leading-snug">{pathway.domain}</div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Active Pathway Detail Card */}
+        <article className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-6 sm:p-7 shadow-[0_1px_2px_rgba(7,29,56,0.04)] space-y-6">
+          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 border-b border-[#E3EAF1] dark:border-[#1E334D] pb-5">
+            <div className="space-y-1.5 max-w-3xl">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0F7A6E] dark:text-[#66DCCB]">
+                <Layers className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Career Domain Guide</span>
+              </span>
+              <h3 className="text-2xl font-extrabold text-[#071D38] dark:text-white tracking-tight">
+                {selectedPathway.domain}
+              </h3>
+              <p className="text-sm text-[#47586E] dark:text-slate-300 leading-relaxed">
+                {selectedPathway.description}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => navigate(`/jobs?q=${encodeURIComponent(selectedPathway.relevantJobTitles[0])}`)}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0F7A6E] hover:bg-[#0C655B] text-white text-xs font-bold transition-colors cursor-pointer"
+              >
+                <Briefcase className="w-3.5 h-3.5" />
+                <span>Browse Related Jobs</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate(`/courses?subject=${encodeURIComponent(selectedPathway.recommendedCourses[0])}`)}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#071D38] dark:text-slate-100 hover:border-[#0F7A6E] text-xs font-bold transition-colors cursor-pointer"
+              >
+                <BookOpen className="w-3.5 h-3.5 text-[#0F7A6E]" />
+                <span>Start Recommended Course</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+            {/* Qualifications */}
+            <div className="p-4 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] space-y-2">
+              <div className="font-bold text-[#071D38] dark:text-white flex items-center gap-1.5">
+                <GraduationCap className="w-4 h-4 text-[#0F7A6E]" aria-hidden="true" />
+                <span>Required Qualifications</span>
+              </div>
+              <ul className="space-y-1.5 text-[#47586E] dark:text-slate-300">
+                {selectedPathway.requiredQualifications.map((q) => (
+                  <li key={q} className="flex items-start gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#0F7A6E] shrink-0 mt-0.5" />
+                    <span>{q}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Essential Skills */}
+            <div className="p-4 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] space-y-2">
+              <div className="font-bold text-[#071D38] dark:text-white flex items-center gap-1.5">
+                <FlaskConical className="w-4 h-4 text-[#0F7A6E]" aria-hidden="true" />
+                <span>Essential Skills</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {selectedPathway.essentialSkills.map((sk) => (
+                  <span
+                    key={sk}
+                    className="px-2.5 py-1 rounded-md bg-white dark:bg-[#0D1B2E] border border-[#CBD8E4] dark:border-[#2B4566] text-[#13243B] dark:text-slate-200 font-medium"
+                  >
+                    {sk}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Relevant Job Titles (Deep-linked to Jobs) */}
+            <div className="p-4 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] space-y-2">
+              <div className="font-bold text-[#071D38] dark:text-white flex items-center gap-1.5">
+                <Briefcase className="w-4 h-4 text-[#0F7A6E]" aria-hidden="true" />
+                <span>Relevant Job Titles</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {selectedPathway.relevantJobTitles.map((title) => (
+                  <button
+                    key={title}
+                    type="button"
+                    onClick={() => navigate(`/jobs?q=${encodeURIComponent(title)}`)}
+                    className="px-2.5 py-1 rounded-md bg-[#E6F6F3] dark:bg-teal-950/60 border border-[#BDE7DF] dark:border-teal-800 text-[#0F514A] dark:text-[#66DCCB] font-semibold hover:bg-[#0F7A6E] hover:text-white transition-colors cursor-pointer"
+                  >
+                    {title} &rarr;
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Recommended Courses (Deep-linked to 15-course library) */}
+            <div className="p-4 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] space-y-2">
+              <div className="font-bold text-[#071D38] dark:text-white flex items-center gap-1.5">
+                <BookOpen className="w-4 h-4 text-[#0F7A6E]" aria-hidden="true" />
+                <span>Recommended Video Courses</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {selectedPathway.recommendedCourses.map((courseName) => (
+                  <button
+                    key={courseName}
+                    type="button"
+                    onClick={() => navigate(`/courses?subject=${encodeURIComponent(courseName)}`)}
+                    className="px-2.5 py-1 rounded-md bg-[#EDF6FF] dark:bg-sky-950/60 border border-[#CFE5FC] dark:border-sky-800 text-[#071D38] dark:text-sky-200 font-semibold hover:bg-[#071D38] hover:text-white transition-colors cursor-pointer"
+                  >
+                    {courseName} &rarr;
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Higher Education & Research Pathways */}
+            <div className="p-4 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] space-y-2">
+              <div className="font-bold text-[#071D38] dark:text-white">
+                Higher Education &amp; Research Pathways
+              </div>
+              <ul className="space-y-1 text-[#47586E] dark:text-slate-300 list-disc pl-4">
+                {selectedPathway.higherEducationOptions.map((opt) => (
+                  <li key={opt}>{opt}</li>
+                ))}
+                {selectedPathway.researchPathways.slice(0, 2).map((rp) => (
+                  <li key={rp}>{rp}</li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Industry Applications */}
+            <div className="p-4 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] space-y-2">
+              <div className="font-bold text-[#071D38] dark:text-white">
+                Industry &amp; Real-World Applications
+              </div>
+              <ul className="space-y-1 text-[#47586E] dark:text-slate-300 list-disc pl-4">
+                {selectedPathway.industryApplications.map((app) => (
+                  <li key={app}>{app}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-[#E3EAF1] dark:border-[#1E334D] flex items-start gap-2 text-[11px] text-[#5A6B82] dark:text-slate-400">
+            <ShieldCheck className="w-4 h-4 text-[#0F7A6E] shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{CAREER_PATHWAYS_DISCLAIMER}</span>
+          </div>
+        </article>
+      </section>
+
+      <div className="pt-2 border-t border-[#E3EAF1] dark:border-[#1E334D]">
+        <h2 className="text-xl sm:text-2xl font-bold text-[#0B2A5B] dark:text-white tracking-tight mb-1">
+          Interactive Qualification &amp; Skill Role Matcher (204 Roles)
+        </h2>
+        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mb-6">
+          Combine your degree, preferred work style, and technical skills to inspect specific biotechnology roles and example employers.
+        </p>
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Controls Column */}

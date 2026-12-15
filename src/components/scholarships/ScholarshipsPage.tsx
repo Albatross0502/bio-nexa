@@ -38,7 +38,40 @@ import {
 import type { ScholarshipFilterState } from '../../types/scholarshipDirectory';
 import { MastersCoursesDirectorySection } from './MastersCoursesDirectorySection';
 import { ApplicationGuidanceSection } from './ApplicationGuidanceSection';
-import { Badge, Button, EmptyState, NoticeBanner, SearchField } from '../ui';
+import { Badge, Button, CountryFlagBadge, EmptyState, NoticeBanner, SearchField } from '../ui';
+import { formatCountryWithFlag } from '../../utils/countryFlags';
+
+const SCHOLARSHIP_SUBJECT_OPTIONS = [
+  'Biotechnology',
+  'Molecular Biology',
+  'Bioinformatics',
+  'Microbiology',
+  'Life Sciences',
+  'Genetics',
+  'Biomedical Sciences',
+] as const;
+
+const SCHOLARSHIP_PROVIDER_TYPES = [
+  { value: 'all', label: 'All Providers' },
+  { value: 'government', label: 'Government / National Agency' },
+  { value: 'international', label: 'International / Intergovernmental' },
+  { value: 'university', label: 'University / Institutional' },
+  { value: 'foundation', label: 'Foundation / Trust' },
+] as const;
+
+function classifyScholarshipProvider(name: string, overview: string, category: string): string {
+  const haystack = `${name} ${overview}`.toLowerCase();
+  if (/(erasmus|commonwealth|fulbright|chevening|daad|mext|csc|eiffel|swiss|stipendium|italy|maeci|taiwan|ireland|australia awards|global korea|gks)/i.test(haystack)) {
+    return category === 'International Scholarships' ? 'international' : 'government';
+  }
+  if (/(foundation|trust|tata|inlaks|narotam|seksaria|wellcome|gates|rotary)/i.test(haystack)) {
+    return 'foundation';
+  }
+  if (/(university|institute|college|school of)/i.test(haystack)) {
+    return 'university';
+  }
+  return 'government';
+}
 
 export type ScholarshipHubSection = 'directory' | 'masters-courses' | 'guidance';
 
@@ -53,6 +86,8 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
 
   const [activeSection, setActiveSection] = useState<ScholarshipHubSection>(initialSection);
   const [filters, setFilters] = useState<ScholarshipFilterState>(DEFAULT_SCHOLARSHIP_FILTERS);
+  const [subjectFilter, setSubjectFilter] = useState<string>('all');
+  const [providerTypeFilter, setProviderTypeFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<ScholarshipSortOption>('recommended');
 
   useEffect(() => {
@@ -86,9 +121,21 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
 
   const facets = useMemo(() => getScholarshipFilterFacets(SCHOLARSHIP_DIRECTORY_ITEMS), []);
   const filteredScholarships = useMemo(() => {
-    const matched = filterScholarships(SCHOLARSHIP_DIRECTORY_ITEMS, filters);
+    let matched = filterScholarships(SCHOLARSHIP_DIRECTORY_ITEMS, filters);
+    if (subjectFilter !== 'all') {
+      const needle = subjectFilter.toLowerCase();
+      matched = matched.filter((s) => {
+        const hay = `${s.name} ${s.overview} ${s.eligibleCourses || ''} ${s.eligibilitySummary}`.toLowerCase();
+        return hay.includes(needle) || hay.includes('life science') || hay.includes('biotech') || hay.includes('all fields') || hay.includes('stem');
+      });
+    }
+    if (providerTypeFilter !== 'all') {
+      matched = matched.filter(
+        (s) => classifyScholarshipProvider(s.name, s.overview, s.category) === providerTypeFilter
+      );
+    }
     return sortScholarships(matched, sortBy);
-  }, [filters, sortBy]);
+  }, [filters, subjectFilter, providerTypeFilter, sortBy]);
 
   const indianCount = useMemo(
     () => SCHOLARSHIP_DIRECTORY_ITEMS.filter((s) => s.category === 'Indian Scholarships').length,
@@ -100,7 +147,11 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
     []
   );
 
-  const filtersActive = hasActiveScholarshipFilters(filters) || sortBy !== 'recommended';
+  const filtersActive =
+    hasActiveScholarshipFilters(filters) ||
+    subjectFilter !== 'all' ||
+    providerTypeFilter !== 'all' ||
+    sortBy !== 'recommended';
 
   const switchSection = (sec: ScholarshipHubSection) => {
     setActiveSection(sec);
@@ -111,6 +162,8 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
 
   const resetFilters = () => {
     setFilters(DEFAULT_SCHOLARSHIP_FILTERS);
+    setSubjectFilter('all');
+    setProviderTypeFilter('all');
     setSortBy('recommended');
   };
 
@@ -325,7 +378,7 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
             </div>
 
             {/* Dropdown Filter Grid + Sort */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
               <select
                 aria-label="Filter by country"
                 value={filters.country}
@@ -335,7 +388,7 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
                 <option value="all">All Countries</option>
                 {facets.countries.map((c) => (
                   <option key={c} value={c}>
-                    {c}
+                    {formatCountryWithFlag(c)}
                   </option>
                 ))}
               </select>
@@ -350,6 +403,33 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
                 {facets.degreeLevels.map((lvl) => (
                   <option key={lvl} value={lvl}>
                     {lvl}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter by subject"
+                value={subjectFilter}
+                onChange={(e) => setSubjectFilter(e.target.value)}
+                className="min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 focus:outline-none focus:border-[#0F7A6E]"
+              >
+                <option value="all">All Biotechnology Subjects</option>
+                {SCHOLARSHIP_SUBJECT_OPTIONS.map((subj) => (
+                  <option key={subj} value={subj}>
+                    {subj}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter by provider type"
+                value={providerTypeFilter}
+                onChange={(e) => setProviderTypeFilter(e.target.value)}
+                className="min-h-[42px] px-3 py-2 text-xs font-medium rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 focus:outline-none focus:border-[#0F7A6E]"
+              >
+                {SCHOLARSHIP_PROVIDER_TYPES.map((pt) => (
+                  <option key={pt.value} value={pt.value}>
+                    {pt.label}
                   </option>
                 ))}
               </select>
@@ -467,12 +547,7 @@ export const ScholarshipsPage: React.FC<ScholarshipsPageProps> = ({
                       {/* Top Badges + Bookmark */}
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <Badge
-                            variant={sch.category === 'Indian Scholarships' ? 'verified' : 'info'}
-                            icon={<MapPin className="w-3 h-3" />}
-                          >
-                            {sch.country}
-                          </Badge>
+                          <CountryFlagBadge country={sch.country} compact />
                           <Badge variant={sch.fundingTier === 'fully_funded' ? 'funded' : 'partial'}>
                             {sch.fundingTier === 'fully_funded' ? 'Fully Funded' : 'Partially Funded'}
                           </Badge>

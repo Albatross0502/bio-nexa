@@ -42,6 +42,7 @@ import {
 } from '../../services/courses/courseHelpers';
 import { bionexaApi } from '../../services/api/bionexaApiClient';
 import { CourseDetailModal } from './CourseDetailModal';
+import { YouTubeCourseLibrarySection } from './YouTubeCourseLibrarySection';
 import {
   PRIVACY_CONSENT_EVENT,
   canLoadExternalEmbeds,
@@ -124,6 +125,7 @@ export const CoursesPage: React.FC = () => {
   const [sortBy, setSortBy] = useState<CourseSortOption>('featured');
   const [showExpired, setShowExpired] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [initialYoutubeSubject, setInitialYoutubeSubject] = useState<string | undefined>(undefined);
   const [visibleCount, setVisibleCount] = useState<number>(12);
   const [detailCourse, setDetailCourse] = useState<UnifiedCourse | null>(null);
   const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
@@ -178,6 +180,10 @@ export const CoursesPage: React.FC = () => {
     const catParam = params.get('category');
     if (catParam) {
       setSelectedCategory(catParam.trim());
+    }
+    const subjectParam = params.get('subject');
+    if (subjectParam) {
+      setInitialYoutubeSubject(subjectParam.trim());
     }
   }, []);
 
@@ -750,6 +756,9 @@ export const CoursesPage: React.FC = () => {
           </Button>
         </div>
       </div>
+
+      {/* Phase 6 Structured 15-Subject YouTube Biotechnology Learning Library */}
+      <YouTubeCourseLibrarySection initialSubject={initialYoutubeSubject} />
 
       {/* Phase 13 Database-Connected Course Discovery Catalog */}
       <section className="space-y-6" aria-label="Course Discovery Directory">
