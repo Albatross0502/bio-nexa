@@ -18,6 +18,7 @@ import {
   ELIGIBILITY_GUIDE_SECTIONS,
   PRACTICAL_APPLICATION_STRATEGY,
   PRIORITY_SHORTLIST_ITEMS,
+  SCHOLARSHIP_DIRECTORY_ITEMS,
   SCHOLARSHIP_DISCLAIMER_TEXT,
   SCHOLARSHIP_DIRECTORY_LAST_VERIFIED,
   SCHOLARSHIP_GUIDE_PDF_URL,
@@ -26,8 +27,10 @@ import {
 import {
   calculateChecklistProgress,
   loadChecklistStateFromStorage,
+  resolvePriorityShortlistCountry,
   saveChecklistStateToStorage,
 } from '../../services/scholarships/scholarshipDirectoryEngine';
+import { CountryFlagBadge } from '../ui';
 
 export const ApplicationGuidanceSection: React.FC = () => {
   const { navigate } = useApp();
@@ -101,17 +104,17 @@ export const ApplicationGuidanceSection: React.FC = () => {
               key={section.id}
               className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3"
             >
-              <h4 className="text-base font-bold text-[#0B2A5B] dark:text-white">
+              <h4 className="bio-card-title text-[#0B2A5B] dark:text-white">
                 {section.title}
               </h4>
-              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              <p className="text-sm md:text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 {section.summary}
               </p>
-              <ul className="space-y-2 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+              <ul className="space-y-2 text-sm md:text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
                 {section.points.map((point, idx) => (
                   <li key={idx} className="flex items-start gap-2">
                     <CheckCircle2
-                      className="w-3.5 h-3.5 text-[#14A3A0] shrink-0 mt-0.5"
+                      className="w-4 h-4 md:w-3.5 md:h-3.5 text-[#14A3A0] shrink-0 mt-0.5"
                       aria-hidden="true"
                     />
                     <span>{point}</span>
@@ -198,7 +201,7 @@ export const ApplicationGuidanceSection: React.FC = () => {
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                     <span
-                      className={`text-sm font-bold ${
+                      className={`text-base md:text-sm font-bold ${
                         checked
                           ? 'line-through text-slate-500 dark:text-slate-400'
                           : 'text-[#0B2A5B] dark:text-white'
@@ -206,11 +209,11 @@ export const ApplicationGuidanceSection: React.FC = () => {
                     >
                       {item.document}
                     </span>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="text-sm md:text-xs text-slate-500 dark:text-slate-400">
                       · {item.mandatoryNote}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <p className="text-sm md:text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                     {item.preparationNotes}
                   </p>
                 </div>
@@ -232,7 +235,7 @@ export const ApplicationGuidanceSection: React.FC = () => {
             <Calendar className="w-5 h-5 text-[#14A3A0]" aria-hidden="true" />
             <span>3. Suggested Application Calendar for a 2028 Master&apos;s Intake</span>
           </h3>
-          <div className="flex items-start gap-2 text-xs sm:text-sm text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 rounded-xl p-3.5">
+          <div className="flex items-start gap-2 text-sm text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 rounded-xl p-3.5">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
               <strong>Planning Reference Only:</strong> These timelines are <strong>suggested planning periods, not guaranteed application deadlines</strong>. Confirm exact opening and closing dates on each official university and scholarship portal.
@@ -246,7 +249,7 @@ export const ApplicationGuidanceSection: React.FC = () => {
               key={entry.id}
               className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-2.5"
             >
-              <div className="flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center justify-between gap-2 text-sm md:text-xs">
                 <span className="font-mono font-bold text-[#14A3A0] tabular-nums">
                   {entry.period}
                 </span>
@@ -254,10 +257,10 @@ export const ApplicationGuidanceSection: React.FC = () => {
                   0{idx + 1}
                 </span>
               </div>
-              <h4 className="text-sm sm:text-base font-bold text-[#0B2A5B] dark:text-white">
+              <h4 className="bio-card-title text-[#0B2A5B] dark:text-white">
                 {entry.headline}
               </h4>
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-sm md:text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                 {entry.actionPlan}
               </p>
             </article>
@@ -291,39 +294,50 @@ export const ApplicationGuidanceSection: React.FC = () => {
             5. Priority Shortlist Overview
           </h3>
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {PRIORITY_SHORTLIST_ITEMS.map((item) => (
-              <div
-                key={item.id}
-                className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-              >
-                <div className="space-y-0.5">
-                  <div className="flex flex-wrap items-center gap-x-2 text-xs">
-                    <span className="font-semibold text-[#14A3A0]">{item.priority}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="text-sm font-bold text-[#0B2A5B] dark:text-white">
+            {PRIORITY_SHORTLIST_ITEMS.map((item) => {
+              const targetCountry = resolvePriorityShortlistCountry(
+                item.relatedScholarshipSlugs,
+                SCHOLARSHIP_DIRECTORY_ITEMS
+              );
+              return (
+                <div
+                  key={item.id}
+                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                      <CountryFlagBadge country={targetCountry} compact />
+                      <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">|</span>
+                      <span className="text-sm md:text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
+                        {item.priority}
+                      </span>
+                    </div>
+                    <div className="text-base md:text-sm font-bold text-[#0B2A5B] dark:text-white">
                       {item.route}
-                    </span>
+                    </div>
+                    <p className="text-sm md:text-xs text-slate-600 dark:text-slate-400">
+                      {item.reason}
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">{item.reason}</p>
+                  {item.relatedScholarshipSlugs[0] && (
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/scholarships/${item.relatedScholarshipSlugs[0]}`)}
+                      className="min-h-[44px] md:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-sm md:text-xs font-semibold text-[#1F6FB2] dark:text-sky-400 hover:border-[#14A3A0] hover:underline shrink-0 cursor-pointer self-start sm:self-center"
+                    >
+                      <span>Details</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
-                {item.relatedScholarshipSlugs[0] && (
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/scholarships/${item.relatedScholarshipSlugs[0]}`)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F6FB2] dark:text-sky-400 hover:underline shrink-0 cursor-pointer"
-                  >
-                    <span>Details</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       </div>
 
       {/* Global Verification Footer */}
-      <div className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-start gap-3 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+      <div className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-start gap-3 text-sm md:text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
         <ShieldCheck className="w-4 h-4 text-[#14A3A0] shrink-0 mt-0.5" aria-hidden="true" />
         <p>{SCHOLARSHIP_DISCLAIMER_TEXT}</p>
       </div>

@@ -313,7 +313,7 @@ export const HomePage: React.FC = () => {
 
         <div className="relative bio-container pt-10 pb-12 sm:pt-16 sm:pb-16 lg:pt-20 lg:pb-20">
           <div className="max-w-3xl space-y-5 sm:space-y-6">
-            <p className="text-xs sm:text-sm font-bold tracking-[0.14em] text-[#66DCCB]">
+            <p className="text-sm font-bold tracking-[0.14em] text-[#66DCCB]">
               BIO-INEXA
             </p>
 
@@ -336,7 +336,7 @@ export const HomePage: React.FC = () => {
                     id="hero-search-scope"
                     value={heroScope}
                     onChange={(e) => setHeroScope(e.target.value as HeroSearchScope)}
-                    className="w-full sm:w-auto min-h-[42px] px-2.5 text-xs font-semibold text-[#071D38] dark:text-slate-100 bg-[#F7FAFD] dark:bg-[#12243B] rounded-xl border border-[#E3EAF1] dark:border-[#243B57] focus:outline-none focus:border-[#26B7A5] cursor-pointer"
+                    className="w-full sm:w-auto min-h-[44px] md:min-h-[42px] px-3 text-base md:text-xs font-semibold text-[#071D38] dark:text-slate-100 bg-[#F7FAFD] dark:bg-[#12243B] rounded-xl border border-[#E3EAF1] dark:border-[#243B57] focus:outline-none focus:border-[#26B7A5] cursor-pointer"
                   >
                     <option value="opportunities">Opportunities</option>
                     <option value="directory">Career Directory</option>
@@ -353,11 +353,11 @@ export const HomePage: React.FC = () => {
                     onChange={(e) => setHeroQuery(e.target.value)}
                     placeholder={
                       heroScope === 'directory'
-                        ? 'Search employers (Biocon, CCMB), roles, or cities...'
-                        : 'Search biotech jobs, internships, workshops, or skills...'
+                        ? 'Search employers (Biocon, CCMB), roles, cities...'
+                        : 'Search jobs, internships, workshops, skills...'
                     }
                     aria-label="Search BIO-INEXA biotechnology opportunities and directory"
-                    className="w-full min-w-0 bg-transparent text-sm text-[#13243B] dark:text-white placeholder:text-[#5A6B82] dark:placeholder:text-slate-400 focus:outline-none"
+                    className="w-full min-w-0 bg-transparent text-base md:text-sm text-[#13243B] dark:text-white placeholder:text-[#5A6B82] dark:placeholder:text-slate-400 focus:outline-none"
                   />
                 </div>
 
@@ -373,11 +373,11 @@ export const HomePage: React.FC = () => {
             </form>
 
             {/* Clean Secondary Utility Links */}
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 pt-1 text-xs sm:text-sm">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 pt-1 text-[15px] sm:text-sm">
               <button
                 type="button"
                 onClick={() => navigate('/career-directory')}
-                className="inline-flex items-center gap-1.5 font-semibold text-[#66DCCB] hover:text-white transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 min-h-[36px] md:min-h-0 font-semibold text-[#66DCCB] hover:text-white transition-colors cursor-pointer"
               >
                 <span>Explore Career Directory</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -387,7 +387,7 @@ export const HomePage: React.FC = () => {
                 type="button"
                 data-testid="homepage-live-job-portal-cta"
                 onClick={() => navigate('/live-job-portal')}
-                className="inline-flex items-center gap-1.5 font-semibold text-slate-200 hover:text-[#66DCCB] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 min-h-[36px] md:min-h-0 font-semibold text-slate-200 hover:text-[#66DCCB] transition-colors cursor-pointer"
               >
                 <Briefcase className="w-3.5 h-3.5 text-[#66DCCB]" aria-hidden="true" />
                 <span>Live Job Portal</span>
@@ -397,7 +397,7 @@ export const HomePage: React.FC = () => {
                 href={summary.masterPdfUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 font-semibold text-slate-200 hover:text-[#66DCCB] transition-colors"
+                className="inline-flex items-center gap-1.5 min-h-[36px] md:min-h-0 font-semibold text-slate-200 hover:text-[#66DCCB] transition-colors"
               >
                 <Download className="w-3.5 h-3.5 text-[#66DCCB]" aria-hidden="true" />
                 <span>Master Research PDF</span>
@@ -411,10 +411,10 @@ export const HomePage: React.FC = () => {
               <div className="text-2xl sm:text-3xl font-extrabold bio-mono text-white">
                 {summary.counts.employers}
               </div>
-              <div className="text-xs sm:text-sm font-semibold text-slate-100 mt-1">
+              <div className="text-sm font-semibold text-slate-100 mt-1">
                 Verified Employers &amp; Institutes
               </div>
-              <div className="text-xs text-slate-300">
+              <div className="text-sm md:text-xs text-slate-300 mt-0.5">
                 Industry, CROs, CSIR, DBT &amp; ICMR
               </div>
             </div>
@@ -423,10 +423,10 @@ export const HomePage: React.FC = () => {
               <div className="text-2xl sm:text-3xl font-extrabold bio-mono text-white">
                 {summary.counts.roles}
               </div>
-              <div className="text-xs sm:text-sm font-semibold text-slate-100 mt-1">
+              <div className="text-sm font-semibold text-slate-100 mt-1">
                 Documented Career Roles
               </div>
-              <div className="text-xs text-slate-300">
+              <div className="text-sm md:text-xs text-slate-300 mt-0.5">
                 Across 8 biotechnology job families
               </div>
             </div>
@@ -435,10 +435,10 @@ export const HomePage: React.FC = () => {
               <div className="text-2xl sm:text-3xl font-extrabold bio-mono text-white">
                 {summary.counts.sectors}
               </div>
-              <div className="text-xs sm:text-sm font-semibold text-slate-100 mt-1">
+              <div className="text-sm font-semibold text-slate-100 mt-1">
                 Biotech Industry Sectors
               </div>
-              <div className="text-xs text-slate-300">
+              <div className="text-sm md:text-xs text-slate-300 mt-0.5">
                 Core bioeconomy &amp; allied tracks
               </div>
             </div>
@@ -447,10 +447,10 @@ export const HomePage: React.FC = () => {
               <div className="text-2xl sm:text-3xl font-extrabold bio-mono text-[#66DCCB]">
                 {scholarshipCounts.total}
               </div>
-              <div className="text-xs sm:text-sm font-semibold text-slate-100 mt-1">
+              <div className="text-sm font-semibold text-slate-100 mt-1">
                 India &amp; Abroad Scholarships
               </div>
-              <div className="text-xs text-slate-300">
+              <div className="text-sm md:text-xs text-slate-300 mt-0.5">
                 Plus {MASTERS_COURSES_ITEMS.length} international Master&apos;s tracks
               </div>
             </div>
@@ -519,20 +519,20 @@ export const HomePage: React.FC = () => {
 
                     <div className="space-y-1.5 px-0.5">
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="bio-h3 text-[#071D38] dark:text-white group-hover:text-[#0F7A6E] dark:group-hover:text-[#66DCCB] transition-colors">
+                        <h3 className="bio-card-title text-[#071D38] dark:text-white group-hover:text-[#0F7A6E] dark:group-hover:text-[#66DCCB] transition-colors">
                           {card.title}
                         </h3>
                       </div>
-                      <p className="text-xs font-medium text-[#5A6B82] dark:text-slate-300 tabular-nums">
+                      <p className="text-sm md:text-xs font-medium text-[#5A6B82] dark:text-slate-300 tabular-nums">
                         {card.meta}
                       </p>
-                      <p className="pt-0.5 text-sm text-[#47586E] dark:text-slate-300 leading-relaxed">
+                      <p className="bio-card-desc pt-0.5 text-[#47586E] dark:text-slate-300">
                         {card.description}
                       </p>
                     </div>
                   </div>
 
-                  <div className="px-0.5 pt-2 border-t border-black/5 dark:border-white/10 inline-flex items-center justify-between text-sm font-semibold text-[#071D38] dark:text-[#66DCCB]">
+                  <div className="px-0.5 pt-2 border-t border-black/5 dark:border-white/10 inline-flex items-center justify-between text-[15px] md:text-sm font-semibold text-[#071D38] dark:text-[#66DCCB]">
                     <span>{card.ctaLabel}</span>
                     <ArrowRight
                       className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-1"
@@ -559,7 +559,7 @@ export const HomePage: React.FC = () => {
               <div
                 role="tablist"
                 aria-label="Filter latest opportunities by category"
-                className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#F7FAFD] dark:bg-[#0D1B2E] border border-[#E3EAF1] dark:border-[#1E334D]"
+                className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#F7FAFD] dark:bg-[#0D1B2E] border border-[#E3EAF1] dark:border-[#1E334D] max-w-full"
               >
                 {(['all', 'Job', 'Internship', 'Scholarship', 'Workshop'] as const).map((tab) => {
                   const isSelected = latestFilter === tab;
@@ -571,7 +571,7 @@ export const HomePage: React.FC = () => {
                       role="tab"
                       aria-selected={isSelected}
                       onClick={() => setLatestFilter(tab)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`min-h-[40px] md:min-h-[34px] px-3 py-1.5 rounded-lg text-[15px] md:text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                         isSelected
                           ? 'bg-[#071D38] dark:bg-[#0F7A6E] text-white shadow-2xs'
                           : 'text-[#5A6B82] dark:text-slate-300 hover:text-[#071D38] dark:hover:text-white'
@@ -609,7 +609,7 @@ export const HomePage: React.FC = () => {
                           {item.deadlineBadgeLabel || 'Expired'}
                         </Badge>
                       ) : item.isVerified ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
+                        <span className="inline-flex items-center gap-1 text-sm sm:text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
                           <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Verified</span>
                         </span>
@@ -617,36 +617,35 @@ export const HomePage: React.FC = () => {
                     </div>
 
                     <div>
-                      <p className="text-xs font-semibold text-[#5A6B82] dark:text-slate-400">
+                      <p className="text-sm md:text-xs font-semibold text-[#5A6B82] dark:text-slate-400">
                         {item.organization}
                       </p>
-                      <h3 className="mt-1 bio-h3 text-[#071D38] dark:text-white line-clamp-2">
+                      <h3 className="mt-1 bio-card-title text-[#071D38] dark:text-white line-clamp-2">
                         {item.title}
                       </h3>
                     </div>
 
-                    <dl className="space-y-1.5 text-xs text-[#47586E] dark:text-slate-300 pt-1">
+                    <dl className="space-y-2 text-[15px] md:text-xs text-[#47586E] dark:text-slate-300 pt-1">
                       {item.location && (
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
                           <CountryFlagBadge
                             location={item.location}
                             showName={false}
-                            compact
                           />
                           <dt className="sr-only">Location</dt>
-                          <dd className="truncate">{item.location}</dd>
+                          <dd className="truncate font-medium text-[#13243B] dark:text-slate-200">{item.location}</dd>
                         </div>
                       )}
                       {item.compensation && (
-                        <div className="flex items-center gap-2">
-                          <Wallet className="w-3.5 h-3.5 text-[#0F7A6E] dark:text-[#66DCCB] shrink-0" aria-hidden="true" />
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Wallet className="w-4 h-4 md:w-3.5 md:h-3.5 text-[#0F7A6E] dark:text-[#66DCCB] shrink-0" aria-hidden="true" />
                           <dt className="sr-only">Salary or Stipend</dt>
                           <dd className="truncate font-medium tabular-nums">{item.compensation}</dd>
                         </div>
                       )}
                       {item.deadline && (
-                        <div className="flex items-center gap-2">
-                          <Clock className="w-3.5 h-3.5 text-[#5A6B82] dark:text-slate-400 shrink-0" aria-hidden="true" />
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Clock className="w-4 h-4 md:w-3.5 md:h-3.5 text-[#5A6B82] dark:text-slate-400 shrink-0" aria-hidden="true" />
                           <dt className="sr-only">Deadline</dt>
                           <dd className={`truncate tabular-nums ${item.isExpired ? 'text-[#BE123C] dark:text-rose-400 font-semibold' : ''}`}>
                             Deadline: {item.deadline}
@@ -701,13 +700,13 @@ export const HomePage: React.FC = () => {
           <Card tint="navy" padding="spacious" className="overflow-hidden">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-7 space-y-3">
-                <p className="text-xs font-bold tracking-[0.1em] text-[#66DCCB]">
+                <p className="bio-eyebrow text-[#66DCCB]">
                   INTERACTIVE CAREER EXPLORER
                 </p>
                 <h2 className="bio-h2 text-white">
                   Not sure which biotechnology career path fits your degree?
                 </h2>
-                <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl">
+                <p className="text-base text-slate-200 leading-relaxed max-w-2xl">
                   Match your qualification and work preference — wet lab, bioprocess, quality, computational biology, or clinical trials — to {summary.counts.roles} documented Indian roles with real employer examples and indicative salary bands.
                 </p>
               </div>
@@ -715,7 +714,7 @@ export const HomePage: React.FC = () => {
               <div className="lg:col-span-5 bg-white/8 border border-white/15 rounded-2xl p-5 space-y-3.5">
                 <label
                   htmlFor="home-quick-qual"
-                  className="block text-xs font-semibold text-[#66DCCB]"
+                  className="block text-sm md:text-xs font-semibold text-[#66DCCB]"
                 >
                   Quick-Start: Select Your Qualification
                 </label>
@@ -723,7 +722,7 @@ export const HomePage: React.FC = () => {
                   id="home-quick-qual"
                   value={quickQual}
                   onChange={(e) => setQuickQual(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 text-sm rounded-xl bg-[#0B2340] border border-white/20 text-white focus:outline-none focus:border-[#66DCCB]"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 text-base md:text-sm rounded-xl bg-[#0B2340] border border-white/20 text-white focus:outline-none focus:border-[#66DCCB]"
                 >
                   {STATIC_QUALIFICATIONS.map((q) => (
                     <option key={q.id} value={q.id}>
@@ -771,20 +770,20 @@ export const HomePage: React.FC = () => {
                     className="w-full h-full text-left p-5 flex flex-col justify-between gap-4 cursor-pointer group"
                   >
                     <div className="space-y-2">
-                      <div className="text-xs font-medium text-[#5A6B82] dark:text-slate-400">
+                      <div className="text-sm md:text-xs font-medium text-[#5A6B82] dark:text-slate-400">
                         <span className="font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
                           {sec.ecosystemScope}
                         </span>{' '}
                         · <span className="tabular-nums">{sec.employerCount} organizations</span>
                       </div>
-                      <h3 className="bio-h3 text-[#071D38] dark:text-white group-hover:text-[#0F7A6E] dark:group-hover:text-[#66DCCB] transition-colors">
+                      <h3 className="bio-card-title text-[#071D38] dark:text-white group-hover:text-[#0F7A6E] dark:group-hover:text-[#66DCCB] transition-colors">
                         {sec.name}
                       </h3>
-                      <p className="text-xs sm:text-sm text-[#5A6B82] dark:text-slate-300 line-clamp-3 leading-relaxed">
+                      <p className="bio-card-desc text-[#5A6B82] dark:text-slate-300 line-clamp-3">
                         {sec.overview}
                       </p>
                     </div>
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#071D38] dark:text-sky-300">
+                    <span className="inline-flex items-center gap-1 text-[15px] md:text-xs font-semibold text-[#071D38] dark:text-sky-300">
                       <span>Explore sector guide</span>
                       <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                     </span>
@@ -816,13 +815,13 @@ export const HomePage: React.FC = () => {
               {curatedEmployers.map((emp) => (
                 <Card key={emp.id} as="article" interactive className="flex flex-col justify-between gap-4">
                   <div className="space-y-2">
-                    <div className="text-xs font-medium text-[#5A6B82] dark:text-slate-400">
+                    <div className="text-sm md:text-xs font-medium text-[#5A6B82] dark:text-slate-400">
                       <span className="font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
                         {emp.sectorName}
                       </span>{' '}
                       · {emp.category}
                     </div>
-                    <h3 className="bio-h3 text-[#071D38] dark:text-white">
+                    <h3 className="bio-card-title text-[#071D38] dark:text-white">
                       <button
                         type="button"
                         onClick={() => navigate(`/career-directory/employers/${emp.slug}`)}
@@ -831,22 +830,22 @@ export const HomePage: React.FC = () => {
                         {emp.name}
                       </button>
                     </h3>
-                    <div className="text-xs text-[#5A6B82] dark:text-slate-400 flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <div className="text-sm md:text-xs text-[#5A6B82] dark:text-slate-400 flex items-center gap-1.5">
+                      <MapPin className="w-4 h-4 md:w-3.5 md:h-3.5 shrink-0" aria-hidden="true" />
                       <span>
                         {emp.headquarters}, {emp.headquartersState}
                       </span>
                     </div>
-                    <p className="text-xs sm:text-sm text-[#47586E] dark:text-slate-300 line-clamp-2 leading-relaxed">
+                    <p className="bio-card-desc text-[#47586E] dark:text-slate-300 line-clamp-2">
                       {emp.description}
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-[#E3EAF1] dark:border-[#1E334D] flex items-center justify-between text-xs">
+                  <div className="pt-3 border-t border-[#E3EAF1] dark:border-[#1E334D] flex items-center justify-between gap-2 text-[15px] md:text-xs">
                     <button
                       type="button"
                       onClick={() => navigate(`/career-directory/employers/${emp.slug}`)}
-                      className="font-semibold text-[#071D38] dark:text-sky-300 hover:underline cursor-pointer"
+                      className="min-h-[36px] md:min-h-0 inline-flex items-center font-semibold text-[#071D38] dark:text-sky-300 hover:underline cursor-pointer"
                     >
                       Organization Profile &rarr;
                     </button>
@@ -854,10 +853,10 @@ export const HomePage: React.FC = () => {
                       href={emp.officialCareersUrl || emp.officialWebsite}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[#5A6B82] dark:text-slate-400 hover:text-[#0F7A6E] dark:hover:text-[#66DCCB]"
+                      className="min-h-[36px] md:min-h-0 inline-flex items-center gap-1 text-[#5A6B82] dark:text-slate-400 hover:text-[#0F7A6E] dark:hover:text-[#66DCCB]"
                     >
                       <span>Official Site</span>
-                      <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                      <ExternalLink className="w-3.5 h-3.5 md:w-3 md:h-3" aria-hidden="true" />
                     </a>
                   </div>
                 </Card>
@@ -900,12 +899,12 @@ export const HomePage: React.FC = () => {
                   <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#12243B] border border-[#C5ECE2] dark:border-[#18494A] flex items-center justify-center text-[#0F7A6E] dark:text-[#66DCCB]">
                     <Award className="w-5 h-5" aria-hidden="true" />
                   </div>
-                  <h3 className="bio-h3 text-[#071D38] dark:text-white">Indian Scholarships</h3>
-                  <p className="text-xs sm:text-sm text-[#47586E] dark:text-slate-300 leading-relaxed">
+                  <h3 className="bio-card-title text-[#071D38] dark:text-white">Indian Scholarships</h3>
+                  <p className="bio-card-desc text-[#47586E] dark:text-slate-300">
                     {scholarshipCounts.indian} national schemes including DBT GAT-B, DBT-JRF, GATE MTech, PM-USP, AICTE Pragati, and PMRF.
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
+                <span className="inline-flex items-center gap-1 text-[15px] md:text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
                   <span>View Indian schemes</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </span>
@@ -922,12 +921,12 @@ export const HomePage: React.FC = () => {
                   <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#12243B] border border-[#CFE5FC] dark:border-[#1D3E66] flex items-center justify-center text-[#071D38] dark:text-sky-300">
                     <Globe2 className="w-5 h-5" aria-hidden="true" />
                   </div>
-                  <h3 className="bio-h3 text-[#071D38] dark:text-white">International Funding</h3>
-                  <p className="text-xs sm:text-sm text-[#47586E] dark:text-slate-300 leading-relaxed">
+                  <h3 className="bio-card-title text-[#071D38] dark:text-white">International Funding</h3>
+                  <p className="bio-card-desc text-[#47586E] dark:text-slate-300">
                     {scholarshipCounts.international} awards across {scholarshipCounts.countries} countries &amp; regions: Europe, Italy, Germany, Japan, Taiwan, UK, and more.
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#071D38] dark:text-sky-300">
+                <span className="inline-flex items-center gap-1 text-[15px] md:text-xs font-semibold text-[#071D38] dark:text-sky-300">
                   <span>Explore global awards</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </span>
@@ -944,12 +943,12 @@ export const HomePage: React.FC = () => {
                   <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#12243B] border border-[#DDD5FE] dark:border-[#332F61] flex items-center justify-center text-[#4C1D95] dark:text-violet-300">
                     <GraduationCap className="w-5 h-5" aria-hidden="true" />
                   </div>
-                  <h3 className="bio-h3 text-[#071D38] dark:text-white">Biotech Master&apos;s Abroad</h3>
-                  <p className="text-xs sm:text-sm text-[#47586E] dark:text-slate-300 leading-relaxed">
+                  <h3 className="bio-card-title text-[#071D38] dark:text-white">Biotech Master&apos;s Abroad</h3>
+                  <p className="bio-card-desc text-[#47586E] dark:text-slate-300">
                     {MASTERS_COURSES_ITEMS.length} real English-taught MSc courses in Italy, Germany, Ireland, and Taiwan with curriculum guides.
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#4C1D95] dark:text-violet-300">
+                <span className="inline-flex items-center gap-1 text-[15px] md:text-xs font-semibold text-[#4C1D95] dark:text-violet-300">
                   <span>Browse MSc courses</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </span>
@@ -966,12 +965,12 @@ export const HomePage: React.FC = () => {
                   <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#12243B] border border-[#C6ECF2] dark:border-[#1A485C] flex items-center justify-center text-[#0E5A6D] dark:text-cyan-300">
                     <ClipboardCheck className="w-5 h-5" aria-hidden="true" />
                   </div>
-                  <h3 className="bio-h3 text-[#071D38] dark:text-white">2028 Intake Planner</h3>
-                  <p className="text-xs sm:text-sm text-[#47586E] dark:text-slate-300 leading-relaxed">
+                  <h3 className="bio-card-title text-[#071D38] dark:text-white">2028 Intake Planner</h3>
+                  <p className="bio-card-desc text-[#47586E] dark:text-slate-300">
                     Interactive 12-item document checklist, general eligibility rules, and timeline for 2028 Master&apos;s applicants.
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0E5A6D] dark:text-cyan-300">
+                <span className="inline-flex items-center gap-1 text-[15px] md:text-xs font-semibold text-[#0E5A6D] dark:text-cyan-300">
                   <span>Open checklist &amp; calendar</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </span>
@@ -985,7 +984,7 @@ export const HomePage: React.FC = () => {
               <h3 className="bio-h4 text-[#071D38] dark:text-white">
                 High-Priority International Biotechnology Funding Routes
               </h3>
-              <span className="text-xs text-[#5A6B82] dark:text-slate-400">
+              <span className="text-sm md:text-xs text-[#5A6B82] dark:text-slate-400">
                 Select any scheme for eligibility, funding coverage &amp; official portal
               </span>
             </div>
@@ -998,12 +997,14 @@ export const HomePage: React.FC = () => {
                   className="text-left p-3.5 rounded-xl bg-white dark:bg-[#0D1B2E] border border-[#E3EAF1] dark:border-[#1E334D] hover:border-[#26B7A5] transition-colors flex items-center justify-between gap-3 cursor-pointer"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB] flex items-center gap-1.5 flex-wrap">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <CountryFlagBadge country={scheme.country} compact />
-                      <span aria-hidden="true">·</span>
-                      <span>{scheme.fundingType}</span>
-                    </p>
-                    <p className="text-sm font-bold text-[#071D38] dark:text-white truncate mt-0.5">
+                      <span aria-hidden="true" className="text-[#5A6B82] dark:text-slate-500">·</span>
+                      <span className="text-sm md:text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
+                        {scheme.fundingType}
+                      </span>
+                    </div>
+                    <p className="text-base md:text-sm font-bold text-[#071D38] dark:text-white truncate mt-1.5">
                       {scheme.name}
                     </p>
                   </div>
@@ -1014,12 +1015,12 @@ export const HomePage: React.FC = () => {
           </Card>
 
           {/* Quiet Reference Footer Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[#E3EAF1] dark:border-[#1E334D] text-xs text-[#5A6B82] dark:text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[#E3EAF1] dark:border-[#1E334D] text-sm md:text-xs text-[#5A6B82] dark:text-slate-400">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <button
                 type="button"
                 onClick={() => navigate('/exams')}
-                className="font-semibold text-[#071D38] dark:text-sky-300 hover:underline cursor-pointer"
+                className="min-h-[36px] md:min-h-0 inline-flex items-center font-semibold text-[#071D38] dark:text-sky-300 hover:underline cursor-pointer"
               >
                 CSIR NET &amp; GATE BT Prep
               </button>
@@ -1027,7 +1028,7 @@ export const HomePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/career-directory/salary-guide')}
-                className="font-semibold text-[#071D38] dark:text-sky-300 hover:underline cursor-pointer"
+                className="min-h-[36px] md:min-h-0 inline-flex items-center font-semibold text-[#071D38] dark:text-sky-300 hover:underline cursor-pointer"
               >
                 Indicative Salary Guide
               </button>
@@ -1035,7 +1036,7 @@ export const HomePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/career-directory/qualifications')}
-                className="font-semibold text-[#071D38] dark:text-sky-300 hover:underline cursor-pointer"
+                className="min-h-[36px] md:min-h-0 inline-flex items-center font-semibold text-[#071D38] dark:text-sky-300 hover:underline cursor-pointer"
               >
                 Degree Pathways
               </button>
@@ -1043,7 +1044,7 @@ export const HomePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/career-directory/locations')}
-                className="font-semibold text-[#071D38] dark:text-sky-300 hover:underline cursor-pointer"
+                className="min-h-[36px] md:min-h-0 inline-flex items-center font-semibold text-[#071D38] dark:text-sky-300 hover:underline cursor-pointer"
               >
                 Indian Biotech Hubs
               </button>
@@ -1051,7 +1052,7 @@ export const HomePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/career-directory/sources')}
-                className="font-semibold text-[#071D38] dark:text-sky-300 hover:underline cursor-pointer"
+                className="min-h-[36px] md:min-h-0 inline-flex items-center font-semibold text-[#071D38] dark:text-sky-300 hover:underline cursor-pointer"
               >
                 Research Methodology &amp; CSV/PDF Downloads
               </button>

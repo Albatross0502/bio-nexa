@@ -273,3 +273,72 @@ export function saveChecklistStateToStorage(completedIds: string[]): void {
     // ignore storage quota errors
   }
 }
+
+export interface ScholarshipDirectorySummary {
+  totalCount: number;
+  indianCount: number;
+  internationalCount: number;
+  fullyFundedCount: number;
+  activeOrOpenCount: number;
+  uniqueCountryCount: number;
+  countryBreakdown: Array<{ country: string; count: number }>;
+}
+
+export function isScholarshipActiveOrAppearing(item: ScholarshipDirectoryRecord): boolean {
+  return (
+    item.applicationStatus === 'Open (Check Entry Rules)' ||
+    item.applicationStatus === 'Calls Appearing'
+  );
+}
+
+export function getScholarshipDirectorySummary(
+  items: readonly ScholarshipDirectoryRecord[]
+): ScholarshipDirectorySummary {
+  const countryMap = new Map<string, number>();
+  let indianCount = 0;
+  let internationalCount = 0;
+  let fullyFundedCount = 0;
+  let activeOrOpenCount = 0;
+
+  for (const item of items) {
+    if (item.category === 'Indian Scholarships') indianCount += 1;
+    else internationalCount += 1;
+
+    if (item.fundingTier === 'fully_funded') fullyFundedCount += 1;
+    if (isScholarshipActiveOrAppearing(item)) activeOrOpenCount += 1;
+
+    countryMap.set(item.country, (countryMap.get(item.country) || 0) + 1);
+  }
+
+  const countryBreakdown = Array.from(countryMap.entries())
+    .map(([country, count]) => ({ country, count }))
+    .sort((a, b) => {
+      if (a.country === 'India') return -1;
+      if (b.country === 'India') return 1;
+      if (b.count !== a.count) return b.count - a.count;
+      return a.country.localeCompare(b.country);
+    });
+
+  return {
+    totalCount: items.length,
+    indianCount,
+    internationalCount,
+    fullyFundedCount,
+    activeOrOpenCount,
+    uniqueCountryCount: countryMap.size,
+    countryBreakdown,
+  };
+}
+
+export function resolvePriorityShortlistCountry(
+  relatedSlugs: readonly string[],
+  items: readonly ScholarshipDirectoryRecord[] = SCHOLARSHIP_DIRECTORY_ITEMS
+): string {
+  for (const slug of relatedSlugs) {
+    const match = items.find((s) => s.slug === slug);
+    if (match?.country) {
+      return match.country;
+    }
+  }
+  return 'Worldwide';
+}

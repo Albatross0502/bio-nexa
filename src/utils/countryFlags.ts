@@ -316,6 +316,12 @@ export const SUPPORTED_COUNTRIES: readonly CountryDefinition[] = [
     aliases: ['belgium', 'brussels', 'leuven', 'ghent', 'antwerp'],
   },
   {
+    code: 'PL',
+    country: 'Poland',
+    flag: '🇵🇱',
+    aliases: ['poland', 'krakow', 'kraków', 'warsaw', 'gdansk', 'wroclaw'],
+  },
+  {
     code: 'DK',
     country: 'Denmark',
     flag: '🇩🇰',
@@ -485,7 +491,7 @@ export function resolveCountryFlag(
 
   if (matchedDefs.length > 1) {
     // Multi-country international programme -> Worldwide (unless strictly Europe)
-    const europeCodes = new Set(['DE', 'FR', 'CH', 'IT', 'IE', 'NL', 'SE', 'AT', 'BE', 'DK', 'NO', 'FI', 'ES', 'GB', 'HU']);
+    const europeCodes = new Set(['DE', 'FR', 'CH', 'IT', 'IE', 'NL', 'SE', 'AT', 'BE', 'PL', 'DK', 'NO', 'FI', 'ES', 'GB', 'HU']);
     if (matchedDefs.every((d) => europeCodes.has(d.code))) {
       return { code: 'EU', country: 'Europe', flag: '🇪🇺', isWorldwide: false };
     }

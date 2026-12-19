@@ -185,52 +185,72 @@ export const WorkshopCard: React.FC<WorkshopCardProps> = ({
         </div>
 
         {/* Content Body */}
-        <div className="p-5 space-y-3">
+        <div className="p-4 sm:p-5 space-y-3">
           <div>
-            <div className="flex flex-wrap items-center gap-1.5 mb-2">
-              <CountryFlagBadge location={venue || workshop.organizer} compact />
-              {workshop.category && (
-                <Badge variant="funded" icon={<Tag className="w-3 h-3" />}>
-                  {workshop.category}
-                </Badge>
-              )}
-              <Badge
-                variant={verificationState.verificationLabel === 'Verified' ? 'verified' : 'pending'}
-                icon={<CheckCircle2 className="w-3 h-3" />}
-              >
-                {verificationState.verificationLabel}
-              </Badge>
-              {workshop.featured && !isExpired && (
-                <Badge variant="info" icon={<Sparkles className="w-3 h-3" />}>
-                  Featured
-                </Badge>
-              )}
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5 pb-2 border-b border-[#E3EAF1] dark:border-[#1E334D]">
+              <CountryFlagBadge location={venue || workshop.organizer} />
+              <div className="inline-flex items-center gap-2 text-xs font-bold">
+                <span
+                  className={`inline-flex items-center gap-1 ${
+                    verificationState.verificationLabel === 'Verified'
+                      ? 'text-[#0F766E] dark:text-[#5EEAD4]'
+                      : 'text-[#B45309] dark:text-[#FCD34D]'
+                  }`}
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{verificationState.verificationLabel}</span>
+                </span>
+                {workshop.featured && !isExpired && (
+                  <>
+                    <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1 text-[#0369A1] dark:text-[#7DD3FC]">
+                      <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Featured</span>
+                    </span>
+                  </>
+                )}
+              </div>
             </div>
 
-            {displayHost && (
-              <div className="flex items-center gap-1.5 text-xs text-[#0F7A6E] dark:text-[#66DCCB] font-semibold mb-1">
-                <User className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">{displayHost}</span>
+            {(displayHost || workshop.category) && (
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm md:text-xs text-[#0F7A6E] dark:text-[#66DCCB] font-semibold mb-1">
+                {displayHost && (
+                  <span className="inline-flex items-center gap-1 min-w-0">
+                    <User className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{displayHost}</span>
+                  </span>
+                )}
+                {displayHost && workshop.category && (
+                  <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                )}
+                {workshop.category && (
+                  <span className="inline-flex items-center gap-1 text-[#5A6B82] dark:text-slate-400 font-medium">
+                    <Tag className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{workshop.category}</span>
+                  </span>
+                )}
               </div>
             )}
 
             {onSelectDetails ? (
-              <button
-                type="button"
-                onClick={() => onSelectDetails(workshop)}
-                className="text-left text-base font-bold text-[#071D38] dark:text-slate-100 hover:text-[#0F7A6E] dark:hover:text-[#66DCCB] transition-colors line-clamp-2 cursor-pointer leading-snug"
-              >
-                {title}
-              </button>
+              <h3 className="bio-card-title text-[#071D38] dark:text-slate-100 line-clamp-2">
+                <button
+                  type="button"
+                  onClick={() => onSelectDetails(workshop)}
+                  className="bio-card-title text-left text-[#071D38] dark:text-slate-100 hover:text-[#0F7A6E] dark:hover:text-[#66DCCB] transition-colors cursor-pointer"
+                >
+                  {title}
+                </button>
+              </h3>
             ) : (
-              <h3 className="text-base font-bold text-[#071D38] dark:text-slate-100 line-clamp-2 leading-snug">
+              <h3 className="bio-card-title text-[#071D38] dark:text-slate-100 line-clamp-2">
                 {title}
               </h3>
             )}
           </div>
 
           {workshop.description && (
-            <p className="text-xs text-[#5A6B82] dark:text-slate-300 line-clamp-2 leading-relaxed">
+            <p className="bio-card-desc text-[#5A6B82] dark:text-slate-300 line-clamp-2">
               {workshop.description}
             </p>
           )}
@@ -311,13 +331,13 @@ export const WorkshopCard: React.FC<WorkshopCardProps> = ({
       </div>
 
       {/* Action Footer */}
-      <div className="p-5 pt-0 mt-1 space-y-2.5">
-        <div className="flex items-center gap-2">
+      <div className="p-4 sm:p-5 pt-0 mt-1 space-y-2.5">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
           {onSelectDetails && (
             <button
               type="button"
               onClick={() => onSelectDetails(workshop)}
-              className="flex-1 min-h-[38px] py-2 px-3 rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-white dark:bg-[#0D1B2E] text-[#13243B] dark:text-slate-200 hover:bg-[#F7FAFD] dark:hover:bg-[#12243B] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              className="flex-1 min-h-[44px] md:min-h-[38px] py-2 px-3 rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-white dark:bg-[#0D1B2E] text-[#13243B] dark:text-slate-200 hover:bg-[#F7FAFD] dark:hover:bg-[#12243B] text-[15px] md:text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Info className="w-3.5 h-3.5 text-[#5A6B82]" aria-hidden="true" />
               <span>Details</span>
@@ -328,7 +348,7 @@ export const WorkshopCard: React.FC<WorkshopCardProps> = ({
             <button
               type="button"
               disabled
-              className="flex-1 min-h-[38px] py-2 px-3 rounded-xl bg-[#F0F6FA] dark:bg-[#12243B] text-[#5A6B82] dark:text-slate-500 text-xs font-semibold cursor-not-allowed text-center"
+              className="flex-1 min-h-[44px] md:min-h-[38px] py-2 px-3 rounded-xl bg-[#F0F6FA] dark:bg-[#12243B] text-[#5A6B82] dark:text-slate-500 text-[15px] md:text-xs font-semibold cursor-not-allowed text-center"
             >
               Registration Closed
             </button>
@@ -336,7 +356,7 @@ export const WorkshopCard: React.FC<WorkshopCardProps> = ({
             <button
               type="button"
               onClick={() => setShowDirectWarning(true)}
-              className="flex-1 min-h-[38px] py-2 px-3 rounded-xl bg-[#FFFBEB] dark:bg-amber-950/60 border border-[#FDE68A] dark:border-amber-800 text-[#92400E] dark:text-amber-200 text-xs font-semibold text-center cursor-pointer hover:bg-amber-100 transition-colors"
+              className="flex-1 min-h-[44px] md:min-h-[38px] py-2 px-3 rounded-xl bg-[#FFFBEB] dark:bg-amber-950/60 border border-[#FDE68A] dark:border-amber-800 text-[#92400E] dark:text-amber-200 text-[15px] md:text-xs font-semibold text-center cursor-pointer hover:bg-amber-100 transition-colors"
             >
               Link Unavailable
             </button>
@@ -346,7 +366,7 @@ export const WorkshopCard: React.FC<WorkshopCardProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               onClick={handleRegisterClick}
-              className="flex-1 min-h-[38px] py-2 px-3 rounded-xl bg-[#0F7A6E] hover:bg-[#0C655B] text-white text-xs font-semibold transition-colors shadow-xs flex items-center justify-center gap-1.5"
+              className="flex-1 min-h-[44px] md:min-h-[38px] py-2 px-3 rounded-xl bg-[#0F7A6E] hover:bg-[#0C655B] text-white text-[15px] md:text-xs font-semibold transition-colors shadow-xs flex items-center justify-center gap-1.5"
             >
               <span>Register Now</span>
               <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -355,9 +375,9 @@ export const WorkshopCard: React.FC<WorkshopCardProps> = ({
         </div>
 
         {/* Official destination & last-checked note */}
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#5A6B82] dark:text-slate-400 justify-center">
-          <span className="inline-flex items-center gap-1 truncate">
-            <ShieldCheck className="w-3 h-3 text-[#0F7A6E] dark:text-[#66DCCB] shrink-0" aria-hidden="true" />
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm md:text-[11px] text-[#5A6B82] dark:text-slate-400 justify-center">
+          <span className="inline-flex items-center gap-1 truncate max-w-full">
+            <ShieldCheck className="w-3.5 h-3.5 md:w-3 md:h-3 text-[#0F7A6E] dark:text-[#66DCCB] shrink-0" aria-hidden="true" />
             <span className="truncate">
               {urlCheck.valid && urlCheck.domain
                 ? `Official portal: ${urlCheck.domain}`
@@ -365,13 +385,13 @@ export const WorkshopCard: React.FC<WorkshopCardProps> = ({
             </span>
           </span>
           {workshop.lastCheckedDate && (
-            <span className="font-mono text-[10px] text-[#5A6B82] dark:text-slate-500">
+            <span className="font-mono text-sm md:text-[10px] text-[#5A6B82] dark:text-slate-500">
               · Checked {workshop.lastCheckedDate}
             </span>
           )}
           {workshop.certificateInfo && (
             <span className="inline-flex items-center gap-0.5 text-[#0F7A6E] dark:text-[#66DCCB] font-medium">
-              · <Award className="w-3 h-3" aria-hidden="true" /> Cert. info
+              · <Award className="w-3.5 h-3.5 md:w-3 md:h-3" aria-hidden="true" /> Cert. info
             </span>
           )}
         </div>

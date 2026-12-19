@@ -3682,8 +3682,11 @@ export class BionexaDatabase {
     seedInternships: any[] = []
   ): void {
     const jobCount = (this.db.prepare('SELECT COUNT(*) as count FROM jobs').get() as any).count;
-    if (jobCount === 0 && seedJobs.length > 0) {
+    if (seedJobs.length > 0) {
       for (const j of seedJobs) {
+        const isCsvImport = typeof j.id === 'string' && j.id.startsWith('job-csv-');
+        if (jobCount > 0 && !isCsvImport) continue;
+        if (this.getJobById(j.id)) continue;
         this.createJob({
           id: j.id,
           title: j.title,
@@ -3691,6 +3694,7 @@ export class BionexaDatabase {
           description: j.description,
           location: j.location,
           qualification: j.qualification || 'M.Sc / B.Tech',
+          experienceLevel: j.experienceLevel || '',
           skills: j.skills || [],
           employmentType: j.type || 'Full-time',
           salary: j.salary || 'Competitive',

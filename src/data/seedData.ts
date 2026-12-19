@@ -1,5 +1,6 @@
 import { Job, Internship, Course, Exam, Scholarship, ResearchPaper, DiscussionTopic, Mentor, NewsArticle, Certificate, ExternalSyncLog, ReportItem } from '../types';
 import { PDF_2027_INTERNSHIPS } from './internshipsDirectoryPdf2027';
+import { CSV_IMPORTED_JOBS_2026 } from './csvImportedJobs2026';
 
 export const SEED_JOBS: Job[] = [
   {
@@ -276,7 +277,8 @@ export const SEED_JOBS: Job[] = [
     verificationNotes: 'Application destination server is returning HTTP 503; employer portal temporarily unreachable.',
     isVerified: false,
     featured: false
-  }
+  },
+  ...CSV_IMPORTED_JOBS_2026
 ];
 
 export const SEED_INTERNSHIPS: Internship[] = [

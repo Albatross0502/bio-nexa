@@ -982,6 +982,17 @@ export const JobDetailPage: React.FC<JobDetailPageProps> = ({ jobId }) => {
                         ? 'Listing Inactive'
                         : 'Application Link Unavailable'}
                     </Button>
+                    {(job.isExpired || job.verificationStatus === 'Expired') && /^https?:\/\//i.test((job.applicationUrl || '').trim()) && (
+                      <a
+                        href={job.applicationUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full py-2.5 px-4 bg-[#F7FAFD] dark:bg-[#12243B] hover:border-[#071D38] text-[#071D38] dark:text-sky-300 border border-[#CBD8E4] dark:border-[#2B4566] font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5"
+                      >
+                        <span>View Official Archive Notice</span>
+                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                      </a>
+                    )}
                     {job.verificationStatus === 'Link Unavailable' && officialPortal && (
                       <a
                         href={officialPortal.portalUrl}

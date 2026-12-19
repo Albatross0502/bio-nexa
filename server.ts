@@ -588,13 +588,14 @@ app.use(
 // GET /api/jobs (supports search, sector, location, verificationStatus, page, limit)
 app.get('/api/jobs', (req: Request, res: Response) => {
   try {
-    const { search, sector, location, verificationStatus } = req.query;
+    const { search, sector, location, verificationStatus, includeExpired } = req.query;
+    const showExpired = includeExpired === 'false' ? false : true;
     const allMatchingJobs = bionexaDb.getJobs({
       search: search ? String(search) : undefined,
       sector: sector && sector !== 'all' ? String(sector) : undefined,
       location: location && location !== 'all' ? String(location) : undefined,
       verificationStatus: verificationStatus && verificationStatus !== 'all' ? String(verificationStatus) : undefined,
-      onlyActive: true,
+      onlyActive: !showExpired,
       onlyApproved: true
     });
 

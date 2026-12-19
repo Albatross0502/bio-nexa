@@ -2,6 +2,7 @@ import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Navbar } from './components/layout/Navbar';
 import { UniversalOpportunityNav } from './components/layout/UniversalOpportunityNav';
+import { SiteBreadcrumb } from './components/layout/SiteBreadcrumb';
 import { Footer } from './components/layout/Footer';
 import { ToastContainer } from './components/common/Toast';
 import { LoadingState } from './components/ui';
@@ -30,6 +31,11 @@ const CareerDirectoryPage = lazy(() =>
 const CareerExplorerPage = lazy(() =>
   import('./components/careerDirectory/CareerExplorerPage').then((m) => ({
     default: m.CareerExplorerPage
+  }))
+);
+const InternationalCountryDirectoryPage = lazy(() =>
+  import('./components/directory/InternationalCountryDirectoryPage').then((m) => ({
+    default: m.InternationalCountryDirectoryPage
   }))
 );
 const EmployerDetailView = lazy(() =>
@@ -82,6 +88,9 @@ const ScholarshipDetailView = lazy(() =>
 );
 const ResearchPage = lazy(() =>
   import('./components/research/ResearchPage').then((m) => ({ default: m.ResearchPage }))
+);
+const ResourcesPage = lazy(() =>
+  import('./components/resources/ResourcesPage').then((m) => ({ default: m.ResourcesPage }))
 );
 const CareerGuidancePage = lazy(() =>
   import('./components/guidance/CareerGuidancePage').then((m) => ({
@@ -247,9 +256,21 @@ const MainContent: React.FC = () => {
       case 'job-detail':
         return <JobDetailPage jobId={parsed.params.id || ''} />;
       case 'jobs':
-        return <JobsPage initialTab="verified" />;
+        return (
+          <JobsPage
+            initialTab={
+              parsed.queryParams.tab === 'directory' ||
+              parsed.queryParams.tab === 'guide' ||
+              parsed.queryParams.tab === 'job-families'
+                ? 'directory'
+                : 'verified'
+            }
+          />
+        );
       case 'live-job-portal':
         return <JobsPage initialTab="google-search" />;
+      case 'international-directory':
+        return <InternationalCountryDirectoryPage />;
       case 'biotech-jobs':
         return <OpportunitiesPortal initialType="biotech_jobs" />;
       case 'opportunities':
@@ -274,6 +295,8 @@ const MainContent: React.FC = () => {
         return <ScholarshipDetailView slugOrId={parsed.params.id || ''} />;
       case 'research':
         return <ResearchPage />;
+      case 'resources':
+        return <ResourcesPage />;
       case 'career-guidance':
         return <CareerGuidancePage />;
       case 'community':
@@ -360,6 +383,7 @@ const MainContent: React.FC = () => {
         <Navbar />
         <OfflineBanner />
         <UniversalOpportunityNav />
+        <SiteBreadcrumb />
         <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
           <Suspense fallback={<RouteLoadingFallback />}>{renderRoute()}</Suspense>
         </main>

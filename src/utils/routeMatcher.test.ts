@@ -56,6 +56,18 @@ test('parseRoute matches scholarship directory, detail, masters courses, and gui
   assert.equal(detail.params.id, 'erasmus-mundus-joint-masters-europe');
 });
 
+test('parseRoute matches Phase 2 organized platform sections and aliases', () => {
+  assert.equal(parseRoute('/resources').route, 'resources');
+  assert.equal(parseRoute('/companies').route, 'career-directory-employers');
+  assert.equal(parseRoute('/career-guide').route, 'career-guidance');
+  assert.equal(parseRoute('/salary-guide').route, 'career-directory-salary-guide');
+  assert.equal(parseRoute('/skills').route, 'career-directory-skills');
+  assert.equal(parseRoute('/skills-preparation').route, 'career-directory-skills');
+  assert.equal(parseRoute('/events').route, 'workshops');
+  assert.equal(parseRoute('/international-directory').route, 'international-directory');
+  assert.equal(parseRoute('/countries').route, 'international-directory');
+});
+
 test('parseRoute flags unknown URLs as not-found', () => {
   assert.equal(parseRoute('/non-existent-page').route, 'not-found');
   assert.equal(parseRoute('/foo/bar/baz').route, 'not-found');

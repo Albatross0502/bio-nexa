@@ -85,14 +85,14 @@ export const UniversalOpportunityNav: React.FC = () => {
                     e.preventDefault();
                     navigate(item.path);
                   }}
-                  className={`whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg text-xs sm:text-[13px] font-semibold transition-colors duration-150 cursor-pointer ${
+                  className={`whitespace-nowrap shrink-0 inline-flex items-center gap-2 min-h-[42px] md:min-h-[38px] px-3.5 py-2 md:py-1.5 rounded-lg text-[15px] md:text-[13.5px] font-semibold transition-colors duration-150 cursor-pointer ${
                     isActive
                       ? 'bg-[#071D38] dark:bg-[#0F7A6E] text-white'
                       : 'text-[#13243B] dark:text-slate-300 hover:bg-[#F7FAFD] dark:hover:bg-[#12243B] hover:text-[#0F7A6E] dark:hover:text-[#66DCCB]'
                   }`}
                 >
                   <Icon
-                    className={`w-3.5 h-3.5 shrink-0 ${
+                    className={`w-4 h-4 md:w-3.5 md:h-3.5 shrink-0 ${
                       isActive ? 'text-[#66DCCB] dark:text-white' : 'text-[#5A6B82] dark:text-slate-400'
                     }`}
                     aria-hidden="true"

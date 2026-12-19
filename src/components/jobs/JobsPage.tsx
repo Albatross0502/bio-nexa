@@ -39,6 +39,8 @@ import {
   ArrowUpDown,
 } from 'lucide-react';
 import { GoogleJobsSearchSection } from './GoogleJobsSearchSection';
+import { JobFamilyDirectorySection } from './JobFamilyDirectorySection';
+import type { GoogleJobsDiscipline } from '../../services/jobs/googleJobsSearch';
 import {
   Badge,
   Button,
@@ -61,11 +63,14 @@ import {
   formatCountryWithFlag,
   resolveCountryFlag,
 } from '../../utils/countryFlags';
+import { isSafeHttpUrl } from '../../services/jobs/csvJobImport';
 
 const JOBS_PAGE_SIZE = 12;
 
+export type JobsPageTab = 'verified' | 'directory' | 'google-search';
+
 interface JobsPageProps {
-  initialTab?: 'verified' | 'google-search';
+  initialTab?: JobsPageTab;
 }
 
 export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) => {
@@ -97,8 +102,10 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
 
   const filterOptions = useMemo(() => extractJobFilterOptions(allJobs), [allJobs]);
 
-  // View mode tab state ('verified' BIO-INEXA listings vs 'google-search' Live Job Portal)
-  const [activeTab, setActiveTab] = useState<'verified' | 'google-search'>(initialTab);
+  // View mode tab state ('verified' BIO-INEXA listings, 'directory' PDF Guide, 'google-search' Live Job Portal)
+  const [activeTab, setActiveTab] = useState<JobsPageTab>(initialTab);
+  const [portalPrefillKeyword, setPortalPrefillKeyword] = useState<string>('');
+  const [portalPrefillDiscipline, setPortalPrefillDiscipline] = useState<GoogleJobsDiscipline | undefined>(undefined);
 
   // Search & combinable filter states
   const [searchTerm, setSearchTerm] = useState('');
@@ -191,8 +198,10 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
       tabParam === 'live-portal'
     ) {
       setActiveTab('google-search');
-    } else if (initialTab === 'verified') {
-      setActiveTab('verified');
+    } else if (tabParam === 'directory' || tabParam === 'guide' || tabParam === 'job-families') {
+      setActiveTab('directory');
+    } else {
+      setActiveTab(initialTab);
     }
     if (qParam) setSearchTerm(qParam);
     if (idParam) {
@@ -201,14 +210,29 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
     }
   }, [allJobs, currentPath, initialTab]);
 
-  const handleSwitchMode = (nextMode: 'verified' | 'google-search') => {
+  const handleSwitchMode = (nextMode: JobsPageTab) => {
     setActiveTab(nextMode);
-    const cleanPath = (currentPath || '').split('?')[0];
-    if (nextMode === 'google-search' && cleanPath !== '/live-job-portal') {
+    if (nextMode === 'google-search') {
       navigate('/live-job-portal');
-    } else if (nextMode === 'verified' && cleanPath !== '/jobs') {
+    } else if (nextMode === 'directory') {
+      navigate('/jobs?tab=directory');
+    } else {
       navigate('/jobs');
     }
+  };
+
+  const handleSearchVerifiedFromGuide = (query: string) => {
+    setSearchTerm(query);
+    setLifecycleTab('all');
+    setActiveTab('verified');
+    navigate('/jobs');
+  };
+
+  const handleSearchLivePortalFromGuide = (query: string, discipline?: GoogleJobsDiscipline) => {
+    setPortalPrefillKeyword(query);
+    setPortalPrefillDiscipline(discipline);
+    setActiveTab('google-search');
+    navigate('/live-job-portal');
   };
 
   const filteredJobs = useMemo(
@@ -359,81 +383,138 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
   return (
     <div className="bio-container py-7 sm:py-9 space-y-6">
       {/* Page Header with Mode Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E3EAF1] dark:border-[#1E334D] pb-5">
-        <div className="space-y-1.5">
-          <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#0F7A6E] dark:text-[#66DCCB]">
+      <div className="flex flex-col gap-4 border-b border-[#E3EAF1] dark:border-[#1E334D] pb-5">
+        <div className="space-y-1.5 max-w-3xl">
+          <p className="bio-eyebrow text-xs font-bold uppercase tracking-[0.08em] text-[#0F7A6E] dark:text-[#66DCCB]">
             BIO-INEXA Career Opportunities
           </p>
-          <h1 className="bio-h1 text-[#071D38] dark:text-white">
+          <h1 className="bio-h1-page text-[#071D38] dark:text-white">
             {activeTab === 'google-search'
               ? 'Live Biotechnology Job Portal'
-              : 'Biotechnology & Life Sciences Jobs'}
+              : activeTab === 'directory'
+                ? 'Biotechnology Job Families & Degree Guide'
+                : 'Biotechnology & Life Sciences Jobs'}
           </h1>
-          <p className="text-sm text-[#5A6B82] dark:text-slate-400 max-w-2xl leading-relaxed">
+          <p className="bio-body text-[#5A6B82] dark:text-slate-400 leading-relaxed">
             {activeTab === 'google-search'
-              ? 'Run real-time Google Search job discovery queries and visit verified official employer career portals across India.'
-              : 'Explore BIO-INEXA-managed openings in fermentation, molecular biology, bioinformatics, QC/QA, and regulatory affairs.'}
+              ? 'Run real-time Google Search job discovery queries and visit verified official employer career portals.'
+              : activeTab === 'directory'
+                ? 'Degree-wise career pathways from B.Tech / B.Sc. to M.Sc. / M.Tech, Ph.D., and postdoctoral roles — use for career planning alongside live vacancy boards.'
+                : 'Explore verified BIO-INEXA job listings in fermentation, molecular biology, bioinformatics, QC/QA, and regulatory affairs.'}
           </p>
         </div>
 
         {/* Search Mode Switcher */}
-        <div className="flex items-center gap-1 p-1 bg-[#F0F6FA] dark:bg-[#0D1B2E] rounded-xl border border-[#E3EAF1] dark:border-[#1E334D] text-xs self-start sm:self-auto shrink-0">
+        <div
+          role="tablist"
+          aria-label="Biotechnology jobs discovery modes"
+          className="flex flex-col sm:inline-flex sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-1 p-1 bg-[#F0F6FA] dark:bg-[#0D1B2E] rounded-xl border border-[#E3EAF1] dark:border-[#1E334D] text-[15px] md:text-xs w-full sm:w-auto self-start"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'verified'}
             onClick={() => handleSwitchMode('verified')}
-            className={`px-3.5 py-2 rounded-lg font-semibold transition-all cursor-pointer ${
+            className={`min-h-[44px] md:min-h-[36px] px-4 py-2 rounded-lg font-semibold transition-all text-left sm:text-center whitespace-nowrap cursor-pointer ${
               activeTab === 'verified'
                 ? 'bg-white dark:bg-[#12243B] text-[#071D38] dark:text-white shadow-2xs'
                 : 'text-[#5A6B82] dark:text-slate-400 hover:text-[#071D38] dark:hover:text-white'
             }`}
           >
-            BIO-INEXA Listings ({allJobs.length})
+            Verified Listings (<span className="tabular-nums">{allJobs.length}</span>)
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'directory'}
+            onClick={() => handleSwitchMode('directory')}
+            className={`min-h-[44px] md:min-h-[36px] px-4 py-2 rounded-lg font-semibold transition-all text-left sm:text-center whitespace-nowrap cursor-pointer ${
+              activeTab === 'directory'
+                ? 'bg-white dark:bg-[#12243B] text-[#071D38] dark:text-white shadow-2xs'
+                : 'text-[#5A6B82] dark:text-slate-400 hover:text-[#071D38] dark:hover:text-white'
+            }`}
+          >
+            Job Families Guide (<span className="tabular-nums">11</span>)
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'google-search'}
             onClick={() => handleSwitchMode('google-search')}
-            className={`px-3.5 py-2 rounded-lg font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`min-h-[44px] md:min-h-[36px] px-4 py-2 rounded-lg font-semibold transition-all flex items-center justify-start sm:justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
               activeTab === 'google-search'
                 ? 'bg-[#071D38] text-white shadow-2xs'
                 : 'text-[#5A6B82] dark:text-slate-400 hover:text-[#071D38] dark:hover:text-[#66DCCB]'
             }`}
           >
-            <Compass className="w-3.5 h-3.5 text-[#26B7A5]" aria-hidden="true" />
+            <Compass className="w-4 h-4 md:w-3.5 md:h-3.5 text-[#26B7A5]" aria-hidden="true" />
             <span>Live Job Portal</span>
           </button>
         </div>
       </div>
 
-      {/* Conditional Content: Live Job Portal Discovery Console or Direct Listings */}
+      {/* Conditional Content: Live Job Portal, Career Planning Directory, or Verified Listings */}
       {activeTab === 'google-search' ? (
-        <GoogleJobsSearchSection onClose={() => handleSwitchMode('verified')} />
+        <GoogleJobsSearchSection
+          onClose={() => handleSwitchMode('verified')}
+          initialKeyword={portalPrefillKeyword}
+          initialDiscipline={portalPrefillDiscipline}
+          currentPath={currentPath}
+        />
+      ) : activeTab === 'directory' ? (
+        <JobFamilyDirectorySection
+          verifiedListingCount={allJobs.length}
+          onSearchVerified={handleSearchVerifiedFromGuide}
+          onSearchLivePortal={handleSearchLivePortalFromGuide}
+          onViewVerifiedBoard={() => handleSwitchMode('verified')}
+        />
       ) : (
         <>
-          {/* Compact Live Job Portal Switch Banner */}
-          <div className="p-4 sm:p-5 bg-[#EDF6FF] dark:bg-[#0F233D] rounded-2xl border border-[#CFE5FC] dark:border-[#1D3E66] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {/* Clear Distinction Banner: Verified Live Vacancies vs General Job-Family Guide vs External Portal */}
+          <div className="p-4 sm:p-5 bg-[#EDF6FF] dark:bg-[#0F233D] rounded-2xl border border-[#CFE5FC] dark:border-[#1D3E66] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex items-start sm:items-center gap-3.5">
               <div className="w-10 h-10 rounded-xl bg-[#071D38] text-white flex items-center justify-center shrink-0">
-                <Compass className="w-4 h-4 text-[#66DCCB]" aria-hidden="true" />
+                <ShieldCheck className="w-4 h-4 text-[#66DCCB]" aria-hidden="true" />
               </div>
               <div>
-                <div className="text-sm font-bold text-[#071D38] dark:text-white flex flex-wrap items-center gap-2">
-                  <span>Need live external vacancies beyond BIO-INEXA&apos;s moderated board?</span>
-                  <Badge variant="info">External Search &amp; Official Portals</Badge>
+                <div className="text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB] mb-0.5">
+                  Verified BIO-INEXA Listings · Moderated vacancies with audit dates
                 </div>
-                <p className="text-xs text-[#47586E] dark:text-slate-300 mt-0.5 leading-relaxed">
-                  Open the Live Job Portal to search Google Jobs by discipline &amp; city or jump straight to official biopharma and CSIR/DBT career portals.
+                <div className="bio-card-title text-sm font-bold text-[#071D38] dark:text-white">
+                  Comparing degree pathways or searching live openings beyond this board?
+                </div>
+                <p className="bio-card-desc text-[#47586E] dark:text-slate-300 mt-0.5 leading-relaxed">
+                  Listings below are moderated live or archived vacancies. For general career planning by degree (B.Tech, M.Sc./M.Tech, Ph.D.), open the Job Families Guide or launch the Live Job Portal.
                 </p>
               </div>
             </div>
-            <Button
-              variant="navy"
-              size="sm"
-              onClick={() => handleSwitchMode('google-search')}
-              trailingIcon={<ArrowRight className="w-3.5 h-3.5" />}
-              className="shrink-0"
-            >
-              Open Live Job Portal
-            </Button>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => handleSwitchMode('directory')}
+                className="w-full sm:w-auto"
+              >
+                Job Families &amp; Degree Guide
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => navigate('/international-directory')}
+                className="w-full sm:w-auto"
+              >
+                15-Country Guide
+              </Button>
+              <Button
+                variant="navy"
+                size="sm"
+                onClick={() => handleSwitchMode('google-search')}
+                trailingIcon={<ArrowRight className="w-3.5 h-3.5" />}
+                className="w-full sm:w-auto"
+              >
+                Open Live Job Portal
+              </Button>
+            </div>
           </div>
 
           {/* Filter & Search Bar */}
@@ -447,7 +528,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                 className="flex-1"
               />
               <div className="flex items-center gap-2 shrink-0">
-                <label htmlFor="jobs-sort-select" className="text-xs font-semibold text-[#5A6B82] dark:text-slate-400 inline-flex items-center gap-1 whitespace-nowrap">
+                <label htmlFor="jobs-sort-select" className="text-sm md:text-xs font-semibold text-[#5A6B82] dark:text-slate-400 inline-flex items-center gap-1 whitespace-nowrap">
                   <ArrowUpDown className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Sort:</span>
                 </label>
@@ -456,7 +537,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                   aria-label="Sort jobs"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as JobSortOption)}
-                  className="min-h-[44px] px-3 py-2 text-xs font-semibold bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+                  className="min-h-[44px] w-full sm:w-auto px-3 py-2 text-base md:text-xs font-semibold bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
                 >
                   <option value="latest">Latest &amp; Featured</option>
                   <option value="deadline">Soonest Deadline</option>
@@ -466,8 +547,8 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
             </div>
 
             {/* Active vs Expired / Archived Status Switcher */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E3EAF1] dark:border-[#1E334D] text-xs">
-              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#F0F6FA] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D]" role="group" aria-label="Filter jobs by active or archived status">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E3EAF1] dark:border-[#1E334D] text-[15px] md:text-xs">
+              <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#F0F6FA] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] w-full sm:w-auto" role="group" aria-label="Filter jobs by active or archived status">
                 {(
                   [
                     ['all', `All Listings (${lifecycleCounts.total})`],
@@ -479,7 +560,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                     key={val}
                     type="button"
                     onClick={() => setLifecycleTab(val)}
-                    className={`px-3 py-1.5 rounded-lg font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`min-h-[42px] md:min-h-[34px] px-3 py-1.5 rounded-lg font-semibold transition-colors sm:whitespace-nowrap cursor-pointer ${
                       lifecycleTab === val
                         ? 'bg-[#071D38] dark:bg-[#0F7A6E] text-white'
                         : 'text-[#5A6B82] dark:text-slate-300 hover:text-[#071D38] dark:hover:text-white'
@@ -489,18 +570,18 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                   </button>
                 ))}
               </div>
-              <span className="text-[11px] text-[#5A6B82] dark:text-slate-400">
+              <span className="text-sm md:text-[11px] text-[#5A6B82] dark:text-slate-400">
                 Expired vacancies automatically transition to the Archive and are never promoted as active.
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-2.5 text-base md:text-xs">
               {/* 16 Biotechnology Job Categories Filter */}
               <select
                 aria-label="Filter jobs by biotechnology category"
                 value={selectedJobCategory}
                 onChange={(e) => setSelectedJobCategory(e.target.value)}
-                className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] max-w-[230px] cursor-pointer"
+                className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto sm:max-w-[230px] px-3 py-2 text-base md:text-xs bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
               >
                 <option value="all">All 16 Job Categories</option>
                 {BIOTECH_JOB_CATEGORIES.map((cat) => (
@@ -515,7 +596,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                 aria-label="Filter jobs by country"
                 value={selectedCountry}
                 onChange={(e) => setSelectedCountry(e.target.value)}
-                className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+                className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto px-3 py-2 text-base md:text-xs bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
               >
                 <option value="all">All Countries</option>
                 {countryOptions.map((c) => (
@@ -530,7 +611,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                 aria-label="Filter jobs by organization type"
                 value={selectedOrgType}
                 onChange={(e) => setSelectedOrgType(e.target.value)}
-                className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+                className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto px-3 py-2 text-base md:text-xs bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
               >
                 <option value="all">All Organizations</option>
                 <option value="Government / Public">Government / Public</option>
@@ -543,7 +624,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                 aria-label="Filter jobs by sector"
                 value={selectedSector}
                 onChange={(e) => setSelectedSector(e.target.value)}
-                className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+                className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto px-3 py-2 text-base md:text-xs bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
               >
                 <option value="all">All Sectors</option>
                 {filterOptions.sectors.map((sector) => (
@@ -559,7 +640,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                   aria-label="Filter jobs by location"
                   value={selectedLocation}
                   onChange={(e) => setSelectedLocation(e.target.value)}
-                  className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] max-w-[190px] cursor-pointer"
+                  className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto sm:max-w-[190px] px-3 py-2 text-base md:text-xs bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
                 >
                   <option value="all">All Locations</option>
                   {filterOptions.locations.map((loc) => (
@@ -576,7 +657,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                   aria-label="Filter jobs by qualification"
                   value={selectedQualification}
                   onChange={(e) => setSelectedQualification(e.target.value)}
-                  className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] max-w-[200px] cursor-pointer"
+                  className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto sm:max-w-[200px] px-3 py-2 text-base md:text-xs bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
                 >
                   <option value="all">All Qualifications</option>
                   {filterOptions.qualifications.map((qual) => (
@@ -593,7 +674,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                   aria-label="Filter jobs by experience level"
                   value={selectedExp}
                   onChange={(e) => setSelectedExp(e.target.value)}
-                  className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+                  className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto px-3 py-2 text-base md:text-xs bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
                 >
                   <option value="all">All Experience</option>
                   {filterOptions.experienceLevels.map((exp) => (
@@ -609,7 +690,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                 aria-label="Filter jobs by employment type"
                 value={selectedType}
                 onChange={(e) => setSelectedType(e.target.value)}
-                className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+                className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto px-3 py-2 text-base md:text-xs bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
               >
                 <option value="all">All Types</option>
                 {filterOptions.types.map((t) => (
@@ -624,7 +705,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                 aria-label="Filter jobs by verification status"
                 value={selectedVerification}
                 onChange={(e) => setSelectedVerification(e.target.value)}
-                className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] font-medium cursor-pointer"
+                className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto px-3 py-2 text-base md:text-xs bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] font-medium cursor-pointer"
               >
                 <option value="all">All Statuses</option>
                 <option value="Verified">Verified Only</option>
@@ -637,7 +718,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                 <button
                   type="button"
                   onClick={handleClearAllFilters}
-                  className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F0F6FA] dark:bg-[#12243B] hover:bg-[#E3EAF1] dark:hover:bg-[#1A3150] text-[#071D38] dark:text-slate-100 font-semibold transition-colors cursor-pointer"
+                  className="min-h-[44px] md:min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F0F6FA] dark:bg-[#12243B] hover:bg-[#E3EAF1] dark:hover:bg-[#1A3150] text-[#071D38] dark:text-slate-100 text-[15px] md:text-xs font-semibold transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Clear all filters</span>
@@ -646,14 +727,14 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
             </div>
 
             {/* Quick filter keywords */}
-            <div className="flex items-center gap-2.5 pt-2 border-t border-[#E3EAF1] dark:border-[#1E334D] overflow-x-auto text-xs">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-2 border-t border-[#E3EAF1] dark:border-[#1E334D] text-sm md:text-xs">
               <span className="text-[#5A6B82] dark:text-slate-400 font-medium whitespace-nowrap">Popular searches:</span>
               {['CRISPR', 'Fermentation', 'HPLC', 'CSIR', 'Biocon', 'Serum Institute'].map((tag) => (
                 <button
                   key={tag}
                   type="button"
                   onClick={() => setSearchTerm(tag)}
-                  className="text-[#071D38] dark:text-sky-300 hover:text-[#0F7A6E] dark:hover:text-[#66DCCB] font-medium underline underline-offset-4 decoration-[#CBD8E4] dark:decoration-slate-600 whitespace-nowrap cursor-pointer"
+                  className="min-h-[36px] md:min-h-0 px-1 text-[#071D38] dark:text-sky-300 hover:text-[#0F7A6E] dark:hover:text-[#66DCCB] font-medium underline underline-offset-4 decoration-[#CBD8E4] dark:decoration-slate-600 whitespace-nowrap cursor-pointer"
                 >
                   {tag}
                 </button>
@@ -730,26 +811,27 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                     </div>
 
                     <div>
-                      <p className="text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
+                      <div className="text-sm md:text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
                         {job.company}
-                      </p>
-                      <h2 className="text-base font-bold text-[#071D38] dark:text-white leading-snug mt-0.5">
+                      </div>
+                      <h2 className="bio-card-title text-[#071D38] dark:text-white leading-snug mt-0.5">
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             setSelectedJob(job);
                           }}
-                          className="text-left hover:text-[#0F7A6E] dark:hover:text-[#66DCCB] transition-colors cursor-pointer"
+                          className="bio-card-title text-left hover:text-[#0F7A6E] dark:hover:text-[#66DCCB] transition-colors cursor-pointer"
                         >
                           {job.title}
                         </button>
                       </h2>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5A6B82] dark:text-slate-300">
-                      <span className="inline-flex items-center gap-1.5">
-                        <CountryFlagBadge location={job.location} showName={false} compact />
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[15px] md:text-xs text-[#5A6B82] dark:text-slate-300">
+                      <span className="inline-flex items-center gap-2">
+                        <CountryFlagBadge location={job.location} />
+                        <span aria-hidden="true">·</span>
                         <span>{job.location}</span>
                       </span>
                       {job.experienceLevel && job.experienceLevel !== 'Not Specified' && (
@@ -761,13 +843,13 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                     </div>
 
                     {hasRealSalary && (
-                      <div className="text-xs bio-mono font-bold text-[#0F7A6E] dark:text-[#66DCCB]">
+                      <div className="text-[15px] md:text-xs bio-mono font-bold text-[#0F7A6E] dark:text-[#66DCCB]">
                         {job.salary}
                       </div>
                     )}
 
                     {job.skills.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 text-[11px] text-[#5A6B82] dark:text-slate-400">
+                      <div className="flex flex-wrap gap-1.5 text-sm md:text-[11px] text-[#5A6B82] dark:text-slate-400">
                         {job.skills.slice(0, 3).map((s, idx) => (
                           <span key={s}>
                             {s}
@@ -779,9 +861,9 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                       </div>
                     )}
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5A6B82] dark:text-slate-400 pt-3 border-t border-[#E3EAF1] dark:border-[#1E334D]">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 text-sm md:text-xs text-[#5A6B82] dark:text-slate-400 pt-3 border-t border-[#E3EAF1] dark:border-[#1E334D]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock className="w-4 h-4 md:w-3.5 md:h-3.5 shrink-0" aria-hidden="true" />
                         <span>
                           Deadline:{' '}
                           <strong className={isExpiredOrClosed ? 'text-[#BE123C] dark:text-rose-400' : 'text-[#13243B] dark:text-slate-200'}>
@@ -789,11 +871,11 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                           </strong>
                         </span>
                       </span>
-                      <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center gap-2 w-full sm:w-auto justify-end" onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
                           onClick={() => navigate(`/jobs/${job.id}`)}
-                          className="px-3 py-1.5 text-xs font-semibold text-[#071D38] dark:text-slate-200 border border-[#CBD8E4] dark:border-[#2B4566] hover:border-[#0F7A6E] rounded-lg transition-colors cursor-pointer"
+                          className="min-h-[42px] md:min-h-[34px] px-3.5 py-2 md:py-1.5 text-[15px] md:text-xs font-semibold text-[#071D38] dark:text-slate-200 border border-[#CBD8E4] dark:border-[#2B4566] hover:border-[#0F7A6E] rounded-lg transition-colors cursor-pointer"
                         >
                           Details
                         </button>
@@ -801,16 +883,27 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                           <button
                             type="button"
                             onClick={() => handleOpenExternalApply(job)}
-                            className="px-3 py-1.5 bg-[#0F7A6E] hover:bg-[#0C655B] text-white text-xs font-semibold rounded-lg transition-colors inline-flex items-center gap-1 cursor-pointer"
+                            className="min-h-[42px] md:min-h-[34px] px-3.5 py-2 md:py-1.5 bg-[#0F7A6E] hover:bg-[#0C655B] text-white text-[15px] md:text-xs font-semibold rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                           >
                             <span>Apply</span>
-                            <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                            <ExternalLink className="w-3.5 h-3.5 md:w-3 md:h-3" aria-hidden="true" />
                           </button>
+                        ) : (job.isExpired || job.verificationStatus === 'Expired') && isSafeHttpUrl(job.applicationUrl) ? (
+                          <a
+                            href={job.applicationUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`View official archive notice for ${job.title}`}
+                            className="min-h-[42px] md:min-h-[34px] px-3.5 py-2 md:py-1.5 bg-[#F7FAFD] dark:bg-[#12243B] hover:border-[#071D38] text-[#071D38] dark:text-slate-100 text-[15px] md:text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 border border-[#CBD8E4] dark:border-[#2B4566] transition-colors"
+                          >
+                            <span>View Notice</span>
+                            <ExternalLink className="w-3.5 h-3.5 md:w-3 md:h-3" aria-hidden="true" />
+                          </a>
                         ) : (
                           <button
                             type="button"
                             disabled
-                            className="px-3 py-1.5 bg-[#F0F6FA] dark:bg-[#12243B] text-[#5A6B82] dark:text-slate-500 text-xs font-semibold rounded-lg cursor-not-allowed border border-[#E3EAF1] dark:border-[#1E334D]"
+                            className="min-h-[42px] md:min-h-[34px] px-3.5 py-2 md:py-1.5 bg-[#F0F6FA] dark:bg-[#12243B] text-[#5A6B82] dark:text-slate-500 text-[15px] md:text-xs font-semibold rounded-lg cursor-not-allowed border border-[#E3EAF1] dark:border-[#1E334D]"
                           >
                             <span>{job.isExpired || job.verificationStatus === 'Expired' ? 'Expired' : job.isClosed ? 'Closed' : 'Unavailable'}</span>
                           </button>
@@ -836,25 +929,26 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
         </div>
 
         {/* Right Column: Selected Job Detail View */}
-        <div className="lg:col-span-7 sticky top-20">
+        <div className="lg:col-span-7 lg:sticky lg:top-20">
           {selectedJob ? (
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 space-y-6 shadow-xs">
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 space-y-6 shadow-xs">
               {/* Top Banner */}
-              <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
                 <div>
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#1F6FB2] dark:text-sky-400">
-                    <Building2 className="w-4 h-4" />
+                  <div className="flex flex-wrap items-center gap-2 text-sm md:text-xs font-semibold text-[#1F6FB2] dark:text-sky-400">
+                    <Building2 className="w-4 h-4 shrink-0" />
                     <span>{selectedJob.company}</span>
                     <span>·</span>
                     <span className="text-slate-500">{selectedJob.sector}</span>
                   </div>
-                  <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-1">
+                  <h2 className="bio-h2 text-slate-900 dark:text-slate-100 mt-1">
                     {selectedJob.title}
                   </h2>
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-2">
-                    <span className="flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                      {selectedJob.location}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[15px] md:text-xs text-slate-500 mt-2">
+                    <span className="inline-flex items-center gap-2">
+                      <CountryFlagBadge location={selectedJob.location} />
+                      <span>·</span>
+                      <span>{selectedJob.location}</span>
                     </span>
                     <span>·</span>
                     <span>{selectedJob.type}</span>
@@ -864,10 +958,12 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                 </div>
 
                 {/* Top Action Buttons */}
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex items-center gap-2 shrink-0">
                   <button
+                    type="button"
+                    aria-label="Save Job"
                     onClick={() => toggleSaveItem(selectedJob.id, selectedJob.title)}
-                    className={`p-2 rounded-lg border transition-colors ${
+                    className={`min-h-[42px] min-w-[42px] md:min-h-0 md:min-w-0 p-2 rounded-lg border transition-colors flex items-center justify-center ${
                       isItemSaved(selectedJob.id)
                         ? 'bg-amber-50 text-amber-600 border-amber-200'
                         : 'text-slate-500 hover:text-slate-800 border-slate-200 dark:border-slate-700'
@@ -878,16 +974,20 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                   </button>
 
                   <button
+                    type="button"
+                    aria-label="Share Job"
                     onClick={() => handleShare(selectedJob)}
-                    className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-800 transition-colors"
+                    className="min-h-[42px] min-w-[42px] md:min-h-0 md:min-w-0 p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-800 transition-colors flex items-center justify-center"
                     title="Share Job"
                   >
                     <Share2 className="w-4 h-4" />
                   </button>
 
                   <button
+                    type="button"
+                    aria-label="Report Listing"
                     onClick={() => setIsReporting(true)}
-                    className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-rose-600 transition-colors"
+                    className="min-h-[42px] min-w-[42px] md:min-h-0 md:min-w-0 p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-rose-600 transition-colors flex items-center justify-center"
                     title="Report Listing"
                   >
                     <Flag className="w-4 h-4" />
@@ -897,7 +997,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
 
               {/* Primary Call to Action */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700">
-                <div className="text-xs text-slate-500">
+                <div className="text-sm md:text-xs text-slate-500">
                   Application Deadline: <strong className={selectedJob.isExpired ? 'text-rose-600' : 'text-slate-900 dark:text-slate-100'}>{selectedJob.deadline}</strong>
                   {selectedJob.isExpired || selectedJob.verificationStatus === 'Expired' || selectedJob.verificationStatus === 'Rejected' ? (
                     <span className="ml-2 inline-flex items-center gap-1 font-semibold text-rose-600 dark:text-rose-400">
@@ -925,7 +1025,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                   <button
                     type="button"
                     onClick={() => navigate(`/jobs/${selectedJob.id}`)}
-                    className="px-3 py-2 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold rounded-xl transition-colors flex items-center gap-1 cursor-pointer"
+                    className="min-h-[44px] md:min-h-0 px-3.5 py-2 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[15px] md:text-xs font-bold rounded-xl transition-colors flex items-center gap-1 cursor-pointer"
                     title="Open Dedicated Full Page"
                   >
                     <span>Full Page</span>
@@ -935,7 +1035,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                     <button
                       type="button"
                       onClick={() => setIsApplying(true)}
-                      className="px-3.5 py-2 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-[44px] md:min-h-0 px-3.5 py-2 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[15px] md:text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>Quick Apply</span>
@@ -943,16 +1043,28 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                   )}
                   {isApplicationLinkActionable(selectedJob) ? (
                     <button
+                      type="button"
                       onClick={() => handleOpenExternalApply(selectedJob)}
-                      className="px-5 py-2 bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] hover:from-blue-900 hover:to-teal-700 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
+                      className="min-h-[44px] md:min-h-0 px-5 py-2 bg-gradient-to-r from-[#0B2A5B] to-[#14A3A0] hover:from-blue-900 hover:to-teal-700 text-white text-[15px] md:text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
                     >
                       <span>Apply on Official Portal</span>
                       <ExternalLink className="w-3.5 h-3.5" />
                     </button>
+                  ) : (selectedJob.isExpired || selectedJob.verificationStatus === 'Expired') && isSafeHttpUrl(selectedJob.applicationUrl) ? (
+                    <a
+                      href={selectedJob.applicationUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[44px] md:min-h-0 px-5 py-2 bg-[#F7FAFD] dark:bg-[#12243B] hover:border-[#071D38] text-[#071D38] dark:text-slate-100 text-[15px] md:text-xs font-bold rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] inline-flex items-center gap-1.5 transition-colors"
+                    >
+                      <span>View Official Archive Notice</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
                   ) : (
                     <button
+                      type="button"
                       disabled
-                      className="px-5 py-2 bg-slate-300 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-xs font-bold rounded-xl cursor-not-allowed border border-slate-300 dark:border-slate-700"
+                      className="min-h-[44px] md:min-h-0 px-5 py-2 bg-slate-300 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[15px] md:text-xs font-bold rounded-xl cursor-not-allowed border border-slate-300 dark:border-slate-700"
                     >
                       <span>{selectedJob.isExpired || selectedJob.verificationStatus === 'Expired' ? 'Applications Closed' : 'Link Unavailable'}</span>
                     </button>
@@ -1030,7 +1142,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
                   Role Overview
                 </h3>
-                <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                <p className="bio-body text-slate-700 dark:text-slate-300 leading-relaxed">
                   {selectedJob.description}
                 </p>
               </div>
@@ -1166,7 +1278,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Email Address
@@ -1176,7 +1288,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                     required
                     value={applicantEmail}
                     onChange={(e) => setApplicantEmail(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none"
+                    className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none"
                   />
                 </div>
                 <div>
@@ -1188,12 +1300,12 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                     required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none"
+                    className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Highest Qualification
@@ -1201,7 +1313,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                   <select
                     value={qualification}
                     onChange={(e) => setQualification(e.target.value as any)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none"
+                    className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none"
                   >
                     <option value="B.Sc / B.Tech">B.Sc / B.Tech</option>
                     <option value="M.Sc / M.Tech">M.Sc / M.Tech</option>
@@ -1217,7 +1329,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                     value={experienceYears}
                     onChange={(e) => setExperienceYears(e.target.value)}
                     placeholder="e.g. 2 years fermentation"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none"
+                    className="w-full min-h-[44px] px-3 py-2 text-base sm:text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none"
                   />
                 </div>
               </div>
@@ -1303,21 +1415,21 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
 
               {/* Destination Preview Card */}
               <div className="p-3.5 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-500">Employer Destination:</span>
-                  <span className="font-mono text-[11px] font-bold text-[#0B2A5B] dark:text-sky-300">
+                  <span className="font-mono text-xs font-bold text-[#0B2A5B] dark:text-sky-300">
                     {destination.domain}
                   </span>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-500">Full Destination URL:</span>
-                  <span className="font-mono text-[10px] text-slate-600 dark:text-slate-400 truncate max-w-[260px]">
+                  <span className="font-mono text-xs text-slate-600 dark:text-slate-400 truncate max-w-[260px]">
                     {targetRedirectJob.applicationUrl}
                   </span>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-500">Verification Status:</span>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
                     targetRedirectJob.verificationStatus === 'Verified'
                       ? 'text-emerald-700 bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-300'
                       : 'text-amber-700 bg-amber-100 dark:bg-amber-950/60 border border-amber-300'
@@ -1344,7 +1456,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ initialTab = 'verified' }) =
                   <Lock className="w-3.5 h-3.5 text-teal-600" />
                   <span>Applicant Protection Guarantee</span>
                 </div>
-                <ul className="space-y-1 text-[11px] list-disc list-inside">
+                <ul className="space-y-1 text-xs list-disc list-inside">
                   <li>Never pay fees for applications, exams, or interview scheduling. BIO-INEXA never collects hiring charges.</li>
                   <li>BIO-INEXA is an independent platform and does not guarantee interview selection or hiring outcomes.</li>
                   <li>Verify all communications match the official employer domain ({destination.domain}).</li>

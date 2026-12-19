@@ -61,8 +61,8 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
     >
       {icon || <Inbox className="w-5 h-5" />}
     </div>
-    <h3 className="text-base font-bold text-[#13243B] dark:text-slate-100">{title}</h3>
-    <p className="mt-1.5 text-sm text-[#5A6B82] dark:text-slate-400 max-w-md leading-relaxed">
+    <h3 className="bio-h3 text-[#13243B] dark:text-slate-100">{title}</h3>
+    <p className="mt-2 text-base md:text-sm text-[#5A6B82] dark:text-slate-400 max-w-md leading-relaxed">
       {description}
     </p>
     {actionLabel && onAction && (
@@ -100,8 +100,8 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
     >
       <AlertCircle className="w-5 h-5" />
     </div>
-    <h3 className="text-base font-bold text-[#881337] dark:text-rose-200">{title}</h3>
-    <p className="mt-1.5 text-sm text-[#9F1239] dark:text-rose-300/90 max-w-md leading-relaxed">
+    <h3 className="bio-h3 text-[#881337] dark:text-rose-200">{title}</h3>
+    <p className="mt-2 text-base md:text-sm text-[#9F1239] dark:text-rose-300/90 max-w-md leading-relaxed">
       {description}
     </p>
     {onRetry && (
@@ -236,11 +236,11 @@ export const ModalShell: React.FC<ModalShellProps> = ({
       >
         <div className="flex items-start justify-between gap-4 px-5 sm:px-6 py-4 border-b border-[#E3EAF1] dark:border-[#1E334D]">
           <div className="min-w-0">
-            <h2 className="text-lg font-bold text-[#13243B] dark:text-slate-100 leading-snug">
+            <h2 className="bio-h3 text-[#13243B] dark:text-slate-100 leading-snug">
               {title}
             </h2>
             {description && (
-              <p className="mt-1 text-xs sm:text-sm text-[#5A6B82] dark:text-slate-400">
+              <p className="mt-1.5 text-[15px] md:text-sm text-[#5A6B82] dark:text-slate-400">
                 {description}
               </p>
             )}
@@ -249,7 +249,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
             type="button"
             onClick={onClose}
             aria-label={`Close ${title}`}
-            className="min-h-[36px] min-w-[36px] rounded-lg flex items-center justify-center text-[#5A6B82] hover:text-[#13243B] hover:bg-[#F0F6FA] dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-[#12243B] transition-colors cursor-pointer shrink-0"
+            className="min-h-[40px] min-w-[40px] rounded-lg flex items-center justify-center text-[#5A6B82] hover:text-[#13243B] hover:bg-[#F0F6FA] dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-[#12243B] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>

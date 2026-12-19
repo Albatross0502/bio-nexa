@@ -5,10 +5,12 @@ import {
   ExternalLink,
   Calendar,
   CheckCircle2,
+  Clock,
   FileCheck,
   Globe,
   GraduationCap,
   AlertTriangle,
+  AlertCircle,
   BookOpen,
   ClipboardList,
   Info,
@@ -27,8 +29,7 @@ import {
   extractDisplayDomain,
   getOpportunityNextSteps,
 } from '../../services/opportunities/opportunityJourneyHelpers';
-import { Badge, Button, CountryFlagBadge, NoticeBanner } from '../ui';
-import { formatCountryWithFlag } from '../../utils/countryFlags';
+import { Button, CountryFlagBadge, NoticeBanner } from '../ui';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { applyDocumentSeo, buildScholarshipDetailSeoMetadata } from '../../services/seo/seoManager';
 
@@ -70,14 +71,11 @@ export const ScholarshipDetailView: React.FC<ScholarshipDetailViewProps> = ({ sl
   );
   const portalDomain = extractDisplayDomain(scholarship.officialWebsite);
   const isClosedCycle = scholarship.applicationStatus === 'Closed (Monitor Next Cycle)';
-
-  const statusBadgeVariant =
+  const isOpenOrAppearing =
     scholarship.applicationStatus === 'Open (Check Entry Rules)' ||
-    scholarship.applicationStatus === 'Calls Appearing'
-      ? ('verified' as const)
-      : isClosedCycle
-      ? ('expired' as const)
-      : ('pending' as const);
+    scholarship.applicationStatus === 'Calls Appearing';
+  const fundingTierLabel =
+    scholarship.fundingTier === 'fully_funded' ? 'Fully Funded' : 'Partially Funded';
 
   const nextSteps = getOpportunityNextSteps({
     type: 'scholarship',
@@ -90,21 +88,21 @@ export const ScholarshipDetailView: React.FC<ScholarshipDetailViewProps> = ({ sl
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-7 animate-fade-in">
       {/* Top Breadcrumb Navigation */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E3EAF1] dark:border-[#1E334D] text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E3EAF1] dark:border-[#1E334D] text-sm md:text-xs">
         <button
           type="button"
           onClick={() => navigate('/scholarships')}
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F7A6E] dark:text-[#66DCCB] hover:underline transition-colors cursor-pointer"
+          className="min-h-[44px] md:min-h-0 inline-flex items-center gap-1.5 text-[15px] md:text-sm font-semibold text-[#0F7A6E] dark:text-[#66DCCB] hover:underline transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           <span>Back to Scholarship Directory</span>
         </button>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#5A6B82] dark:text-slate-400">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm md:text-xs text-[#5A6B82] dark:text-slate-400">
           <button
             type="button"
             onClick={() => navigate('/scholarships/masters-courses')}
-            className="font-semibold text-[#071D38] dark:text-slate-200 hover:text-[#0F7A6E] hover:underline cursor-pointer"
+            className="min-h-[36px] md:min-h-0 font-semibold text-[#071D38] dark:text-slate-200 hover:text-[#0F7A6E] hover:underline cursor-pointer"
           >
             Master&apos;s Courses Directory
           </button>
@@ -112,7 +110,7 @@ export const ScholarshipDetailView: React.FC<ScholarshipDetailViewProps> = ({ sl
           <button
             type="button"
             onClick={() => navigate('/scholarships/guidance')}
-            className="font-semibold text-[#0F7A6E] dark:text-[#66DCCB] hover:underline cursor-pointer"
+            className="min-h-[36px] md:min-h-0 font-semibold text-[#0F7A6E] dark:text-[#66DCCB] hover:underline cursor-pointer"
           >
             Document Checklist &amp; 2028 Calendar
           </button>
@@ -127,25 +125,47 @@ export const ScholarshipDetailView: React.FC<ScholarshipDetailViewProps> = ({ sl
       )}
 
       {/* Main Header Card */}
-      <header className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-6 sm:p-8 space-y-5 shadow-xs">
+      <header className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-5 sm:p-8 space-y-5 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-5">
           <div className="space-y-3 max-w-3xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="info">{scholarship.category}</Badge>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-1">
               <CountryFlagBadge country={scholarship.country} />
-              <Badge variant={scholarship.fundingTier === 'fully_funded' ? 'verified' : 'neutral'}>
-                {scholarship.fundingTier === 'fully_funded' ? 'Fully Funded' : 'Partially Funded'}
-              </Badge>
-              <Badge variant={statusBadgeVariant}>{scholarship.applicationStatus}</Badge>
+              <span aria-hidden="true" className="text-[#CBD8E4] dark:text-slate-600">|</span>
+              <span className="text-sm md:text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
+                {scholarship.category}
+              </span>
+              <span aria-hidden="true" className="text-[#5A6B82]">·</span>
+              <span className="text-sm md:text-xs font-semibold text-[#071D38] dark:text-slate-200">
+                {fundingTierLabel}
+              </span>
+              <span aria-hidden="true" className="text-[#5A6B82]">·</span>
+              <span
+                className={`inline-flex items-center gap-1.5 text-sm md:text-xs font-bold ${
+                  isOpenOrAppearing
+                    ? 'text-[#0F766E] dark:text-[#5EEAD4]'
+                    : isClosedCycle
+                      ? 'text-[#BE123C] dark:text-rose-400'
+                      : 'text-[#B45309] dark:text-[#FCD34D]'
+                }`}
+              >
+                {isOpenOrAppearing ? (
+                  <CheckCircle2 className="w-4 h-4 md:w-3.5 md:h-3.5 shrink-0" aria-hidden="true" />
+                ) : isClosedCycle ? (
+                  <AlertCircle className="w-4 h-4 md:w-3.5 md:h-3.5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Clock className="w-4 h-4 md:w-3.5 md:h-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span>{scholarship.applicationStatus}</span>
+              </span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#071D38] dark:text-white tracking-tight leading-snug">
+            <h1 className="bio-h1-page text-[#071D38] dark:text-white leading-snug">
               {scholarship.name}
             </h1>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#47586E] dark:text-slate-300">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm md:text-xs text-[#47586E] dark:text-slate-300">
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#0F7A6E]" aria-hidden="true" />
+                <ShieldCheck className="w-4 h-4 md:w-3.5 md:h-3.5 text-[#0F7A6E]" aria-hidden="true" />
                 <span>
                   Verified reference checked:{' '}
                   <strong className="text-[#071D38] dark:text-white">
@@ -154,7 +174,7 @@ export const ScholarshipDetailView: React.FC<ScholarshipDetailViewProps> = ({ sl
                 </span>
               </span>
               <span aria-hidden="true" className="hidden sm:inline">·</span>
-              <span>Cycles: {scholarship.applicationYears.join(', ')}</span>
+              <span className="tabular-nums">Cycles: {scholarship.applicationYears.join(', ')}</span>
               {scholarship.priorityTag && (
                 <>
                   <span aria-hidden="true" className="hidden sm:inline">·</span>
@@ -175,7 +195,7 @@ export const ScholarshipDetailView: React.FC<ScholarshipDetailViewProps> = ({ sl
                 })
               }
               aria-label={saved ? `Remove ${scholarship.name} from saved` : `Save ${scholarship.name}`}
-              className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer min-h-[42px] ${
+              className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border text-[15px] md:text-xs font-semibold transition-colors cursor-pointer min-h-[44px] md:min-h-[42px] ${
                 saved
                   ? 'bg-[#FFFBEB] dark:bg-amber-950/40 border-[#FDE68A] dark:border-amber-700 text-[#92400E] dark:text-amber-300'
                   : 'bg-white dark:bg-[#12243B] border-[#CBD8E4] dark:border-[#2B4566] text-[#13243B] dark:text-slate-200 hover:bg-[#F7FAFD] dark:hover:bg-[#1A3350]'
@@ -190,13 +210,13 @@ export const ScholarshipDetailView: React.FC<ScholarshipDetailViewProps> = ({ sl
                 href={scholarship.officialWebsite}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F7A6E] hover:bg-[#0C655B] text-white text-xs sm:text-sm font-semibold transition-colors min-h-[42px] shadow-xs"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F7A6E] hover:bg-[#0C655B] text-white text-[15px] md:text-sm font-semibold transition-colors min-h-[44px] md:min-h-[42px] shadow-xs"
               >
                 <span>Visit Official Portal</span>
                 <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
               </a>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#E3EAF1] dark:border-[#1E334D] bg-[#F7FAFD] dark:bg-[#12243B] text-xs text-[#47586E] dark:text-slate-300">
+              <span className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#E3EAF1] dark:border-[#1E334D] bg-[#F7FAFD] dark:bg-[#12243B] text-sm md:text-xs text-[#47586E] dark:text-slate-300">
                 <Info className="w-4 h-4 shrink-0 text-[#5A6B82]" aria-hidden="true" />
                 <span>{UNAVAILABLE_INFO_TEXT}</span>
               </span>
@@ -206,34 +226,36 @@ export const ScholarshipDetailView: React.FC<ScholarshipDetailViewProps> = ({ sl
 
         {/* Key Snapshot Strip */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-5 border-t border-[#E3EAF1] dark:border-[#1E334D]">
-          <div className="p-4 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] space-y-1">
-            <div className="text-xs font-medium text-[#5A6B82] dark:text-slate-400">
+          <div className="p-4 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] space-y-1.5">
+            <div className="text-sm md:text-xs font-medium text-[#5A6B82] dark:text-slate-400">
               Funding Coverage &amp; Amount
             </div>
-            <div className="text-sm font-bold text-[#071D38] dark:text-white leading-snug">
+            <div className="text-[15px] md:text-sm font-bold text-[#071D38] dark:text-white leading-snug">
               {scholarship.fundingAmount}
             </div>
-            <div className="text-xs text-[#47586E] dark:text-slate-300">{scholarship.fundingType}</div>
+            <div className="text-sm md:text-xs text-[#47586E] dark:text-slate-300">
+              {scholarship.fundingType}
+            </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] space-y-1">
-            <div className="text-xs font-medium text-[#5A6B82] dark:text-slate-400">
-              Eligible Degree Levels
+          <div className="p-4 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] space-y-1.5">
+            <div className="text-sm md:text-xs font-medium text-[#5A6B82] dark:text-slate-400">
+              Eligible Degree Levels &amp; Scope
             </div>
-            <div className="text-sm font-bold text-[#071D38] dark:text-white leading-snug">
+            <div className="text-[15px] md:text-sm font-bold text-[#071D38] dark:text-white leading-snug">
               {scholarship.eligibleDegreeLevels.join(' · ')}
             </div>
-            <div className="text-xs text-[#47586E] dark:text-slate-300">
-              Country / Scope: {formatCountryWithFlag(scholarship.country)}
+            <div className="pt-0.5">
+              <CountryFlagBadge country={scholarship.country} compact />
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] space-y-1">
-            <div className="text-xs font-medium text-[#5A6B82] dark:text-slate-400">
+          <div className="p-4 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] space-y-1.5">
+            <div className="text-sm md:text-xs font-medium text-[#5A6B82] dark:text-slate-400">
               Application Period &amp; Status
             </div>
             <div
-              className={`text-sm font-bold leading-snug ${
+              className={`text-[15px] md:text-sm font-bold leading-snug ${
                 isClosedCycle
                   ? 'text-[#BE123C] dark:text-rose-400'
                   : 'text-[#0F7A6E] dark:text-[#66DCCB]'
@@ -241,7 +263,7 @@ export const ScholarshipDetailView: React.FC<ScholarshipDetailViewProps> = ({ sl
             >
               {scholarship.applicationStatus}
             </div>
-            <div className="text-xs text-[#47586E] dark:text-slate-300">
+            <div className="text-sm md:text-xs text-[#47586E] dark:text-slate-300">
               {scholarship.applicationPeriod}
             </div>
           </div>
@@ -253,24 +275,31 @@ export const ScholarshipDetailView: React.FC<ScholarshipDetailViewProps> = ({ sl
         {/* Left Main Content (8 cols) */}
         <div className="lg:col-span-8 space-y-6">
           {/* 1. Overview & Country */}
-          <section className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-6 space-y-4">
+          <section className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-5 sm:p-6 space-y-4">
             <h2 className="text-lg font-bold text-[#071D38] dark:text-white flex items-center gap-2">
               <Globe className="w-5 h-5 text-[#0F7A6E]" aria-hidden="true" />
               <span>1. Scholarship Overview &amp; Country</span>
             </h2>
-            <p className="text-sm text-[#47586E] dark:text-slate-300 leading-relaxed">
+            <p className="bio-body text-[#47586E] dark:text-slate-300 leading-relaxed">
               {scholarship.overview}
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs">
-              <div className="p-3 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D]">
-                <span className="text-[#5A6B82] dark:text-slate-400 block">Country / Region</span>
-                <strong className="text-[#071D38] dark:text-white text-sm">
-                  {formatCountryWithFlag(scholarship.country)} ({scholarship.region})
-                </strong>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              <div className="p-3.5 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] space-y-1.5">
+                <span className="text-sm md:text-xs text-[#5A6B82] dark:text-slate-400 block">
+                  Country / Region
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <CountryFlagBadge country={scholarship.country} />
+                  <span className="text-sm md:text-xs text-[#5A6B82] dark:text-slate-400">
+                    ({scholarship.region})
+                  </span>
+                </div>
               </div>
-              <div className="p-3 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D]">
-                <span className="text-[#5A6B82] dark:text-slate-400 block">Scholarship Category</span>
-                <strong className="text-[#071D38] dark:text-white text-sm">
+              <div className="p-3.5 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] space-y-1.5">
+                <span className="text-sm md:text-xs text-[#5A6B82] dark:text-slate-400 block">
+                  Scholarship Category
+                </span>
+                <strong className="text-[#071D38] dark:text-white text-base md:text-sm block">
                   {scholarship.category}
                 </strong>
               </div>
@@ -432,7 +461,7 @@ export const ScholarshipDetailView: React.FC<ScholarshipDetailViewProps> = ({ sl
 
           {/* Related Master's Courses */}
           {relatedCourses.length > 0 && (
-            <section className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-6 space-y-4">
+            <section className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-5 sm:p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-lg font-bold text-[#071D38] dark:text-white flex items-center gap-2">
                   <BookOpen className="w-5 h-5 text-[#0F7A6E]" aria-hidden="true" />
@@ -441,27 +470,28 @@ export const ScholarshipDetailView: React.FC<ScholarshipDetailViewProps> = ({ sl
                 <button
                   type="button"
                   onClick={() => navigate('/scholarships/masters-courses')}
-                  className="text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB] hover:underline cursor-pointer"
+                  className="text-sm md:text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB] hover:underline cursor-pointer"
                 >
                   View all 10 Master&apos;s courses &rarr;
                 </button>
               </div>
-              <p className="text-xs text-[#47586E] dark:text-slate-300">
+              <p className="text-sm md:text-xs text-[#47586E] dark:text-slate-300">
                 These university programmes are listed in the BIO-INEXA reference guide for this destination. Always verify exact course eligibility on the latest official scholarship call.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {relatedCourses.map((course) => (
                   <div
                     key={course.id}
-                    className="p-4 rounded-xl border border-[#E3EAF1] dark:border-[#1E334D] bg-[#F7FAFD] dark:bg-[#12243B] space-y-1.5"
+                    className="p-4 rounded-xl border border-[#E3EAF1] dark:border-[#1E334D] bg-[#F7FAFD] dark:bg-[#12243B] space-y-2"
                   >
-                    <div className="text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
-                      {course.university} · {course.country}
+                    <CountryFlagBadge country={course.country} compact />
+                    <div className="text-sm md:text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
+                      {course.university}
                     </div>
-                    <div className="text-sm font-bold text-[#071D38] dark:text-white">
+                    <div className="text-base md:text-sm font-bold text-[#071D38] dark:text-white leading-snug">
                       {course.courseName}
                     </div>
-                    <div className="text-xs text-[#5A6B82] dark:text-slate-400">
+                    <div className="text-sm md:text-xs text-[#5A6B82] dark:text-slate-400">
                       {course.duration} · {course.teachingLanguage}
                     </div>
                     {course.officialWebsite ? (
@@ -469,13 +499,15 @@ export const ScholarshipDetailView: React.FC<ScholarshipDetailViewProps> = ({ sl
                         href={course.officialWebsite}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB] hover:underline pt-1"
+                        className="inline-flex items-center gap-1.5 text-sm md:text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB] hover:underline pt-1 min-h-[40px] md:min-h-0"
                       >
                         <span>Official Course Page</span>
-                        <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                        <ExternalLink className="w-3.5 h-3.5 md:w-3 md:h-3" aria-hidden="true" />
                       </a>
                     ) : (
-                      <div className="text-xs text-[#5A6B82] pt-1">{UNAVAILABLE_INFO_TEXT}</div>
+                      <div className="text-sm md:text-xs text-[#5A6B82] pt-1">
+                        {UNAVAILABLE_INFO_TEXT}
+                      </div>
                     )}
                   </div>
                 ))}
@@ -489,21 +521,21 @@ export const ScholarshipDetailView: React.FC<ScholarshipDetailViewProps> = ({ sl
           {/* Official Application Portal Card */}
           <div className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-5 space-y-4 shadow-xs">
             <div className="space-y-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#0F7A6E] dark:text-[#66DCCB] block">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#0F7A6E] dark:text-[#66DCCB] block">
                 Official Application Portal
               </span>
               <h2 className="text-base font-bold text-[#071D38] dark:text-white">
                 {isClosedCycle ? 'Monitor Official Portal' : 'Apply Directly'}
               </h2>
-              <p className="text-xs text-[#47586E] dark:text-slate-300 leading-relaxed">
+              <p className="text-sm md:text-xs text-[#47586E] dark:text-slate-300 leading-relaxed">
                 Always verify current deadlines, benefits, and eligible courses directly on the official portal. No legitimate scholarship requires payment to guarantee selection.
               </p>
             </div>
 
             {portalDomain && (
-              <div className="p-3 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] text-xs space-y-0.5">
+              <div className="p-3 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] text-sm md:text-xs space-y-0.5">
                 <span className="text-[#5A6B82] dark:text-slate-400 block">Official Domain</span>
-                <span className="bio-mono font-semibold text-[#071D38] dark:text-white">
+                <span className="bio-mono font-semibold text-[#071D38] dark:text-white break-all">
                   {portalDomain}
                 </span>
               </div>
@@ -514,13 +546,13 @@ export const ScholarshipDetailView: React.FC<ScholarshipDetailViewProps> = ({ sl
                 href={scholarship.officialWebsite}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0F7A6E] hover:bg-[#0C655B] text-white text-xs font-semibold transition-colors min-h-[42px] shadow-xs"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0F7A6E] hover:bg-[#0C655B] text-white text-[15px] md:text-xs font-semibold transition-colors min-h-[44px] md:min-h-[42px] shadow-xs"
               >
                 <span>{scholarship.officialPortalLabel}</span>
-                <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <ExternalLink className="w-4 h-4 md:w-3.5 md:h-3.5 shrink-0" aria-hidden="true" />
               </a>
             ) : (
-              <div className="p-3 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] text-xs text-[#47586E] dark:text-slate-300">
+              <div className="p-3 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] text-sm md:text-xs text-[#47586E] dark:text-slate-300">
                 {UNAVAILABLE_INFO_TEXT}
               </div>
             )}
@@ -530,10 +562,10 @@ export const ScholarshipDetailView: React.FC<ScholarshipDetailViewProps> = ({ sl
               <h3 className="text-xs font-bold uppercase tracking-wider text-[#5A6B82] dark:text-slate-400">
                 Next Steps Before Applying
               </h3>
-              <ol className="space-y-2 text-xs text-[#47586E] dark:text-slate-300">
+              <ol className="space-y-2 text-sm md:text-xs text-[#47586E] dark:text-slate-300">
                 {nextSteps.map((step) => (
                   <li key={step.step} className="flex items-start gap-2.5">
-                    <span className="w-5 h-5 rounded-full bg-[#E6F6F3] dark:bg-teal-950 text-[#0F7A6E] dark:text-[#66DCCB] font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">
+                    <span className="w-5 h-5 rounded-full bg-[#E6F6F3] dark:bg-teal-950 text-[#0F7A6E] dark:text-[#66DCCB] font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
                       {step.step}
                     </span>
                     <span>
@@ -560,11 +592,11 @@ export const ScholarshipDetailView: React.FC<ScholarshipDetailViewProps> = ({ sl
 
           {/* Important Notes */}
           <div className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-5 space-y-3">
-            <h2 className="text-sm font-bold text-[#071D38] dark:text-white flex items-center gap-2">
+            <h2 className="text-base md:text-sm font-bold text-[#071D38] dark:text-white flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-[#B45309]" aria-hidden="true" />
               <span>Important Notes</span>
             </h2>
-            <ul className="space-y-2 text-xs text-[#47586E] dark:text-slate-300 leading-relaxed">
+            <ul className="space-y-2 text-sm md:text-xs text-[#47586E] dark:text-slate-300 leading-relaxed">
               {scholarship.importantNotes.map((note, idx) => (
                 <li key={idx} className="flex items-start gap-2">
                   <span className="text-[#0F7A6E] font-bold" aria-hidden="true">
@@ -577,7 +609,7 @@ export const ScholarshipDetailView: React.FC<ScholarshipDetailViewProps> = ({ sl
           </div>
 
           {/* Verification & Disclaimer */}
-          <div className="bg-[#F7FAFD] dark:bg-[#12243B] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-5 space-y-2 text-xs text-[#47586E] dark:text-slate-300 leading-relaxed">
+          <div className="bg-[#F7FAFD] dark:bg-[#12243B] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-5 space-y-2 text-sm md:text-xs text-[#47586E] dark:text-slate-300 leading-relaxed">
             <div className="font-bold text-[#071D38] dark:text-white">
               Data Verification Notice
             </div>

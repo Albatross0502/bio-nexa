@@ -183,7 +183,13 @@ export function parseRoute(rawPath: string): ParsedRoute {
       case 'sectors':
         return { route: 'career-directory-sectors', pathname, params, queryParams };
       case 'employers':
+      case 'companies':
         return { route: 'career-directory-employers', pathname, params, queryParams };
+      case 'salary-guide':
+        return { route: 'career-directory-salary-guide', pathname, params, queryParams };
+      case 'skills':
+      case 'skills-preparation':
+        return { route: 'career-directory-skills', pathname, params, queryParams };
       case 'login':
       case 'signin':
         return { route: 'student-login', pathname, params, queryParams };
@@ -200,6 +206,9 @@ export function parseRoute(rawPath: string): ParsedRoute {
       case 'live-job-portal':
       case 'live-jobs':
         return { route: 'live-job-portal', pathname, params, queryParams };
+      case 'international-directory':
+      case 'countries':
+        return { route: 'international-directory', pathname, params, queryParams };
       case 'biotech-jobs':
         return { route: 'biotech-jobs', pathname, params, queryParams };
       case 'opportunity':
@@ -207,6 +216,7 @@ export function parseRoute(rawPath: string): ParsedRoute {
         return { route: 'opportunities', pathname, params, queryParams };
       case 'workshops':
       case 'workshop':
+      case 'events':
         return { route: 'workshops', pathname, params, queryParams };
       case 'internships':
       case 'internship':
@@ -222,7 +232,10 @@ export function parseRoute(rawPath: string): ParsedRoute {
         return { route: 'scholarships', pathname, params, queryParams };
       case 'research':
         return { route: 'research', pathname, params, queryParams };
+      case 'resources':
+        return { route: 'resources', pathname, params, queryParams };
       case 'career-guidance':
+      case 'career-guide':
       case 'guidance':
         return { route: 'career-guidance', pathname, params, queryParams };
       case 'community':

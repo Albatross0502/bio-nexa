@@ -43,6 +43,7 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
       const sector = (params.sector || '').trim();
       const location = (params.location || '').trim();
       const verificationStatus = (params.verificationStatus || '').trim();
+      const showExpired = params.includeExpired === 'false' ? false : true;
 
       const filtered = repo
         ? await repo.getJobs({
@@ -50,11 +51,12 @@ export const handler = async (event: NetlifyEvent): Promise<NetlifyResponse> => 
             sector: sector && sector !== 'all' ? sector : undefined,
             location: location && location !== 'all' ? location : undefined,
             verificationStatus: verificationStatus && verificationStatus !== 'all' ? verificationStatus : undefined,
-            onlyActive: true,
+            onlyActive: !showExpired,
             onlyApproved: true,
           })
         : SERVERLESS_JOBS.filter((job) => {
-            if (!job.isActive || !job.isApproved) return false;
+            if (!job.isApproved) return false;
+            if (!showExpired && !job.isActive) return false;
             if (sector && sector.toLowerCase() !== 'all' && !job.sector.toLowerCase().includes(sector.toLowerCase())) {
               return false;
             }

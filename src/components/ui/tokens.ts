@@ -34,14 +34,17 @@ export const BIO_TYPOGRAPHY = {
   fontSans: "'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
   fontMono: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
   h1: 'bio-h1 text-[#13243B] dark:text-slate-50',
+  h1Page: 'bio-h1-page text-[#13243B] dark:text-slate-50',
   h2: 'bio-h2 text-[#13243B] dark:text-slate-100',
   h3: 'bio-h3 text-[#13243B] dark:text-slate-100',
   h4: 'bio-h4 text-[#13243B] dark:text-slate-100',
+  cardTitle: 'bio-card-title text-[#13243B] dark:text-slate-100',
+  cardDesc: 'bio-card-desc text-[#47586E] dark:text-slate-300',
   eyebrow: 'bio-eyebrow',
   body: 'bio-body',
   bodySm: 'bio-body-sm',
   meta: 'bio-meta',
-  label: 'block text-xs font-semibold text-[#13243B] dark:text-slate-200 mb-1.5'
+  label: 'block text-sm md:text-xs font-semibold text-[#13243B] dark:text-slate-200 mb-1.5'
 } as const;
 
 export const BIO_SPACING = {
@@ -132,9 +135,9 @@ const BUTTON_VARIANT_CLASSES: Record<ButtonVariant, string> = {
 };
 
 const BUTTON_SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'min-h-[36px] px-3.5 py-1.5 text-xs gap-1.5 rounded-lg',
-  md: 'min-h-[42px] px-4 py-2.5 text-sm gap-2 rounded-xl',
-  lg: 'min-h-[48px] px-6 py-3 text-sm sm:text-base gap-2.5 rounded-xl'
+  sm: 'min-h-[44px] md:min-h-[38px] px-4 md:px-3.5 py-2 md:py-1.5 text-[15px] md:text-xs gap-1.5 rounded-xl md:rounded-lg',
+  md: 'min-h-[44px] md:min-h-[42px] px-4 py-2.5 text-[15px] md:text-sm gap-2 rounded-xl',
+  lg: 'min-h-[48px] px-6 py-3 text-base sm:text-[17px] md:text-base gap-2.5 rounded-xl'
 };
 
 export function getButtonClasses(
@@ -143,7 +146,7 @@ export function getButtonClasses(
   fullWidth = false
 ): string {
   const base =
-    'inline-flex items-center justify-center font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#26B7A5]';
+    'inline-flex items-center justify-center font-semibold whitespace-nowrap max-sm:whitespace-normal max-sm:text-center shrink-0 transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#26B7A5]';
   return [
     base,
     BUTTON_VARIANT_CLASSES[variant],
@@ -176,7 +179,7 @@ const BADGE_VARIANT_CLASSES: Record<BadgeVariant, string> = {
 };
 
 export function getBadgeVariantClasses(variant: BadgeVariant = 'neutral'): string {
-  return `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-semibold leading-none whitespace-nowrap ${BADGE_VARIANT_CLASSES[variant]}`;
+  return `inline-flex items-center gap-1.5 px-3 md:px-2.5 py-1.5 md:py-1 rounded-md border text-sm md:text-xs font-semibold leading-tight whitespace-nowrap max-sm:whitespace-normal ${BADGE_VARIANT_CLASSES[variant]}`;
 }
 
 export function mapVerificationToBadgeVariant(status?: string | null): {

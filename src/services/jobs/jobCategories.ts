@@ -143,7 +143,8 @@ export function matchesJobLifecycleTab(
   const isArchived = Boolean(
     job.isExpired || job.isClosed || job.verificationStatus === 'Expired' || job.verificationStatus === 'Rejected'
   );
-  if (lifecycle === 'active') return !isArchived;
+  const isLinkUnavailable = job.verificationStatus === 'Link Unavailable';
+  if (lifecycle === 'active') return !isArchived && !isLinkUnavailable;
   if (lifecycle === 'archived') return isArchived;
   return true;
 }

@@ -28,10 +28,15 @@ import {
   buildEmployerGoogleJobsUrl,
   SearchSuggestion
 } from '../../services/jobs/googleJobsSearch';
+import { CountryFlagBadge } from '../ui';
+import { ImportedLiveVacanciesSection } from './ImportedLiveVacanciesSection';
 
 interface GoogleJobsSearchSectionProps {
   onClose?: () => void;
   className?: string;
+  initialKeyword?: string;
+  initialDiscipline?: GoogleJobsDiscipline;
+  currentPath?: string;
 }
 
 const EMPLOYER_SECTORS: Array<'All' | EmployerPortalSector> = [
@@ -43,20 +48,38 @@ const EMPLOYER_SECTORS: Array<'All' | EmployerPortalSector> = [
 ];
 
 export const GoogleJobsSearchSection: React.FC<GoogleJobsSearchSectionProps> = ({
-  className = ''
+  className = '',
+  initialKeyword = '',
+  initialDiscipline,
+  currentPath = '',
 }) => {
-  const [selectedDiscipline, setSelectedDiscipline] = useState<GoogleJobsDiscipline>('Biotechnology');
+  const [selectedDiscipline, setSelectedDiscipline] = useState<GoogleJobsDiscipline>(
+    initialDiscipline || 'Biotechnology'
+  );
   const [location, setLocation] = useState<string>('Bengaluru');
-  const [keywords, setKeywords] = useState<string>('');
+  const [keywords, setKeywords] = useState<string>(initialKeyword);
   const [experienceLevel, setExperienceLevel] = useState<string>('all');
   const [employmentType, setEmploymentType] = useState<string>('all');
   const [remoteOnly, setRemoteOnly] = useState<boolean>(false);
   const [activeCategory, setActiveCategory] = useState<GoogleJobsSearchCategory>('all');
   const [activeEmployerSector, setActiveEmployerSector] = useState<'All' | EmployerPortalSector>('All');
 
-  // Sync URL query params if present
+  // Sync handoff props when launched from the Job Families & Degree Guide
   React.useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
+    if (initialKeyword) {
+      setKeywords(initialKeyword);
+    }
+    if (initialDiscipline) {
+      setSelectedDiscipline(initialDiscipline);
+    }
+  }, [initialKeyword, initialDiscipline]);
+
+  // Sync URL query params if present (including in-app SPA navigation)
+  React.useEffect(() => {
+    const queryString = currentPath.includes('?')
+      ? currentPath.slice(currentPath.indexOf('?'))
+      : window.location.search;
+    const params = new URLSearchParams(queryString);
     const qParam = params.get('q');
     const locParam = params.get('location') || params.get('loc');
     const discParam = params.get('discipline');
@@ -67,7 +90,7 @@ export const GoogleJobsSearchSection: React.FC<GoogleJobsSearchSectionProps> = (
     if (discParam && (GOOGLE_JOBS_DISCIPLINES as readonly string[]).includes(discParam)) {
       setSelectedDiscipline(discParam as GoogleJobsDiscipline);
     }
-  }, []);
+  }, [currentPath]);
 
   // Compute live search query and strictly encoded destination URLs
   const currentQuery = buildGoogleJobsQuery({
@@ -138,25 +161,28 @@ export const GoogleJobsSearchSection: React.FC<GoogleJobsSearchSectionProps> = (
           <h2 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-white">
             Live Biotechnology Job Discovery &amp; Official Career Portals
           </h2>
-          <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px]">
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-sm sm:text-xs">
             <div className="p-2.5 rounded-lg bg-white/10 border border-white/15">
               <div className="font-bold text-teal-300">1. BIO-INEXA Managed Board</div>
               <p className="text-slate-200/90 mt-0.5">Moderated listings stored in BIO-INEXA&apos;s database with verification logs (switch tab above).</p>
             </div>
             <div className="p-2.5 rounded-lg bg-white/10 border border-white/15">
-              <div className="font-bold text-sky-200">2. Official Employer Portals</div>
-              <p className="text-slate-200/90 mt-0.5">Direct links to verified Indian biotech, pharma &amp; CSIR/DBT recruitment pages below.</p>
+              <div className="font-bold text-sky-200">2. Imported Official Notices</div>
+              <p className="text-slate-200/90 mt-0.5">50 BRIC-RGCB, BRIC-ILS &amp; JNU notices below with live Apply links &amp; archive links.</p>
             </div>
             <div className="p-2.5 rounded-lg bg-white/10 border border-white/15">
               <div className="font-bold text-amber-200">3. Unverified External Search</div>
               <p className="text-slate-200/90 mt-0.5">Live Google Search links open third-party results not individually verified by BIO-INEXA.</p>
             </div>
           </div>
-          <p className="mt-2 text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
-            Build tailored life-science search queries for Google Search&rsquo;s native jobs view across Biotechnology, Internships, Fresher roles, Research Assistants, Pharma, Clinical Research, Molecular Biology, Bioinformatics, and Remote openings—or jump directly to verified employer career portals.
+          <p className="mt-2 text-sm sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
+            Browse the imported official notices below, jump directly to verified employer career portals, or build tailored Google Search job queries across Biotechnology, Pharma, Clinical Research, Molecular Biology, and Bioinformatics.
           </p>
         </div>
       </div>
+
+      {/* Imported Official Recruitment Notices (50 CSV Records) */}
+      <ImportedLiveVacanciesSection />
 
       {/* Interactive Search Console */}
       <div className="p-6 sm:p-8 space-y-6">
@@ -487,8 +513,9 @@ export const GoogleJobsSearchSection: React.FC<GoogleJobsSearchSectionProps> = (
                       <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
                         {portal.sector}
                       </span>
-                      <span className="text-[10px] text-slate-400 truncate">
-                        {portal.headquarters}
+                      <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 truncate">
+                        <CountryFlagBadge location={portal.headquarters} compact showName={false} />
+                        <span className="truncate">{portal.headquarters}</span>
                       </span>
                     </div>
                     <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 mt-1">

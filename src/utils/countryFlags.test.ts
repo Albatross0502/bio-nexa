@@ -20,6 +20,7 @@ test('resolves all core requested biotechnology destination countries to exact f
     ['Singapore', 'Singapore', '🇸🇬'],
     ['France', 'France', '🇫🇷'],
     ['Switzerland', 'Switzerland', '🇨🇭'],
+    ['Poland', 'Poland', '🇵🇱'],
   ];
 
   for (const [input, country, flag] of expected) {
@@ -37,6 +38,7 @@ test('infers countries accurately from city and institute locations', () => {
   assert.equal(resolveCountryFlag('', 'ETH Zurich, Lausanne').country, 'Switzerland');
   assert.equal(resolveCountryFlag('', 'OIST, Okinawa, Japan').flag, '🇯🇵');
   assert.equal(resolveCountryFlag('', 'Wellcome Sanger Institute, Cambridge, UK').country, 'UK');
+  assert.equal(resolveCountryFlag('', '1-5 February 2027, Krakow').flag, '🇵🇱');
 });
 
 test('marks multi-country global or unspecified locations explicitly as Worldwide', () => {

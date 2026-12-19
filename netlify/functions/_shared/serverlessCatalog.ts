@@ -604,8 +604,14 @@ const SERVERLESS_COURSES_RAW = [
 ];
 
 export const SERVERLESS_JOBS: ServerlessJobRecord[] = SEED_JOBS.map((j) => {
-  const isApproved = j.verificationStatus === 'Verified' || j.verificationStatus === 'Link Unavailable';
-  const isActive = j.verificationStatus !== 'Expired' && j.verificationStatus !== 'Rejected';
+  const isApproved =
+    j.isApproved !== undefined
+      ? j.isApproved
+      : j.verificationStatus === 'Verified' || j.verificationStatus === 'Link Unavailable';
+  const isActive =
+    j.isActive !== undefined
+      ? j.isActive
+      : j.verificationStatus !== 'Expired' && j.verificationStatus !== 'Rejected';
   return {
     id: j.id,
     title: j.title,

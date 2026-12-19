@@ -360,7 +360,7 @@ export const WelcomeLandingPage: React.FC<WelcomeLandingPageProps> = ({ onEnter 
               onClick={handleBioNexaEnter}
               disabled={isEntering}
               aria-label="Enter BIO-INEXA website"
-              className={`group relative inline-flex items-center justify-center gap-3 px-14 sm:px-18 md:px-22 py-4 sm:py-5 rounded-full text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-wide transition-all duration-300 cursor-pointer select-none ${
+              className={`group relative inline-flex items-center justify-center gap-3 px-10 sm:px-18 md:px-22 py-4 sm:py-5 rounded-full text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-wide transition-all duration-300 cursor-pointer select-none ${
                 isEntering
                   ? 'opacity-85 scale-95 cursor-wait'
                   : 'hover:-translate-y-1 hover:scale-[1.03] active:scale-95'
@@ -399,7 +399,7 @@ export const WelcomeLandingPage: React.FC<WelcomeLandingPageProps> = ({ onEnter 
             {/* Subtle left horizontal line */}
             <div className="h-px w-6 sm:w-16 md:w-24 bg-gradient-to-r from-transparent to-sky-300/80 flex-shrink" aria-hidden="true" />
 
-            <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="flex items-center gap-2 flex-wrap justify-center text-center">
               {/* Blue Shield with White Checkmark */}
               <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-[#1A73E8] flex items-center justify-center text-white shadow-sm flex-shrink-0">
                 <svg className="w-3 h-3 sm:w-3.5 sm:h-3.5" viewBox="0 0 20 20" fill="currentColor">
@@ -410,7 +410,7 @@ export const WelcomeLandingPage: React.FC<WelcomeLandingPageProps> = ({ onEnter 
                   />
                 </svg>
               </div>
-              <span className="text-xs sm:text-base font-semibold text-slate-700 tracking-tight whitespace-nowrap">
+              <span className="text-sm sm:text-base font-semibold text-slate-700 tracking-tight">
                 No Login Required <span className="mx-1 text-slate-400">•</span> No Registration
               </span>
             </div>
@@ -422,7 +422,7 @@ export const WelcomeLandingPage: React.FC<WelcomeLandingPageProps> = ({ onEnter 
       </div>
 
       {/* Subtle Privacy & Session Notice */}
-      <footer className="relative z-10 pb-4 px-4 text-center text-[11px] text-slate-600">
+      <footer className="relative z-10 pb-4 px-4 text-center text-sm sm:text-xs text-slate-600">
         <p>
           Informational Life Sciences Discovery Portal · Optional visit telemetry stays off by default unless enabled in{' '}
           <a

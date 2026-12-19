@@ -36,19 +36,19 @@ export const PrivacyConsentBanner: React.FC = () => {
   return (
     <aside
       aria-label="Privacy and Cookie Notice"
-      className="fixed bottom-2 left-2 right-2 sm:bottom-3 sm:left-4 sm:right-4 z-40 max-w-4xl mx-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-700 rounded-xl sm:rounded-2xl shadow-lg px-3.5 py-2.5 sm:px-4 sm:py-3 text-xs text-slate-700 dark:text-slate-300"
+      className="fixed bottom-2 left-2 right-2 sm:bottom-3 sm:left-4 sm:right-4 z-40 max-w-4xl mx-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-700 rounded-xl sm:rounded-2xl shadow-lg px-3.5 py-3 sm:px-4 sm:py-3 text-sm sm:text-xs text-slate-700 dark:text-slate-300"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div className="flex items-start gap-2.5 min-w-0">
           <div className="hidden sm:flex w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 items-center justify-center shrink-0 text-[#14A3A0]">
             <Cookie className="w-4 h-4" />
           </div>
-          <div className="space-y-0.5 min-w-0">
-            <div className="font-bold text-[11px] sm:text-xs text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+          <div className="space-y-1 min-w-0">
+            <div className="font-bold text-sm sm:text-xs text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-teal-600 shrink-0" />
               <span>Privacy &amp; Cookie Notice (India DPDP Act)</span>
             </div>
-            <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
+            <p className="text-sm sm:text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               Essential storage is used for bookmarks/theme; optional pings &amp; embeds stay <strong>off by default</strong>.{' '}
               <button
                 type="button"
@@ -73,14 +73,14 @@ export const PrivacyConsentBanner: React.FC = () => {
           <button
             type="button"
             onClick={() => handleChoice(false)}
-            className="flex-1 sm:flex-none px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-[11px] transition-colors cursor-pointer whitespace-nowrap"
+            className="flex-1 sm:flex-none min-h-[44px] sm:min-h-[36px] px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-[15px] sm:text-xs transition-colors cursor-pointer whitespace-nowrap"
           >
             Essential Only
           </button>
           <button
             type="button"
             onClick={() => handleChoice(true)}
-            className="flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg bg-[#0B2A5B] hover:bg-blue-900 text-white font-semibold text-[11px] transition-colors shadow-xs cursor-pointer whitespace-nowrap"
+            className="flex-1 sm:flex-none min-h-[44px] sm:min-h-[36px] px-4 py-2 sm:py-1.5 rounded-xl sm:rounded-lg bg-[#0B2A5B] hover:bg-blue-900 text-white font-semibold text-[15px] sm:text-xs transition-colors shadow-xs cursor-pointer whitespace-nowrap"
           >
             Accept All
           </button>

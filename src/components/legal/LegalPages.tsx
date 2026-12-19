@@ -327,8 +327,8 @@ export const LegalCompliancePage: React.FC<LegalCompliancePageProps> = ({ initia
       {/* Top Compliance Header */}
       <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 text-[#0B2A5B] dark:text-sky-300 text-[11px] font-bold uppercase tracking-wider">
-            <Scale className="w-3.5 h-3.5 text-[#14A3A0]" />
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl sm:rounded-full bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 text-[#0B2A5B] dark:text-sky-300 text-sm md:text-[11px] font-bold uppercase tracking-wider">
+            <Scale className="w-3.5 h-3.5 text-[#14A3A0] shrink-0" />
             <span>India Legal Compliance, DPDP &amp; Platform Transparency</span>
           </div>
 
@@ -382,15 +382,15 @@ export const LegalCompliancePage: React.FC<LegalCompliancePageProps> = ({ initia
                     <div className="flex items-start justify-between gap-2">
                       <span className="font-bold text-[#0B2A5B] dark:text-sky-300">{fact.question}</span>
                       {fact.requiresLegalReview && (
-                        <span className="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[9px] font-bold uppercase shrink-0">
+                        <span className="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-sm md:text-[10px] font-bold uppercase shrink-0">
                           Counsel Review
                         </span>
                       )}
                     </div>
-                    <p className="text-slate-700 dark:text-slate-300 text-[11px] leading-relaxed">
+                    <p className="text-slate-700 dark:text-slate-300 text-sm md:text-[11px] leading-relaxed">
                       <strong>Observed Reality:</strong> {fact.finding}
                     </p>
-                    <p className="text-slate-500 dark:text-slate-400 text-[11px] leading-relaxed">
+                    <p className="text-slate-500 dark:text-slate-400 text-sm md:text-[11px] leading-relaxed">
                       <strong>Statutory Note:</strong> {fact.legalImplication}
                     </p>
                   </div>
@@ -577,11 +577,11 @@ export const LegalCompliancePage: React.FC<LegalCompliancePageProps> = ({ initia
                         <tr key={row.category} className="align-top">
                           <td className="p-3 font-semibold text-slate-900 dark:text-slate-100">
                             {row.category}
-                            <span className="block font-normal text-[10px] text-slate-500 mt-0.5">
+                            <span className="block font-normal text-sm md:text-[10px] text-slate-500 mt-0.5">
                               {row.storageLocation}
                             </span>
                             {row.requiresLegalReview && (
-                              <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[9px] font-bold uppercase">
+                              <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-sm md:text-[10px] font-bold uppercase">
                                 Counsel Review Needed
                               </span>
                             )}

@@ -25,21 +25,23 @@ export const CountryFlagBadge: React.FC<CountryFlagBadgeProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 font-semibold whitespace-nowrap ${
-        compact ? 'text-[11px]' : 'text-xs'
+      className={`bio-flag-badge inline-flex items-center gap-2 font-bold whitespace-nowrap text-[#071D38] dark:text-white ${
+        compact ? 'text-[15px]' : 'text-base sm:text-[15px]'
       } ${className}`}
       title={resolved.isWorldwide ? 'Worldwide opportunity' : `${resolved.country}`}
     >
       {resolved.isWorldwide ? (
         <Globe2
-          className={`${compact ? 'w-3 h-3' : 'w-3.5 h-3.5'} text-[#0F7A6E] dark:text-[#66DCCB] shrink-0`}
+          className={`${compact ? 'w-5 h-5' : 'w-6 h-6 sm:w-7 sm:h-7'} text-[#0F7A6E] dark:text-[#66DCCB] shrink-0`}
           aria-hidden="true"
         />
       ) : (
         <span
           role="img"
           aria-label={`${resolved.country} flag`}
-          className="leading-none text-[1.05em] select-none shrink-0"
+          className={`bio-flag-emoji leading-none select-none shrink-0 ${
+            compact ? 'text-[1.45rem]' : 'text-[1.75rem]'
+          }`}
         >
           {resolved.flag}
         </span>

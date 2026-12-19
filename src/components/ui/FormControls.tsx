@@ -2,7 +2,7 @@ import React, { useId } from 'react';
 import { Search, X, ChevronDown } from 'lucide-react';
 
 const FIELD_BASE_CLASSES =
-  'w-full min-h-[44px] rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-white dark:bg-[#0D1B2E] text-sm text-[#13243B] dark:text-slate-100 placeholder:text-[#5A6B82] dark:placeholder:text-slate-400 transition-colors focus:border-[#0F7A6E] dark:focus:border-[#26B7A5] focus:outline-none focus:ring-2 focus:ring-[#26B7A5]/25 disabled:opacity-60 disabled:cursor-not-allowed';
+  'w-full min-h-[44px] rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-white dark:bg-[#0D1B2E] text-base md:text-sm text-[#13243B] dark:text-slate-100 placeholder:text-[#5A6B82] dark:placeholder:text-slate-400 transition-colors focus:border-[#0F7A6E] dark:focus:border-[#26B7A5] focus:outline-none focus:ring-2 focus:ring-[#26B7A5]/25 disabled:opacity-60 disabled:cursor-not-allowed';
 
 export interface SearchFieldProps {
   value: string;
@@ -46,7 +46,7 @@ export const SearchField: React.FC<SearchFieldProps> = ({
       {label && (
         <label
           htmlFor={fieldId}
-          className="block text-xs font-semibold text-[#13243B] dark:text-slate-200 mb-1.5"
+          className="block text-sm md:text-xs font-semibold text-[#13243B] dark:text-slate-200 mb-1.5"
         >
           {label}
         </label>
@@ -82,7 +82,7 @@ export const SearchField: React.FC<SearchFieldProps> = ({
           <button
             type="button"
             onClick={onSubmit}
-            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0F7A6E] hover:bg-[#0C655B] text-white text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0F7A6E] hover:bg-[#0C655B] text-white text-[15px] md:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
           >
             {submitLabel}
           </button>
@@ -118,7 +118,7 @@ export const TextField: React.FC<TextFieldProps> = ({
     <div className={containerClassName}>
       <label
         htmlFor={fieldId}
-        className="block text-xs font-semibold text-[#13243B] dark:text-slate-200 mb-1.5"
+        className="block text-sm md:text-xs font-semibold text-[#13243B] dark:text-slate-200 mb-1.5"
       >
         {label}
         {required && (
@@ -138,12 +138,12 @@ export const TextField: React.FC<TextFieldProps> = ({
         {...rest}
       />
       {error ? (
-        <p id={errorId} role="alert" className="mt-1.5 text-xs font-medium text-[#BE123C] dark:text-rose-400">
+        <p id={errorId} role="alert" className="mt-1.5 text-sm md:text-xs font-medium text-[#BE123C] dark:text-rose-400">
           {error}
         </p>
       ) : (
         helperText && (
-          <p id={helperId} className="mt-1.5 text-xs text-[#5A6B82] dark:text-slate-400">
+          <p id={helperId} className="mt-1.5 text-sm md:text-xs text-[#5A6B82] dark:text-slate-400">
             {helperText}
           </p>
         )
@@ -190,7 +190,7 @@ export const SelectField: React.FC<SelectFieldProps> = ({
         className={
           hideLabel
             ? 'sr-only'
-            : 'block text-xs font-semibold text-[#13243B] dark:text-slate-200 mb-1.5'
+            : 'block text-sm md:text-xs font-semibold text-[#13243B] dark:text-slate-200 mb-1.5'
         }
       >
         {label}
@@ -223,12 +223,12 @@ export const SelectField: React.FC<SelectFieldProps> = ({
         />
       </div>
       {error ? (
-        <p id={errorId} role="alert" className="mt-1.5 text-xs font-medium text-[#BE123C] dark:text-rose-400">
+        <p id={errorId} role="alert" className="mt-1.5 text-sm md:text-xs font-medium text-[#BE123C] dark:text-rose-400">
           {error}
         </p>
       ) : (
         helperText && (
-          <p className="mt-1.5 text-xs text-[#5A6B82] dark:text-slate-400">{helperText}</p>
+          <p className="mt-1.5 text-sm md:text-xs text-[#5A6B82] dark:text-slate-400">{helperText}</p>
         )
       )}
     </div>

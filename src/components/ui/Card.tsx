@@ -65,7 +65,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
         {eyebrow && <p className="bio-eyebrow mb-2">{eyebrow}</p>}
         <h2 className="bio-h2 text-[#13243B] dark:text-slate-100">{title}</h2>
         {description && (
-          <p className="mt-2 text-sm sm:text-base text-[#5A6B82] dark:text-slate-400 leading-relaxed">
+          <p className="mt-2.5 text-base text-[#5A6B82] dark:text-slate-400 leading-relaxed">
             {description}
           </p>
         )}

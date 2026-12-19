@@ -51,6 +51,17 @@
   --color-info: #0369A1;
   --color-info-bg: #F0F9FF;
 
+  /* Responsive Typography Scale (CSS clamp) */
+  --bio-text-h1: clamp(1.75rem, 1.5rem + 1.5vw, 3rem);
+  --bio-text-h1-page: clamp(1.75rem, 1.55rem + 1vw, 2.375rem);
+  --bio-text-h2: clamp(1.375rem, 1.25rem + 0.8vw, 2rem);
+  --bio-text-h3: clamp(1.125rem, 1.08rem + 0.35vw, 1.3125rem);
+  --bio-text-h4: clamp(1.0625rem, 1.02rem + 0.25vw, 1.1875rem);
+  --bio-text-card-title: clamp(1.125rem, 1.08rem + 0.3vw, 1.25rem);
+  --bio-text-card-desc: clamp(0.9375rem, 0.96rem - 0.04vw, 1rem);
+  --bio-text-body: clamp(1rem, 0.985rem + 0.08vw, 1.0625rem);
+  --bio-text-meta: clamp(0.875rem, 0.885rem - 0.03vw, 0.875rem);
+
   /* Layout & Radius Tokens */
   --bio-container-max: 80rem;
   --bio-radius-sm: 0.5rem;
@@ -113,17 +124,27 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 16px;
   color: var(--color-text);
   background-color: var(--color-surface);
   margin: 0;
   padding: 0;
-  line-height: 1.6;
+  line-height: 1.65;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+img,
+svg,
+video {
+  max-width: 100%;
 }
 
 /* ==========================================================================
@@ -154,8 +175,8 @@ body {
 }
 
 .bio-section {
-  padding-top: 3rem;
-  padding-bottom: 3rem;
+  padding-top: 2.75rem;
+  padding-bottom: 2.75rem;
 }
 
 @media (min-width: 768px) {
@@ -178,58 +199,128 @@ body {
 }
 
 .bio-h1 {
-  font-size: clamp(1.875rem, 3.6vw, 3.25rem);
+  font-size: var(--bio-text-h1);
   font-weight: 800;
-  line-height: 1.12;
+  line-height: 1.15;
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
+.bio-h1-page {
+  font-size: var(--bio-text-h1-page);
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+
 .bio-h2 {
-  font-size: clamp(1.375rem, 2.3vw, 2rem);
+  font-size: var(--bio-text-h2);
   font-weight: 700;
-  line-height: 1.22;
+  line-height: 1.24;
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
 .bio-h3 {
-  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+  font-size: var(--bio-text-h3);
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.32;
   letter-spacing: -0.01em;
 }
 
 .bio-h4 {
-  font-size: 0.9375rem;
+  font-size: var(--bio-text-h4);
   font-weight: 600;
   line-height: 1.4;
 }
 
-.bio-eyebrow {
-  font-size: 0.75rem;
+.bio-card-title {
+  font-size: var(--bio-text-card-title);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  line-height: 1.3;
-  color: var(--color-secondary-strong);
+  line-height: 1.32;
+  letter-spacing: -0.01em;
 }
 
-.bio-body {
-  font-size: 1rem;
-  line-height: 1.65;
-  color: var(--color-text);
-}
-
-.bio-body-sm {
-  font-size: 0.875rem;
+.bio-card-desc {
+  font-size: 0.9375rem;
   line-height: 1.6;
-  color: var(--color-muted);
 }
 
-.bio-meta {
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  color: var(--color-muted);
+@media (min-width: 768px) {
+  .bio-card-desc {
+    font-size: 0.875rem;
+  }
+}
+
+@layer components {
+  .bio-eyebrow {
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1.35;
+    color: var(--color-secondary-strong);
+  }
+
+  @media (min-width: 768px) {
+    .bio-eyebrow {
+      font-size: 0.75rem;
+    }
+  }
+
+  .bio-body {
+    font-size: var(--bio-text-body);
+    line-height: 1.65;
+    color: var(--color-text);
+  }
+
+  .bio-body + .bio-body,
+  .bio-prose p + p {
+    margin-top: 0.875rem;
+  }
+
+  .bio-body-sm {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--color-muted);
+  }
+
+  @media (min-width: 768px) {
+    .bio-body-sm {
+      font-size: 0.875rem;
+    }
+  }
+
+  .bio-meta {
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--color-muted);
+  }
+
+  @media (min-width: 768px) {
+    .bio-meta {
+      font-size: 0.8125rem;
+    }
+  }
+
+  /* Country flag prominence across desktop & mobile (PDF Page 15 + Phase 7) */
+  .bio-flag-badge {
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+
+  .bio-flag-emoji {
+    font-size: 1.75rem;
+    line-height: 1;
+  }
+}
+
+/* Responsive table wrapper */
+.bio-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .bio-mono {
@@ -240,6 +331,122 @@ body {
 /* Tabular numbers for scientific data, salaries, stipends & counts */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   MOBILE RESPONSIVENESS & TYPOGRAPHY SYSTEM (< 768px)
+   Enforces readable smartphone typography without altering desktop layout:
+   - Main heading: 28–32px | Section heading: 22–26px | Subheading: 18–21px
+   - Body paragraph: 16–17px | Card heading: 18–20px | Card desc: 15–16px
+   - Nav: 15–16px | Buttons: 15–17px | Small info: 14px minimum
+   ========================================================================== */
+@media (max-width: 767.98px) {
+  :root {
+    --text-xs: 0.875rem;
+    --text-xs--line-height: 1.45;
+    --text-sm: 0.9375rem;
+    --text-sm--line-height: 1.55;
+  }
+
+  main {
+    overflow-wrap: break-word;
+  }
+
+  main h1:not(.sr-only) {
+    font-size: clamp(1.75rem, 1.62rem + 0.7vw, 2rem);
+    line-height: 1.18;
+  }
+
+  main h2:not(article h2):not([role="dialog"] h2) {
+    font-size: clamp(1.375rem, 1.25rem + 0.7vw, 1.625rem);
+    line-height: 1.24;
+  }
+
+  main h3:not(article h3) {
+    font-size: clamp(1.125rem, 1.08rem + 0.4vw, 1.3125rem);
+    line-height: 1.32;
+  }
+
+  main article h2,
+  main article h3,
+  main .bio-card-title,
+  main h2 button,
+  main h3 button,
+  main button.bio-card-title {
+    font-size: clamp(1.125rem, 1.08rem + 0.3vw, 1.25rem);
+    line-height: 1.32;
+  }
+
+  /* Normal paragraphs >= 16px on mobile; card descriptions 15-16px */
+  main p:not(article p):not(.bio-card-desc):not(.bio-eyebrow):not(.bio-meta):not([class*="tracking-[0.1"]) {
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+
+  main article p,
+  main .bio-card-desc {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+
+  /* Ensure small utility classes never render below 14px on mobile */
+  main .text-\[9px\]:not(kbd):not([data-bio-avatar]),
+  main .text-\[10px\]:not(kbd):not([data-bio-avatar]),
+  main .text-\[11px\]:not(kbd):not([data-bio-avatar]),
+  main .text-\[12px\],
+  main .text-\[13px\],
+  footer .text-\[9px\],
+  footer .text-\[10px\],
+  footer .text-\[11px\],
+  aside .text-\[10px\],
+  aside .text-\[11px\],
+  #mobile-nav-drawer .text-\[11px\] {
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  /* Mobile button readability (15–17px) while preserving card-title & icon buttons */
+  main button:not(h1 button):not(h2 button):not(h3 button):not(.bio-card-title):not([aria-label*="Close"]):not([aria-label*="Bookmark"]):not([aria-label*="Save"]):not([aria-label*="Clear"]),
+  main a.inline-flex:not(.bio-meta):not([class*="text-sm"]),
+  aside button {
+    font-size: 0.9375rem;
+  }
+
+  /* Mobile form inputs >= 16px to preserve readability and prevent iOS zoom */
+  main input:not([type="checkbox"]):not([type="radio"]),
+  main select,
+  main textarea,
+  footer input {
+    font-size: 1rem;
+  }
+
+  /* Mobile table readability (>= 14px) and horizontal overflow safety */
+  main table,
+  main table th,
+  main table td {
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  main table th,
+  main table td {
+    padding: 0.65rem 0.75rem;
+  }
+
+  /* Prevent single long label or whitespace-nowrap block from forcing page scroll at 320px */
+  main button,
+  main a.inline-flex {
+    max-width: 100%;
+  }
+
+  @media (max-width: 479.98px) {
+    main button.whitespace-nowrap,
+    main a.whitespace-nowrap,
+    main table td.whitespace-nowrap,
+    main table th.whitespace-nowrap {
+      white-space: normal;
+    }
+  }
 }
 
 /* Surface primitives */

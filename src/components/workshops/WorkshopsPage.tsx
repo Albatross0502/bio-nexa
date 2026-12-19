@@ -1,29 +1,27 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
+  ArrowRight,
   Calendar,
+  Compass,
   Filter,
-  Sparkles,
   ShieldCheck,
   Plus,
   X,
   AlertCircle,
   CheckCircle2,
   Clock,
-  Building2,
-  MapPin,
-  ExternalLink,
-  FlaskConical,
   RotateCcw
 } from 'lucide-react';
 import { WorkshopCard, UnifiedWorkshop } from './WorkshopCard';
 import { WorkshopDetailModal } from './WorkshopDetailModal';
+import { Workshops2027SnapshotSection } from './Workshops2027SnapshotSection';
+import { WorkshopTrainingProvidersSection } from './WorkshopTrainingProvidersSection';
+import { WORKSHOPS_2027_SNAPSHOT_ENTRIES } from '../../data/workshops2027Snapshot';
 import { useApp } from '../../context/AppContext';
 import { bionexaApi } from '../../services/api/bionexaApiClient';
 import {
-  INDIAN_TRAINING_PROVIDERS,
   PDF_WORKSHOP_SUBJECT_CATEGORIES,
   WORKSHOP_CATEGORIES,
-  WORKSHOP_TRAINING_TOPICS,
   extractWorkshopCategories,
   extractWorkshopLocations,
   extractWorkshopProviders,
@@ -34,14 +32,15 @@ import {
   normalizeWorkshopFormat,
   normalizeWorkshopStatus,
   validateWorkshopRegistrationUrl,
-  type TrainingProviderGroup
 } from '../../services/workshops/workshopHelpers';
 import {
   sortWorkshops,
   type WorkshopSortOption
 } from '../../services/opportunities/opportunitySortHelpers';
-import { Badge, Button, CountryFlagBadge, EmptyState, ErrorState, LoadingState, SearchField } from '../ui';
+import { Badge, Button, EmptyState, ErrorState, LoadingState, SearchField } from '../ui';
 import { extractUniqueCountries, formatCountryWithFlag, resolveCountryFlag } from '../../utils/countryFlags';
+
+export type WorkshopsPageTab = 'registry' | 'snapshot-2027' | 'providers';
 
 const WORKSHOP_EVENT_TYPES = [
   'Workshop',
@@ -76,6 +75,17 @@ function matchesWorkshopEventType(ws: UnifiedWorkshop, eventType: string): boole
 export const WorkshopsPage: React.FC = () => {
   const { isItemSaved, toggleSaveItem, addToast } = useApp();
 
+  const [activeTab, setActiveTab] = useState<WorkshopsPageTab>(() => {
+    const tabParam = new URLSearchParams(window.location.search).get('tab')?.toLowerCase();
+    if (tabParam === '2027' || tabParam === 'snapshot-2027' || tabParam === 'snapshot') {
+      return 'snapshot-2027';
+    }
+    if (tabParam === 'providers' || tabParam === 'institutes' || tabParam === 'skills') {
+      return 'providers';
+    }
+    return 'registry';
+  });
+
   const [workshops, setWorkshops] = useState<UnifiedWorkshop[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -90,8 +100,6 @@ export const WorkshopsPage: React.FC = () => {
   const [availabilityFilter, setAvailabilityFilter] = useState<string>('all');
   const [includeExpired, setIncludeExpired] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<WorkshopSortOption>('upcoming');
-  const [providerGroupFilter, setProviderGroupFilter] = useState<'All' | TrainingProviderGroup>('All');
-  const [showSkillsMatrix, setShowSkillsMatrix] = useState<boolean>(false);
   const WORKSHOPS_PAGE_SIZE = 12;
   const [visibleCount, setVisibleCount] = useState<number>(WORKSHOPS_PAGE_SIZE);
   const [selectedWorkshop, setSelectedWorkshop] = useState<UnifiedWorkshop | null>(null);
@@ -121,17 +129,95 @@ export const WorkshopsPage: React.FC = () => {
     loadWorkshops();
   }, [loadWorkshops]);
 
-  // Support deep link ?id=<workshopId>
+  // Support deep links ?id=<workshopId> and ?tab=2027|providers
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get('tab')?.toLowerCase();
+    if (tabParam === '2027' || tabParam === 'snapshot-2027' || tabParam === 'snapshot') {
+      setActiveTab('snapshot-2027');
+    } else if (tabParam === 'providers' || tabParam === 'institutes' || tabParam === 'skills') {
+      setActiveTab('providers');
+    }
     const idParam = params.get('id');
     if (idParam && workshops.length > 0) {
       const match = workshops.find((w) => w.id.toLowerCase() === idParam.toLowerCase());
       if (match) {
+        setActiveTab('registry');
         setSelectedWorkshop(match);
       }
     }
   }, [workshops]);
+
+  const handleSwitchTab = useCallback((tab: WorkshopsPageTab) => {
+    setActiveTab(tab);
+    const params = new URLSearchParams(window.location.search);
+    if (tab === 'registry') params.delete('tab');
+    else if (tab === 'snapshot-2027') params.set('tab', '2027');
+    else params.set('tab', 'providers');
+    const qs = params.toString();
+    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}`;
+    window.history.replaceState({}, '', nextUrl);
+  }, []);
+
+  const handleSearchRegistryFromChild = useCallback(
+    (query: string) => {
+      setFormatFilter('all');
+      setStatusFilter('all');
+      setCategoryFilter('all');
+      setProviderFilter('all');
+      setLocationFilter('all');
+      setCountryFilter('all');
+      setEventTypeFilter('all');
+      setAvailabilityFilter('all');
+      setSearchQuery(query);
+      const activeMatches = filterWorkshops(workshops, {
+        includeExpired: false,
+        search: query,
+      });
+      if (activeMatches.length === 0) {
+        const allMatches = filterWorkshops(workshops, {
+          includeExpired: true,
+          search: query,
+        });
+        if (allMatches.length > 0) {
+          setIncludeExpired(true);
+        }
+      }
+      handleSwitchTab('registry');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [workshops, handleSwitchTab]
+  );
+
+  const handleSelectSubjectFromChild = useCallback(
+    (subject: string) => {
+      setFormatFilter('all');
+      setStatusFilter('all');
+      setProviderFilter('all');
+      setLocationFilter('all');
+      setCountryFilter('all');
+      setEventTypeFilter('all');
+      setAvailabilityFilter('all');
+      setSearchQuery('');
+      setCategoryFilter(subject);
+      const activeMatches = filterWorkshops(workshops, {
+        category: subject,
+        includeExpired: false,
+      });
+      if (activeMatches.length === 0) {
+        const allMatches = filterWorkshops(workshops, {
+          category: subject,
+          includeExpired: true,
+        });
+        if (allMatches.length > 0) {
+          setIncludeExpired(true);
+        }
+      }
+      handleSwitchTab('registry');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [workshops, handleSwitchTab]
+  );
 
   const availableCategories = useMemo(() => {
     const rawCats = extractWorkshopCategories(workshops);
@@ -157,11 +243,6 @@ export const WorkshopsPage: React.FC = () => {
       })),
     [workshops]
   );
-
-  const filteredDirectoryProviders = useMemo(() => {
-    if (providerGroupFilter === 'All') return INDIAN_TRAINING_PROVIDERS;
-    return INDIAN_TRAINING_PROVIDERS.filter((p) => p.group === providerGroupFilter);
-  }, [providerGroupFilter]);
 
   // Filtered workshops — always sort active/upcoming/ongoing sessions before expired/completed
   const filteredWorkshops = useMemo(() => {
@@ -341,47 +422,54 @@ export const WorkshopsPage: React.FC = () => {
     <div className="min-h-screen bg-[#F7FAFD] dark:bg-[#081322] py-6 sm:py-8">
       <div className="bio-container space-y-6">
         {/* Hero Banner */}
-        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#071D38] via-[#0F2F54] to-[#12385A] border border-[#1B426B] text-white p-6 sm:p-8 shadow-sm">
+        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#071D38] via-[#0F2F54] to-[#12385A] border border-[#1B426B] text-white p-5 sm:p-8 shadow-sm">
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="max-w-3xl space-y-3.5">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-white/10 border border-white/15 text-[#66DCCB] text-xs font-semibold">
-                <Sparkles className="w-3.5 h-3.5 text-[#66DCCB]" aria-hidden="true" />
-                <span>National Biotechnology Skill Bootcamps &amp; Hands-on Training</span>
-              </div>
+            <div className="max-w-3xl space-y-3">
+              <p className="bio-eyebrow text-xs font-bold uppercase tracking-[0.08em] text-[#66DCCB]">
+                BIO-INEXA Biotechnology Skill Bootcamps, Training &amp; 2027 Events
+              </p>
 
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white">
-                Biotech Workshops &amp; Laboratory Training
+              <h1 className="bio-h1-page font-extrabold tracking-tight text-white">
+                Biotech Workshops &amp; 2027 Events Directory
               </h1>
 
-              <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
-                Practical wet-lab and computational biology training programs organized by India&apos;s premier institutions (CSIR-IGIB, IISc, Biocon Academy, DBT-BIRAC, NCBS, RGCB).
+              <p className="bio-body text-slate-200 leading-relaxed">
+                Verified institutional sessions (CSIR-IGIB, IISc, Biocon Academy, DBT-BIRAC, NCBS, RGCB), the December 2026 global 2027 workshops calendar, and 18 official Indian &amp; online training portals.
               </p>
 
               {/* Quick Metrics */}
-              <div className="pt-1 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-200">
+              <div className="pt-1 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm md:text-xs text-slate-200">
                 <div>
-                  <strong className="text-white text-sm sm:text-base font-mono font-bold mr-1">{stats.total}</strong>
-                  <span>Published Programs</span>
+                  <strong className="text-white text-base font-mono tabular-nums font-bold mr-1">
+                    {WORKSHOPS_2027_SNAPSHOT_ENTRIES.length}
+                  </strong>
+                  <span>2027 Events Tracked</span>
                 </div>
                 <span className="hidden sm:inline text-white/30" aria-hidden="true">·</span>
                 <div>
-                  <strong className="text-[#66DCCB] text-sm sm:text-base font-mono font-bold mr-1">{stats.active}</strong>
-                  <span>Active Sessions</span>
+                  <strong className="text-[#66DCCB] text-base font-mono tabular-nums font-bold mr-1">
+                    {stats.total}
+                  </strong>
+                  <span>Saved Registry Sessions</span>
                 </div>
                 <span className="hidden sm:inline text-white/30" aria-hidden="true">·</span>
                 <div>
-                  <strong className="text-white text-sm sm:text-base font-mono font-bold mr-1">{stats.offline}</strong>
+                  <strong className="text-white text-base font-mono tabular-nums font-bold mr-1">
+                    {stats.offline}
+                  </strong>
                   <span>In-Person Wet Labs</span>
                 </div>
                 <span className="hidden sm:inline text-white/30" aria-hidden="true">·</span>
                 <div>
-                  <strong className="text-white text-sm sm:text-base font-mono font-bold mr-1">{stats.online}</strong>
+                  <strong className="text-white text-base font-mono tabular-nums font-bold mr-1">
+                    {stats.online}
+                  </strong>
                   <span>Live Virtual Bootcamps</span>
                 </div>
               </div>
             </div>
 
-            <div className="shrink-0">
+            <div className="shrink-0 w-full sm:w-auto">
               <Button
                 type="button"
                 variant="accent"
@@ -393,12 +481,114 @@ export const WorkshopsPage: React.FC = () => {
                   setIsSubmitModalOpen(true);
                 }}
                 leadingIcon={<Plus className="w-4 h-4" />}
+                className="w-full sm:w-auto"
               >
                 Submit Workshop
               </Button>
             </div>
           </div>
         </section>
+
+        {/* Segmented 3-Tab Mode Switcher */}
+        <div
+          role="tablist"
+          aria-label="Workshops directory view mode"
+          className="inline-flex flex-col sm:flex-row w-full sm:w-auto items-stretch sm:items-center gap-1 p-1 rounded-xl bg-[#F0F6FA] dark:bg-[#0D1B2E] border border-[#E3EAF1] dark:border-[#1E334D] text-[15px] md:text-xs"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'registry'}
+            onClick={() => handleSwitchTab('registry')}
+            className={`min-h-[44px] md:min-h-[36px] px-4 py-2 rounded-lg font-semibold transition-all text-left sm:text-center whitespace-nowrap cursor-pointer ${
+              activeTab === 'registry'
+                ? 'bg-white dark:bg-[#12243B] text-[#071D38] dark:text-white shadow-2xs'
+                : 'text-[#5A6B82] dark:text-slate-400 hover:text-[#071D38] dark:hover:text-white'
+            }`}
+          >
+            Verified Registry (<span className="tabular-nums">{stats.total}</span>)
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'snapshot-2027'}
+            onClick={() => handleSwitchTab('snapshot-2027')}
+            className={`min-h-[44px] md:min-h-[36px] px-4 py-2 rounded-lg font-semibold transition-all flex items-center justify-start sm:justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
+              activeTab === 'snapshot-2027'
+                ? 'bg-[#071D38] text-white shadow-2xs'
+                : 'text-[#5A6B82] dark:text-slate-400 hover:text-[#071D38] dark:hover:text-[#66DCCB]'
+            }`}
+          >
+            <Compass className="w-4 h-4 md:w-3.5 md:h-3.5 text-[#26B7A5]" aria-hidden="true" />
+            <span>
+              2027 Workshops &amp; Events (<span className="tabular-nums">{WORKSHOPS_2027_SNAPSHOT_ENTRIES.length}</span>)
+            </span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'providers'}
+            onClick={() => handleSwitchTab('providers')}
+            className={`min-h-[44px] md:min-h-[36px] px-4 py-2 rounded-lg font-semibold transition-all text-left sm:text-center whitespace-nowrap cursor-pointer ${
+              activeTab === 'providers'
+                ? 'bg-white dark:bg-[#12243B] text-[#071D38] dark:text-white shadow-2xs'
+                : 'text-[#5A6B82] dark:text-slate-400 hover:text-[#071D38] dark:hover:text-white'
+            }`}
+          >
+            Indian Institutes, Skills &amp; Portals
+          </button>
+        </div>
+
+        {activeTab === 'snapshot-2027' ? (
+          <Workshops2027SnapshotSection
+            onOpenProvidersTab={() => handleSwitchTab('providers')}
+            onSearchVerifiedRegistry={handleSearchRegistryFromChild}
+          />
+        ) : activeTab === 'providers' ? (
+          <WorkshopTrainingProvidersSection
+            onSelectSubjectInRegistry={handleSelectSubjectFromChild}
+            onSearchInRegistry={handleSearchRegistryFromChild}
+          />
+        ) : (
+          <>
+            {/* Distinction Banner: Verified DB Listings vs 2027 Snapshot vs Providers */}
+            <div className="p-4 sm:p-5 bg-[#EDF6FF] dark:bg-[#0F233D] rounded-2xl border border-[#CFE5FC] dark:border-[#1D3E66] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex items-start sm:items-center gap-3.5">
+                <div className="w-10 h-10 rounded-xl bg-[#071D38] text-white flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-4 h-4 text-[#66DCCB]" aria-hidden="true" />
+                </div>
+                <div>
+                  <div className="text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB] mb-0.5">
+                    Verified BIO-INEXA Registry · Moderated Institutional Sessions
+                  </div>
+                  <div className="bio-card-title text-sm font-bold text-[#071D38] dark:text-white">
+                    Explore open &amp; upcoming 2027 workshops across India, Europe, UK &amp; USA
+                  </div>
+                  <p className="bio-card-desc text-[#47586E] dark:text-slate-300 mt-0.5 leading-relaxed">
+                    Browse the 17 December 2026 workshop calendar (7 open or opening soon events plus Indian student alerts for IISER Pune, IndiaBioscience &amp; BioClues) or explore 18 Indian training portals.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <Button
+                  variant="navy"
+                  size="sm"
+                  onClick={() => handleSwitchTab('snapshot-2027')}
+                  trailingIcon={<ArrowRight className="w-3.5 h-3.5" />}
+                  className="w-full sm:w-auto"
+                >
+                  Open 2027 Workshops &amp; Events ({WORKSHOPS_2027_SNAPSHOT_ENTRIES.length})
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => handleSwitchTab('providers')}
+                  className="w-full sm:w-auto"
+                >
+                  18 Institutes &amp; Skills
+                </Button>
+              </div>
+            </div>
 
         {/* Filters & Search Toolbar */}
         <div className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-4 sm:p-6 shadow-[0_1px_2px_rgba(7,29,56,0.04)] space-y-5">
@@ -418,7 +608,7 @@ export const WorkshopsPage: React.FC = () => {
                 aria-label="Sort workshops"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as WorkshopSortOption)}
-                className="min-h-[44px] px-3.5 py-2 text-xs font-semibold rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#071D38] dark:text-slate-100 focus:outline-none focus:border-[#0F7A6E]"
+                className="min-h-[44px] w-full sm:w-auto px-3.5 py-2 text-base md:text-xs font-semibold rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#071D38] dark:text-slate-100 focus:outline-none focus:border-[#0F7A6E]"
               >
                 <option value="upcoming">Sort: Upcoming First</option>
                 <option value="deadline">Sort: Soonest Deadline</option>
@@ -441,7 +631,7 @@ export const WorkshopsPage: React.FC = () => {
           </div>
 
           {/* Format & Lifecycle Status Filter Row */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[#E3EAF1] dark:border-[#1E334D] text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[#E3EAF1] dark:border-[#1E334D] text-[15px] md:text-xs">
             {/* Format Filter */}
             <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter workshops by delivery format">
               <span className="text-[#5A6B82] dark:text-slate-400 font-semibold mr-1 flex items-center gap-1">
@@ -458,7 +648,7 @@ export const WorkshopsPage: React.FC = () => {
                   key={f.id}
                   type="button"
                   onClick={() => setFormatFilter(f.id as 'all' | 'Online' | 'Offline' | 'Hybrid')}
-                  className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer min-h-[34px] ${
+                  className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer min-h-[40px] md:min-h-[34px] text-[15px] md:text-xs ${
                     formatFilter === f.id
                       ? 'bg-[#071D38] text-white dark:bg-[#12385A]'
                       : 'bg-[#F0F6FA] dark:bg-[#12243B] text-[#13243B] dark:text-slate-300 hover:bg-[#E3EAF1] dark:hover:bg-[#1A3352]'
@@ -482,7 +672,7 @@ export const WorkshopsPage: React.FC = () => {
                   key={s.id}
                   type="button"
                   onClick={() => setStatusFilter(s.id as 'all' | 'upcoming' | 'ongoing' | 'completed')}
-                  className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer min-h-[34px] ${
+                  className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer min-h-[40px] md:min-h-[34px] text-[15px] md:text-xs ${
                     statusFilter === s.id
                       ? 'bg-[#0F7A6E] text-white'
                       : 'bg-[#F0F6FA] dark:bg-[#12243B] text-[#13243B] dark:text-slate-300 hover:bg-[#E3EAF1] dark:hover:bg-[#1A3352]'
@@ -500,7 +690,7 @@ export const WorkshopsPage: React.FC = () => {
                 aria-label="Filter by subject domain"
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="min-h-[40px] px-3 py-2 rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 font-medium focus:outline-none focus:border-[#0F7A6E]"
+                className="min-h-[44px] md:min-h-[40px] px-3 py-2 text-base md:text-xs rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 font-medium focus:outline-none focus:border-[#0F7A6E]"
               >
                 <option value="all">All 10 Subject Domains</option>
                 {availableCategories.map((cat) => (
@@ -515,7 +705,7 @@ export const WorkshopsPage: React.FC = () => {
                 aria-label="Filter by event type"
                 value={eventTypeFilter}
                 onChange={(e) => setEventTypeFilter(e.target.value)}
-                className="min-h-[40px] px-3 py-2 rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 font-medium focus:outline-none focus:border-[#0F7A6E]"
+                className="min-h-[44px] md:min-h-[40px] px-3 py-2 text-base md:text-xs rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 font-medium focus:outline-none focus:border-[#0F7A6E]"
               >
                 <option value="all">All Event Types</option>
                 {WORKSHOP_EVENT_TYPES.map((evType) => (
@@ -531,7 +721,7 @@ export const WorkshopsPage: React.FC = () => {
                   aria-label="Filter by country"
                   value={countryFilter}
                   onChange={(e) => setCountryFilter(e.target.value)}
-                  className="min-h-[40px] px-3 py-2 rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 font-medium focus:outline-none focus:border-[#0F7A6E]"
+                  className="min-h-[44px] md:min-h-[40px] px-3 py-2 text-base md:text-xs rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 font-medium focus:outline-none focus:border-[#0F7A6E]"
                 >
                   <option value="all">All Countries</option>
                   {availableCountries.map((countryName) => (
@@ -548,7 +738,7 @@ export const WorkshopsPage: React.FC = () => {
                   aria-label="Filter by organizer"
                   value={providerFilter}
                   onChange={(e) => setProviderFilter(e.target.value)}
-                  className="min-h-[40px] px-3 py-2 rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 font-medium focus:outline-none focus:border-[#0F7A6E]"
+                  className="min-h-[44px] md:min-h-[40px] px-3 py-2 text-base md:text-xs rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 font-medium focus:outline-none focus:border-[#0F7A6E]"
                 >
                   <option value="all">All Organizers</option>
                   {availableProviders.map((prov) => (
@@ -565,7 +755,7 @@ export const WorkshopsPage: React.FC = () => {
                   aria-label="Filter by location"
                   value={locationFilter}
                   onChange={(e) => setLocationFilter(e.target.value)}
-                  className="min-h-[40px] px-3 py-2 rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 font-medium focus:outline-none focus:border-[#0F7A6E]"
+                  className="min-h-[44px] md:min-h-[40px] px-3 py-2 text-base md:text-xs rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 font-medium focus:outline-none focus:border-[#0F7A6E]"
                 >
                   <option value="all">All Venues / Cities</option>
                   {availableLocations.map((loc) => (
@@ -581,7 +771,7 @@ export const WorkshopsPage: React.FC = () => {
                 aria-label="Filter by seat availability"
                 value={availabilityFilter}
                 onChange={(e) => setAvailabilityFilter(e.target.value)}
-                className="min-h-[40px] px-3 py-2 rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 font-medium focus:outline-none focus:border-[#0F7A6E]"
+                className="min-h-[44px] md:min-h-[40px] px-3 py-2 text-base md:text-xs rounded-xl border border-[#CBD8E4] dark:border-[#2B4566] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 font-medium focus:outline-none focus:border-[#0F7A6E]"
               >
                 <option value="all">All Seat Availability</option>
                 <option value="open">Open Registration</option>
@@ -590,7 +780,7 @@ export const WorkshopsPage: React.FC = () => {
                 <option value="closed">Closed</option>
               </select>
 
-              <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-[#E3EAF1] dark:border-[#1E334D] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-200 font-medium cursor-pointer select-none min-h-[40px]">
+              <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-[#E3EAF1] dark:border-[#1E334D] bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-200 font-medium cursor-pointer select-none min-h-[44px] md:min-h-[40px] text-[15px] md:text-xs">
                 <input
                   type="checkbox"
                   checked={includeExpired}
@@ -600,75 +790,6 @@ export const WorkshopsPage: React.FC = () => {
                 <span>Show expired ({stats.expired})</span>
               </label>
             </div>
-          </div>
-
-          {/* 10 Canonical Biotechnology Subject Categories + Toggleable 25 Lab Skills Guide */}
-          <div className="pt-3 border-t border-[#E3EAF1] dark:border-[#1E334D] space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-bold text-[#071D38] dark:text-sky-300 flex items-center gap-1.5">
-                <FlaskConical className="w-3.5 h-3.5 text-[#0F7A6E] dark:text-[#66DCCB]" aria-hidden="true" />
-                <span>Browse by 10 Biotechnology Training Subject Domains</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => setShowSkillsMatrix((v) => !v)}
-                className="text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB] hover:underline cursor-pointer"
-              >
-                {showSkillsMatrix ? 'Hide 25 Core Lab & Computational Skills' : 'Explore 25 Core Lab & Computational Skills'}
-              </button>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => setCategoryFilter('all')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer border ${
-                  categoryFilter === 'all'
-                    ? 'bg-[#071D38] text-white border-[#071D38] dark:bg-[#12385A] dark:border-[#12385A]'
-                    : 'bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-300 border-[#E3EAF1] dark:border-[#1E334D] hover:border-[#26B7A5]'
-                }`}
-              >
-                All Domains
-              </button>
-              {PDF_WORKSHOP_SUBJECT_CATEGORIES.map((subject) => (
-                <button
-                  key={subject}
-                  type="button"
-                  onClick={() => setCategoryFilter(categoryFilter === subject ? 'all' : subject)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer border ${
-                    categoryFilter === subject
-                      ? 'bg-[#0F7A6E] text-white border-[#0F7A6E]'
-                      : 'bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-300 border-[#E3EAF1] dark:border-[#1E334D] hover:border-[#26B7A5]'
-                  }`}
-                >
-                  {subject}
-                </button>
-              ))}
-            </div>
-
-            {showSkillsMatrix && (
-              <div className="p-4 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] space-y-2.5">
-                <p className="text-xs text-[#5A6B82] dark:text-slate-300">
-                  Select a hands-on biotechnology technique to search matching saved workshops, or use the official Indian training provider portals below to check upcoming schedules.
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {WORKSHOP_TRAINING_TOPICS.map((topic) => (
-                    <button
-                      key={topic.skill}
-                      type="button"
-                      onClick={() => {
-                        setSearchQuery(topic.searchHint);
-                        setCategoryFilter('all');
-                      }}
-                      className="px-2.5 py-1 rounded-lg text-xs font-medium bg-white dark:bg-[#0D1B2E] border border-[#CBD8E4] dark:border-[#2B4566] text-[#13243B] dark:text-slate-200 hover:border-[#0F7A6E] hover:text-[#0F7A6E] dark:hover:text-[#66DCCB] transition-colors cursor-pointer"
-                      title={`Domain: ${topic.subjectCategory}`}
-                    >
-                      {topic.skill}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         </div>
 
@@ -708,13 +829,38 @@ export const WorkshopsPage: React.FC = () => {
           />
         ) : filteredWorkshops.length === 0 ? (
           !hasActiveFilters && !includeExpired && stats.expired > 0 ? (
-            <EmptyState
-              icon={<Calendar className="w-6 h-6" />}
-              title="No Currently Open Workshops"
-              description={`All ${stats.expired} published workshop sessions currently in the directory have passed their registration dates. You can inspect past sessions for reference or check official Indian training provider portals below.`}
-              actionLabel={`Show ${stats.expired} Past / Completed Workshops`}
-              onAction={() => setIncludeExpired(true)}
-            />
+            <div className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-6 sm:p-10 text-center space-y-4">
+              <div className="w-12 h-12 rounded-2xl bg-[#F0F6FA] dark:bg-[#12243B] text-[#0F7A6E] dark:text-[#66DCCB] flex items-center justify-center mx-auto">
+                <Calendar className="w-6 h-6" aria-hidden="true" />
+              </div>
+              <div className="space-y-1.5 max-w-xl mx-auto">
+                <h2 className="bio-h3 text-[#071D38] dark:text-white">
+                  No Currently Active Registry Sessions
+                </h2>
+                <p className="bio-body text-[#47586E] dark:text-slate-300 leading-relaxed">
+                  All {stats.expired} saved sessions in the moderated database have passed their 2026 registration dates. Browse the 2027 Workshops &amp; Events calendar or inspect past reference sessions below.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                <Button
+                  type="button"
+                  variant="navy"
+                  size="md"
+                  onClick={() => handleSwitchTab('snapshot-2027')}
+                  trailingIcon={<ArrowRight className="w-4 h-4" />}
+                >
+                  Open 2027 Workshops &amp; Events ({WORKSHOPS_2027_SNAPSHOT_ENTRIES.length})
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  onClick={() => setIncludeExpired(true)}
+                >
+                  Show {stats.expired} Past / Completed Workshops
+                </Button>
+              </div>
+            </div>
           ) : (
             <EmptyState
               icon={<Calendar className="w-6 h-6" />}
@@ -763,114 +909,8 @@ export const WorkshopsPage: React.FC = () => {
             )}
           </div>
         )}
-
-        {/* Indian Biotechnology Training Providers & Official Portals Reference Directory */}
-        <section
-          aria-labelledby="training-providers-directory-heading"
-          className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-5"
-        >
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#14A3A0]">
-                <Building2 className="w-3.5 h-3.5" />
-                <span>Reference Directory · Official Organizer Portals</span>
-              </div>
-              <h2
-                id="training-providers-directory-heading"
-                className="text-xl sm:text-2xl font-bold text-[#0B2A5B] dark:text-white tracking-tight"
-              >
-                Recognized Indian &amp; Online Biotechnology Training Providers
-              </h2>
-              <p className="text-xs text-slate-600 dark:text-slate-400 max-w-3xl leading-relaxed">
-                Explore official training portals of national DBT/BRIC/CSIR/ICAR institutes, IITs, IISc, IISERs, specialized training providers, and MOOC platforms. Active workshop dates, seats, eligibility, and fees are managed independently by each organizer — verify directly on their official website.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5 text-[11px] shrink-0">
-              {(
-                [
-                  'All',
-                  'National Research Institute',
-                  'IIT / IISc / IISER',
-                  'Specialized Biotech Training',
-                  'Online MOOC Platform',
-                ] as const
-              ).map((group) => (
-                <button
-                  key={group}
-                  type="button"
-                  onClick={() => setProviderGroupFilter(group)}
-                  className={`px-3 py-1.5 rounded-xl font-semibold transition-colors cursor-pointer ${
-                    providerGroupFilter === group
-                      ? 'bg-[#0B2A5B] text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                  }`}
-                >
-                  {group}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredDirectoryProviders.map((provider) => (
-              <div
-                key={provider.id}
-                className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40 flex flex-col justify-between gap-3 hover:border-[#14A3A0]/60 transition-colors"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/60 text-[#0B2A5B] dark:text-sky-300 border border-sky-200 dark:border-sky-800">
-                      {provider.group}
-                    </span>
-                    <CountryFlagBadge location={provider.location} compact />
-                  </div>
-
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-snug">
-                    {provider.name}
-                  </h3>
-
-                  <div className="flex flex-wrap gap-1">
-                    {provider.focusAreas.map((area) => (
-                      <span
-                        key={area}
-                        className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-medium text-slate-600 dark:text-slate-300"
-                      >
-                        {area}
-                      </span>
-                    ))}
-                  </div>
-
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                    {provider.verificationNote}
-                  </p>
-                </div>
-
-                <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery(provider.shortName.split(' ')[0]);
-                      window.scrollTo({ top: 320, behavior: 'smooth' });
-                    }}
-                    className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-[#0B2A5B] dark:hover:text-sky-300 cursor-pointer"
-                  >
-                    Filter listed sessions
-                  </button>
-                  <a
-                    href={provider.officialUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1F6FB2] dark:text-sky-400 hover:underline"
-                  >
-                    <span>Official Portal</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
+          </>
+        )}
 
         {/* Shared Detailed Workshop Modal */}
         <WorkshopDetailModal

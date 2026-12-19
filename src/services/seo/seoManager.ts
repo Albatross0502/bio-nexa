@@ -51,6 +51,7 @@ export const PUBLIC_SITEMAP_ROUTES: SitemapRouteEntry[] = [
   { path: '/opportunities', changefreq: 'daily', priority: '0.9' },
   { path: '/jobs', changefreq: 'daily', priority: '0.9' },
   { path: '/live-job-portal', changefreq: 'daily', priority: '0.9' },
+  { path: '/international-directory', changefreq: 'weekly', priority: '0.9' },
   { path: '/biotech-jobs', changefreq: 'daily', priority: '0.8' },
   { path: '/internships', changefreq: 'daily', priority: '0.9' },
   { path: '/workshops', changefreq: 'weekly', priority: '0.8' },
@@ -59,6 +60,7 @@ export const PUBLIC_SITEMAP_ROUTES: SitemapRouteEntry[] = [
   { path: '/scholarships', changefreq: 'weekly', priority: '0.85' },
   { path: '/scholarships/masters-courses', changefreq: 'weekly', priority: '0.8' },
   { path: '/scholarships/guidance', changefreq: 'monthly', priority: '0.8' },
+  { path: '/resources', changefreq: 'weekly', priority: '0.85' },
   { path: '/research', changefreq: 'daily', priority: '0.8' },
   { path: '/career-guidance', changefreq: 'weekly', priority: '0.7' },
   { path: '/community', changefreq: 'daily', priority: '0.7' },
@@ -178,6 +180,12 @@ const ROUTE_SEO_PRESETS: Record<string, RouteSeoPreset> = {
       'Discover live biotechnology, bioprocess, pharma, clinical research, and bioinformatics vacancies via targeted search tools and official Indian employer career portals.',
     canonicalPath: '/live-job-portal',
   },
+  'international-directory': {
+    title: 'International Biotech Country Directory (15) | BIO-INEXA',
+    description:
+      'Explore biotechnology employers, searchable roles, degree fit, and indicative early-career salaries across India and 14 global countries on BIO-INEXA.',
+    canonicalPath: '/international-directory',
+  },
   'biotech-jobs': {
     title: 'Biotech & Pharma Career Vacancies | BIO-INEXA',
     description:
@@ -225,6 +233,12 @@ const ROUTE_SEO_PRESETS: Record<string, RouteSeoPreset> = {
     description:
       'Use BIO-INEXA’s biotechnology scholarship eligibility guide, interactive 12-document checklist, and suggested 2028 Master’s intake application calendar.',
     canonicalPath: '/scholarships/guidance',
+  },
+  resources: {
+    title: 'Biotechnology Resources, PDFs & Portals | BIO-INEXA',
+    description:
+      'Download official BIO-INEXA career directory PDFs, open CSV/JSON biotechnology datasets, CSIR NET/GATE prep tools, and verified application portals.',
+    canonicalPath: '/resources',
   },
   research: {
     title: 'PubMed & Crossref Life Science Research Hub | BIO-INEXA',

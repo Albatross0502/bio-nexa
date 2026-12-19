@@ -16,7 +16,6 @@ import {
   type InternshipCompensationFilter
 } from '../../services/internships/internshipHelpers';
 import {
-  Search,
   MapPin,
   GraduationCap,
   Bookmark,
@@ -30,31 +29,21 @@ import {
   Clock,
   AlertTriangle,
   Plus,
-  RefreshCw,
   Globe,
   RotateCcw,
   ArrowUpDown,
-  Download,
+  ArrowRight,
+  Compass,
 } from 'lucide-react';
+import { INTERNSHIPS_2027_SNAPSHOT_ENTRIES } from '../../data/internships2027Snapshot';
+import { Internships2027SnapshotSection } from './Internships2027SnapshotSection';
+import { Internships2027PlannerSection } from './Internships2027PlannerSection';
 import {
-  INTERNSHIP_DIRECTORY_PDF_2027_URL,
-  PDF_2027_APPLICATION_STRATEGY,
-  PDF_2027_DOCUMENTS_CHECKLIST,
-  PDF_2027_ELIGIBILITY_CAUTIONS,
-  PDF_2027_INDIA_INSTITUTE_ROUTES,
-  PDF_2027_INDIAN_PORTALS,
-  PDF_2027_OFFICIAL_SOURCE_LINKS,
-  PDF_2027_RESEARCH_INTEREST_TRACKS,
-  PDF_2027_SUMMER_CALENDAR,
-} from '../../data/internshipsDirectoryPdf2027';
-import {
-  Badge,
   Button,
   CountryFlagBadge,
   EmptyState,
   ErrorState,
   SearchField,
-  mapVerificationToBadgeVariant,
 } from '../ui';
 import {
   extractUniqueCountries,
@@ -67,6 +56,8 @@ import {
   sortInternships,
   type InternshipSortOption,
 } from '../../services/opportunities/opportunitySortHelpers';
+
+export type InternshipsPageTab = 'registry' | 'snapshot-2027' | 'planner';
 
 function mapPublicInternship(item: PublicInternship): Internship {
   const mode = (
@@ -164,6 +155,17 @@ const INITIAL_SUBMISSION_FORM: SubmissionFormState = {
 export const InternshipsPage: React.FC = () => {
   const { isItemSaved, toggleSaveItem, recordExternalApplicationRedirect, addToast } = useApp();
 
+  const [activeTab, setActiveTab] = useState<InternshipsPageTab>(() => {
+    const tabParam = new URLSearchParams(window.location.search).get('tab')?.toLowerCase();
+    if (tabParam === '2027' || tabParam === 'snapshot-2027' || tabParam === 'snapshot') {
+      return 'snapshot-2027';
+    }
+    if (tabParam === 'planner' || tabParam === 'routes' || tabParam === 'guide') {
+      return 'planner';
+    }
+    return 'registry';
+  });
+
   const [records, setRecords] = useState<Internship[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -217,12 +219,46 @@ export const InternshipsPage: React.FC = () => {
     const params = new URLSearchParams(window.location.search);
     const qParam = params.get('q');
     const idParam = params.get('id');
+    const tabParam = params.get('tab')?.toLowerCase();
+    if (tabParam === '2027' || tabParam === 'snapshot-2027' || tabParam === 'snapshot') {
+      setActiveTab('snapshot-2027');
+    } else if (tabParam === 'planner' || tabParam === 'routes' || tabParam === 'guide') {
+      setActiveTab('planner');
+    }
     if (qParam) setSearchTerm(qParam);
     if (idParam && records.length > 0) {
       const match = records.find((i) => i.id === idParam);
-      if (match) setSelectedIntern(match);
+      if (match) {
+        setActiveTab('registry');
+        setSelectedIntern(match);
+      }
     }
   }, [records]);
+
+  const handleSwitchTab = (tab: InternshipsPageTab) => {
+    setActiveTab(tab);
+    const params = new URLSearchParams(window.location.search);
+    if (tab === 'registry') params.delete('tab');
+    else if (tab === 'snapshot-2027') params.set('tab', '2027');
+    else params.set('tab', 'planner');
+    const qs = params.toString();
+    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}`;
+    window.history.replaceState({}, '', nextUrl);
+  };
+
+  const handleSearchVerifiedRegistry = (query: string) => {
+    setSearchTerm(query);
+    setSelectedCountry('all');
+    setSelectedQualification('all');
+    setSelectedCategory('all');
+    setSelectedLocation('all');
+    setSelectedCompensation('all');
+    setSelectedMode('all');
+    setSelectedDuration('all');
+    setShowExpired(true);
+    handleSwitchTab('registry');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const countryOptions = useMemo(
     () => extractUniqueCountries(records, (item) => ({ location: item.location })),
@@ -465,29 +501,129 @@ export const InternshipsPage: React.FC = () => {
 
   return (
     <div className="bio-container py-7 sm:py-9 space-y-6">
-      {/* Header */}
-      <div className="border-b border-[#E3EAF1] dark:border-[#1E334D] pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1.5">
-          <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#0F7A6E] dark:text-[#66DCCB]">
-            BIO-INEXA Research &amp; Industrial Training
-          </p>
-          <h1 className="bio-h1 text-[#071D38] dark:text-white">
-            Biotechnology Internships &amp; Research Fellowships
-          </h1>
-          <p className="text-sm text-[#5A6B82] dark:text-slate-400 max-w-2xl leading-relaxed">
-            Verified summer research programs, national academy fellowships, and biopharma industrial training with official application portals.
-          </p>
+      {/* Header & Mode Switcher */}
+      <div className="border-b border-[#E3EAF1] dark:border-[#1E334D] pb-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <p className="bio-eyebrow text-xs font-bold uppercase tracking-[0.08em] text-[#0F7A6E] dark:text-[#66DCCB]">
+              BIO-INEXA Research &amp; Industrial Training · 2027 Directory
+            </p>
+            <h1 className="bio-h1-page text-[#071D38] dark:text-white">
+              Biotechnology Internships &amp; 2027 Fellowships
+            </h1>
+            <p className="bio-body text-[#5A6B82] dark:text-slate-400 max-w-3xl leading-relaxed">
+              Verified fellowship listings, the December 2026 global 2027 deadline snapshot (B.Tech, M.Tech &amp; Ph.D.), and Indian institute &amp; biopharma training routes.
+            </p>
+          </div>
+          <Button
+            variant="primary"
+            size="md"
+            onClick={openSubmitModal}
+            leadingIcon={<Plus className="w-4 h-4" />}
+            className="shrink-0 w-full sm:w-auto"
+          >
+            Submit Internship
+          </Button>
         </div>
-        <Button
-          variant="primary"
-          size="md"
-          onClick={openSubmitModal}
-          leadingIcon={<Plus className="w-4 h-4" />}
-          className="shrink-0"
+
+        {/* Segmented Tab Switcher */}
+        <div
+          role="tablist"
+          aria-label="Internship directory view mode"
+          className="inline-flex flex-col sm:flex-row w-full sm:w-auto items-stretch sm:items-center gap-1 p-1 rounded-xl bg-[#F0F6FA] dark:bg-[#0D1B2E] border border-[#E3EAF1] dark:border-[#1E334D] text-[15px] md:text-xs"
         >
-          Submit Internship
-        </Button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'registry'}
+            onClick={() => handleSwitchTab('registry')}
+            className={`min-h-[44px] md:min-h-[36px] px-4 py-2 rounded-lg font-semibold transition-all text-left sm:text-center whitespace-nowrap cursor-pointer ${
+              activeTab === 'registry'
+                ? 'bg-white dark:bg-[#12243B] text-[#071D38] dark:text-white shadow-2xs'
+                : 'text-[#5A6B82] dark:text-slate-400 hover:text-[#071D38] dark:hover:text-white'
+            }`}
+          >
+            Verified Registry (<span className="tabular-nums">{records.length}</span>)
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'snapshot-2027'}
+            onClick={() => handleSwitchTab('snapshot-2027')}
+            className={`min-h-[44px] md:min-h-[36px] px-4 py-2 rounded-lg font-semibold transition-all flex items-center justify-start sm:justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
+              activeTab === 'snapshot-2027'
+                ? 'bg-[#071D38] text-white shadow-2xs'
+                : 'text-[#5A6B82] dark:text-slate-400 hover:text-[#071D38] dark:hover:text-[#66DCCB]'
+            }`}
+          >
+            <Compass className="w-4 h-4 md:w-3.5 md:h-3.5 text-[#26B7A5]" aria-hidden="true" />
+            <span>2027 Snapshot &amp; Deadlines (<span className="tabular-nums">{INTERNSHIPS_2027_SNAPSHOT_ENTRIES.length}</span>)</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'planner'}
+            onClick={() => handleSwitchTab('planner')}
+            className={`min-h-[44px] md:min-h-[36px] px-4 py-2 rounded-lg font-semibold transition-all text-left sm:text-center whitespace-nowrap cursor-pointer ${
+              activeTab === 'planner'
+                ? 'bg-white dark:bg-[#12243B] text-[#071D38] dark:text-white shadow-2xs'
+                : 'text-[#5A6B82] dark:text-slate-400 hover:text-[#071D38] dark:hover:text-white'
+            }`}
+          >
+            Institutes, Industry &amp; Planner
+          </button>
+        </div>
       </div>
+
+      {activeTab === 'snapshot-2027' ? (
+        <Internships2027SnapshotSection
+          onOpenPlannerTab={() => handleSwitchTab('planner')}
+          onSearchVerifiedRegistry={handleSearchVerifiedRegistry}
+        />
+      ) : activeTab === 'planner' ? (
+        <Internships2027PlannerSection
+          onSearchVerifiedRegistry={handleSearchVerifiedRegistry}
+        />
+      ) : (
+        <>
+          {/* Distinction Banner: Verified DB Listings vs 17 Dec 2026 Snapshot vs Planner */}
+          <div className="p-4 sm:p-5 bg-[#EDF6FF] dark:bg-[#0F233D] rounded-2xl border border-[#CFE5FC] dark:border-[#1D3E66] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-[#071D38] text-white flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-4 h-4 text-[#66DCCB]" aria-hidden="true" />
+              </div>
+              <div>
+                <div className="text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB] mb-0.5">
+                  Verified BIO-INEXA Registry · Moderated fellowships &amp; training
+                </div>
+                <div className="bio-card-title text-sm font-bold text-[#071D38] dark:text-white">
+                  Track open vs closing 2027 deadlines (B.Tech, M.Tech &amp; Ph.D.)
+                </div>
+                <p className="bio-card-desc text-[#47586E] dark:text-slate-300 mt-0.5 leading-relaxed">
+                  Browse the 17 December 2026 snapshot (10 open programmes across India, USA, Austria &amp; Virtual plus M.Tech/Ph.D. routes) or open the Summer 2027 planner.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Button
+                variant="navy"
+                size="sm"
+                onClick={() => handleSwitchTab('snapshot-2027')}
+                trailingIcon={<ArrowRight className="w-3.5 h-3.5" />}
+                className="w-full sm:w-auto"
+              >
+                Open 2027 Snapshot (16)
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => handleSwitchTab('planner')}
+                className="w-full sm:w-auto"
+              >
+                Institutes &amp; Calendar
+              </Button>
+            </div>
+          </div>
 
       {/* Search & Filters */}
       <div className="bg-white dark:bg-[#0D1B2E] p-4 sm:p-5 rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] shadow-xs space-y-4">
@@ -509,7 +645,7 @@ export const InternshipsPage: React.FC = () => {
               aria-label="Sort internships"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as InternshipSortOption)}
-              className="min-h-[44px] px-3 py-2 text-xs font-semibold bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+              className="min-h-[44px] w-full sm:w-auto px-3 py-2 text-base md:text-xs font-semibold bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
             >
               <option value="deadline">Upcoming Deadline</option>
               <option value="stipend">Highest Stipend</option>
@@ -518,12 +654,12 @@ export const InternshipsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-2 text-base md:text-xs">
           <select
             aria-label="Filter internships by country"
             value={selectedCountry}
             onChange={(e) => setSelectedCountry(e.target.value)}
-            className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+            className="min-h-[44px] md:min-h-[40px] w-full px-2.5 py-2 text-base md:text-xs bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
           >
             <option value="all">All Countries</option>
             {countryOptions.map((country) => (
@@ -537,7 +673,7 @@ export const InternshipsPage: React.FC = () => {
             aria-label="Filter internships by qualification"
             value={selectedQualification}
             onChange={(e) => setSelectedQualification(e.target.value)}
-            className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+            className="min-h-[44px] md:min-h-[40px] w-full px-2.5 py-2 text-base md:text-xs bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
           >
             <option value="all">All Qualifications</option>
             <option value="UG">Undergraduate (B.Sc / B.Tech)</option>
@@ -549,7 +685,7 @@ export const InternshipsPage: React.FC = () => {
             aria-label="Filter by category"
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+            className="min-h-[44px] md:min-h-[40px] w-full px-2.5 py-2 text-base md:text-xs bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
           >
             <option value="all">All Internship Types</option>
             {INTERNSHIP_CATEGORIES.map((category) => (
@@ -563,7 +699,7 @@ export const InternshipsPage: React.FC = () => {
             aria-label="Filter by location"
             value={selectedLocation}
             onChange={(e) => setSelectedLocation(e.target.value)}
-            className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] max-w-[200px] cursor-pointer"
+            className="min-h-[44px] md:min-h-[40px] w-full px-2.5 py-2 text-base md:text-xs bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
           >
             <option value="all">All Locations</option>
             {locationOptions.map((loc) => (
@@ -578,7 +714,7 @@ export const InternshipsPage: React.FC = () => {
               aria-label="Filter by duration"
               value={selectedDuration}
               onChange={(e) => setSelectedDuration(e.target.value)}
-              className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] max-w-[180px] cursor-pointer"
+              className="min-h-[44px] md:min-h-[40px] w-full px-2.5 py-2 text-base md:text-xs bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
             >
               <option value="all">All Durations</option>
               {durationOptions.map((dur) => (
@@ -593,7 +729,7 @@ export const InternshipsPage: React.FC = () => {
             aria-label="Filter by stipend"
             value={selectedCompensation}
             onChange={(e) => setSelectedCompensation(e.target.value as InternshipCompensationFilter)}
-            className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+            className="min-h-[44px] md:min-h-[40px] w-full px-2.5 py-2 text-base md:text-xs bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
           >
             <option value="all">Paid &amp; Unpaid</option>
             <option value="paid">Paid / Stipend</option>
@@ -604,7 +740,7 @@ export const InternshipsPage: React.FC = () => {
             aria-label="Filter by work mode"
             value={selectedMode}
             onChange={(e) => setSelectedMode(e.target.value)}
-            className="min-h-[40px] px-3 py-2 bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
+            className="min-h-[44px] md:min-h-[40px] w-full px-2.5 py-2 text-base md:text-xs bg-[#F7FAFD] dark:bg-[#12243B] text-[#13243B] dark:text-slate-100 border border-[#CBD8E4] dark:border-[#2B4566] rounded-xl focus:outline-none focus:border-[#0F7A6E] cursor-pointer"
           >
             <option value="all">All Modes</option>
             <option value="On-site Lab">On-site Wet Lab</option>
@@ -613,13 +749,13 @@ export const InternshipsPage: React.FC = () => {
           </select>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#E3EAF1] dark:border-[#1E334D] text-xs">
-          <label className="inline-flex items-center gap-2 text-[#47586E] dark:text-slate-300 font-medium cursor-pointer select-none">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#E3EAF1] dark:border-[#1E334D] text-[15px] md:text-xs">
+          <label className="min-h-[40px] md:min-h-0 inline-flex items-center gap-2 text-[#47586E] dark:text-slate-300 font-medium cursor-pointer select-none">
             <input
               type="checkbox"
               checked={showExpired}
               onChange={(e) => setShowExpired(e.target.checked)}
-              className="rounded border-[#CBD8E4] text-[#0F7A6E] focus:ring-[#26B7A5]"
+              className="w-4 h-4 rounded border-[#CBD8E4] text-[#0F7A6E] focus:ring-[#26B7A5]"
             />
             <span>Include expired internships</span>
           </label>
@@ -628,7 +764,7 @@ export const InternshipsPage: React.FC = () => {
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex items-center gap-1.5 text-[#0F7A6E] dark:text-[#66DCCB] hover:underline font-semibold cursor-pointer"
+              className="min-h-[40px] md:min-h-0 inline-flex items-center gap-1.5 text-[#0F7A6E] dark:text-[#66DCCB] hover:underline font-semibold cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Reset filters</span>
@@ -709,35 +845,28 @@ export const InternshipsPage: React.FC = () => {
                         : 'border-[#E3EAF1] dark:border-[#1E334D] bg-white dark:bg-[#0D1B2E] hover:border-[#26B7A5]/60 hover:shadow-xs'
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge variant="info">
-                          <CountryFlagBadge location={intern.location} compact />
-                        </Badge>
-                        <Badge variant="verified">{intern.category}</Badge>
-                        <Badge variant="neutral">{intern.mode}</Badge>
-                      </div>
-                      <Badge
-                        variant={
-                          mapVerificationToBadgeVariant(
-                            deadlineInfo.isClosed ? 'Expired' : intern.verificationStatus
-                          ).variant
-                        }
-                      >
-                        {deadlineInfo.isClosed ? 'Expired' : intern.verificationStatus || 'Pending'}
-                      </Badge>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E3EAF1]/70 dark:border-[#1E334D]">
+                      <CountryFlagBadge
+                        location={intern.location}
+                        className="text-[#071D38] dark:text-white"
+                      />
+                      {renderVerificationBadge(intern)}
                     </div>
 
                     <div>
-                      <p className="text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
-                        {intern.organization}
-                      </p>
-                      <h2 className="text-base font-bold text-[#071D38] dark:text-white leading-snug mt-0.5">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm md:text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
+                        <span>{intern.organization}</span>
+                        <span aria-hidden="true" className="text-[#94A3B8]">·</span>
+                        <span className="text-[#5A6B82] dark:text-slate-400">{intern.category}</span>
+                        <span aria-hidden="true" className="text-[#94A3B8]">·</span>
+                        <span className="text-[#5A6B82] dark:text-slate-400">{intern.mode}</span>
+                      </div>
+                      <h2 className="bio-card-title text-[#071D38] dark:text-white leading-snug mt-1">
                         {intern.title}
                       </h2>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#5A6B82] dark:text-slate-300">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[15px] md:text-xs text-[#5A6B82] dark:text-slate-300">
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                         <span>{intern.location}</span>
@@ -755,14 +884,14 @@ export const InternshipsPage: React.FC = () => {
                     </div>
 
                     {intern.eligibility && (
-                      <p className="text-xs text-[#47586E] dark:text-slate-300 line-clamp-2 leading-relaxed">
+                      <p className="bio-card-desc text-[#47586E] dark:text-slate-300 line-clamp-2 leading-relaxed">
                         <strong className="text-[#13243B] dark:text-slate-200">Eligibility:</strong> {intern.eligibility}
                       </p>
                     )}
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5A6B82] dark:text-slate-400 pt-3 border-t border-[#E3EAF1] dark:border-[#1E334D]">
-                      <span className="inline-flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 text-sm md:text-xs text-[#5A6B82] dark:text-slate-400 pt-3 border-t border-[#E3EAF1] dark:border-[#1E334D]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Calendar className="w-4 h-4 md:w-3.5 md:h-3.5 shrink-0" aria-hidden="true" />
                         <span>
                           Deadline:{' '}
                           <strong className={deadlineInfo.isClosed ? 'text-[#BE123C] dark:text-rose-400' : 'text-[#13243B] dark:text-slate-200'}>
@@ -770,7 +899,7 @@ export const InternshipsPage: React.FC = () => {
                           </strong>
                         </span>
                       </span>
-                      <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center gap-2 w-full sm:w-auto justify-end" onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
                           onClick={() => {
@@ -779,7 +908,7 @@ export const InternshipsPage: React.FC = () => {
                               window.scrollTo({ top: 380, behavior: 'smooth' });
                             }
                           }}
-                          className="px-3 py-1.5 text-xs font-semibold text-[#071D38] dark:text-slate-200 border border-[#CBD8E4] dark:border-[#2B4566] hover:border-[#0F7A6E] rounded-lg transition-colors cursor-pointer"
+                          className="min-h-[42px] md:min-h-[34px] px-3.5 py-2 md:py-1.5 text-[15px] md:text-xs font-semibold text-[#071D38] dark:text-slate-200 border border-[#CBD8E4] dark:border-[#2B4566] hover:border-[#0F7A6E] rounded-lg transition-colors cursor-pointer"
                         >
                           Details
                         </button>
@@ -788,13 +917,13 @@ export const InternshipsPage: React.FC = () => {
                             href={urlCheck.normalizedUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="px-3 py-1.5 bg-[#0F7A6E] hover:bg-[#0C655B] text-white text-xs font-semibold rounded-lg transition-colors inline-flex items-center gap-1"
+                            className="min-h-[42px] md:min-h-[34px] px-3.5 py-2 md:py-1.5 bg-[#0F7A6E] hover:bg-[#0C655B] text-white text-[15px] md:text-xs font-semibold rounded-lg transition-colors inline-flex items-center gap-1.5"
                           >
                             <span>Apply</span>
-                            <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                            <ExternalLink className="w-3.5 h-3.5 md:w-3 md:h-3" aria-hidden="true" />
                           </a>
                         ) : (
-                          <span className="px-2.5 py-1.5 bg-[#F0F6FA] dark:bg-[#12243B] text-[#5A6B82] dark:text-slate-500 text-xs font-semibold rounded-lg">
+                          <span className="min-h-[42px] md:min-h-[34px] px-3 py-2 md:py-1.5 bg-[#F0F6FA] dark:bg-[#12243B] text-[#5A6B82] dark:text-slate-500 text-[15px] md:text-xs font-semibold rounded-lg inline-flex items-center">
                             {deadlineInfo.isClosed ? 'Closed' : 'Unavailable'}
                           </span>
                         )}
@@ -821,22 +950,22 @@ export const InternshipsPage: React.FC = () => {
         {/* Detail column */}
         <div className="lg:col-span-7 lg:sticky lg:top-20">
           {selectedIntern ? (
-            <div className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-6 space-y-6 shadow-xs">
-              <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#E3EAF1] dark:border-[#1E334D]">
+            <div className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-4 sm:p-6 space-y-6 shadow-xs">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-[#E3EAF1] dark:border-[#1E334D]">
                 <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
+                  <div className="flex flex-wrap items-center gap-2 text-sm md:text-xs font-semibold text-[#0F7A6E] dark:text-[#66DCCB]">
                     <Building2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>{selectedIntern.organization}</span>
                     <span aria-hidden="true">·</span>
                     <span className="text-[#5A6B82] dark:text-slate-400">{selectedIntern.category}</span>
                     {renderVerificationBadge(selectedIntern)}
                   </div>
-                  <h2 className="text-xl font-bold text-[#071D38] dark:text-white leading-snug">
+                  <h2 className="bio-h2 text-[#071D38] dark:text-white leading-snug">
                     {selectedIntern.title}
                   </h2>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#47586E] dark:text-slate-300">
-                    <span className="inline-flex items-center gap-1.5">
-                      <CountryFlagBadge location={selectedIntern.location} compact />
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[15px] md:text-xs text-[#47586E] dark:text-slate-300">
+                    <span className="inline-flex items-center gap-2">
+                      <CountryFlagBadge location={selectedIntern.location} />
                       <span aria-hidden="true">·</span>
                       <span>{selectedIntern.location}</span>
                     </span>
@@ -939,7 +1068,7 @@ export const InternshipsPage: React.FC = () => {
                         externalUrl: selectedUrlCheck.normalizedUrl,
                       })
                     }
-                    className="px-5 py-2.5 bg-[#0F7A6E] hover:bg-[#0C655B] text-white text-xs font-semibold rounded-xl transition-colors inline-flex items-center justify-center gap-1.5 shadow-xs shrink-0"
+                    className="min-h-[44px] w-full sm:w-auto px-5 py-2.5 bg-[#0F7A6E] hover:bg-[#0C655B] text-white text-[15px] md:text-xs font-semibold rounded-xl transition-colors inline-flex items-center justify-center gap-1.5 shadow-xs shrink-0"
                   >
                     <span>Apply on Official Fellowship Portal</span>
                     <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1070,178 +1199,8 @@ export const InternshipsPage: React.FC = () => {
           )}
         </div>
       </div>
-
-      {/* 2027 Biotechnology Internship Directory Reference Guide (PDF Data) */}
-      <section className="pt-8 border-t border-[#E3EAF1] dark:border-[#1E334D] space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div className="space-y-1">
-            <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#0F7A6E] dark:text-[#66DCCB]">
-              Biotechnology Internship Directory · 2027 Planning Edition (Checked 14 Dec 2026)
-            </p>
-            <h2 className="text-xl font-bold text-[#071D38] dark:text-white">
-              Institute Routes, Research Track Matcher &amp; Summer 2027 Planning Guide
-            </h2>
-            <p className="text-xs text-[#5A6B82] dark:text-slate-400 max-w-3xl">
-              Consolidated guide combining Indian research institutes, international summer programmes, bioinformatics options, industry routes, eligibility cautions, application documents, and Summer 2027 timeline. Verify every call on its official page.
-            </p>
-          </div>
-          <a
-            href={INTERNSHIP_DIRECTORY_PDF_2027_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#071D38] hover:bg-[#0D2E57] text-white text-xs font-semibold rounded-xl transition-colors shrink-0"
-          >
-            <Download className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Download 2027 Internship Directory PDF</span>
-          </a>
-        </div>
-
-        {/* India Research Institute Routes to Monitor */}
-        <div className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-[#071D38] dark:text-white">
-              India — Research Institute Routes to Monitor
-            </h3>
-            <div className="flex flex-wrap items-center gap-3 text-xs">
-              {PDF_2027_INDIAN_PORTALS.map((portal) => (
-                <a
-                  key={portal.url}
-                  href={portal.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-semibold text-[#0F7A6E] dark:text-[#66DCCB] hover:underline"
-                >
-                  <span>{portal.label}</span>
-                  <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                </a>
-              ))}
-            </div>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            {PDF_2027_INDIA_INSTITUTE_ROUTES.map((route) => (
-              <div
-                key={route.name}
-                className="p-3.5 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] space-y-1.5 text-xs"
-              >
-                <div className="font-bold text-[#071D38] dark:text-white">{route.name}</div>
-                <p className="text-[#47586E] dark:text-slate-300 leading-relaxed">{route.details}</p>
-                {route.url && (
-                  <a
-                    href={route.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-semibold text-[#0F7A6E] dark:text-[#66DCCB] hover:underline pt-0.5"
-                  >
-                    <span>Official Portal</span>
-                    <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                  </a>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Match Opportunities to Research Interests */}
-        <div className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-5 space-y-3">
-          <h3 className="text-sm font-bold text-[#071D38] dark:text-white">
-            Match Opportunities to Research Interests
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
-            {PDF_2027_RESEARCH_INTEREST_TRACKS.map((item) => (
-              <div
-                key={item.track}
-                className="p-3.5 rounded-xl bg-[#F7FAFD] dark:bg-[#12243B] border border-[#E3EAF1] dark:border-[#1E334D] space-y-1"
-              >
-                <div className="font-bold text-[#0F7A6E] dark:text-[#66DCCB]">{item.track}</div>
-                <div className="text-[#13243B] dark:text-slate-200">{item.targets}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Documents Checklist & Application Strategy */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-5 space-y-3 text-xs">
-            <h3 className="text-sm font-bold text-[#071D38] dark:text-white">Documents Checklist</h3>
-            <ul className="space-y-2 text-[#47586E] dark:text-slate-300">
-              {PDF_2027_DOCUMENTS_CHECKLIST.map((doc) => (
-                <li key={doc} className="flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-[#0F7A6E] shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>{doc}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-5 space-y-3 text-xs">
-            <h3 className="text-sm font-bold text-[#071D38] dark:text-white">Application Strategy</h3>
-            <ul className="space-y-2 text-[#47586E] dark:text-slate-300">
-              {PDF_2027_APPLICATION_STRATEGY.map((tip) => (
-                <li key={tip} className="flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-[#0F7A6E] shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>{tip}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        {/* Suggested Calendar for Summer 2027 */}
-        <div className="bg-white dark:bg-[#0D1B2E] rounded-2xl border border-[#E3EAF1] dark:border-[#1E334D] p-5 space-y-3">
-          <h3 className="text-sm font-bold text-[#071D38] dark:text-white">
-            Suggested Calendar for Summer 2027
-          </h3>
-          <div className="overflow-x-auto border border-[#E3EAF1] dark:border-[#1E334D] rounded-xl">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-[#E3EAF1] dark:border-[#1E334D] bg-[#F7FAFD] dark:bg-[#12243B] text-[#5A6B82] dark:text-slate-400">
-                  <th className="py-2.5 px-4 font-semibold">Period</th>
-                  <th className="py-2.5 px-4 font-semibold">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E3EAF1] dark:divide-[#1E334D]">
-                {PDF_2027_SUMMER_CALENDAR.map((row) => (
-                  <tr key={row.period}>
-                    <td className="py-2.5 px-4 font-mono font-bold text-[#071D38] dark:text-white whitespace-nowrap">
-                      {row.period}
-                    </td>
-                    <td className="py-2.5 px-4 text-[#47586E] dark:text-slate-300">{row.action}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Eligibility Cautions & Official Source Links */}
-        <div className="bg-amber-50/70 dark:bg-amber-950/30 rounded-2xl border border-amber-200 dark:border-amber-900/60 p-5 space-y-3 text-xs text-amber-950 dark:text-amber-200">
-          <div className="flex items-center gap-2 font-bold">
-            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
-            <span>Eligibility Cautions &amp; Official Source Links</span>
-          </div>
-          <ul className="list-disc pl-5 space-y-1">
-            {PDF_2027_ELIGIBILITY_CAUTIONS.map((caution) => (
-              <li key={caution}>{caution}</li>
-            ))}
-          </ul>
-          <div className="flex flex-wrap gap-2 pt-2">
-            {PDF_2027_OFFICIAL_SOURCE_LINKS.map((link) => (
-              <a
-                key={link.label}
-                href={link.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#0D1B2E] border border-amber-200 dark:border-amber-800 text-[#071D38] dark:text-slate-200 hover:border-[#0F7A6E] font-medium"
-              >
-                <span>{link.label}</span>
-                <ExternalLink className="w-3 h-3 text-[#0F7A6E]" aria-hidden="true" />
-              </a>
-            ))}
-          </div>
-          <p className="text-[11px] pt-1">
-            <strong>Final reminder:</strong> This is a consolidated directory, not a guarantee that every listed organisation has a vacancy open now. Contact programme offices when eligibility or funding is unclear.
-          </p>
-        </div>
-      </section>
+        </>
+      )}
 
       {/* Submit Internship for Admin Verification Modal */}
       {isSubmitModalOpen && (

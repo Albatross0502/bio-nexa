@@ -45,6 +45,12 @@ test('All public sitemap routes resolve cleanly, carry branded BIO-INEXA titles/
   assert.equal(getRouteSeoMetadata('/cookie-policy').canonicalUrl, `${CANONICAL_SITE_URL}/cookies`);
   assert.equal(getRouteSeoMetadata('/terms-of-service').canonicalUrl, `${CANONICAL_SITE_URL}/terms`);
   assert.equal(getRouteSeoMetadata('/guidance').canonicalUrl, `${CANONICAL_SITE_URL}/career-guidance`);
+  assert.equal(getRouteSeoMetadata('/career-guide').canonicalUrl, `${CANONICAL_SITE_URL}/career-guidance`);
+  assert.equal(getRouteSeoMetadata('/companies').canonicalUrl, `${CANONICAL_SITE_URL}/career-directory/employers`);
+  assert.equal(getRouteSeoMetadata('/salary-guide').canonicalUrl, `${CANONICAL_SITE_URL}/career-directory/salary-guide`);
+  assert.equal(getRouteSeoMetadata('/skills-preparation').canonicalUrl, `${CANONICAL_SITE_URL}/career-directory/skills`);
+  assert.equal(getRouteSeoMetadata('/events').canonicalUrl, `${CANONICAL_SITE_URL}/workshops`);
+  assert.equal(getRouteSeoMetadata('/resources').canonicalUrl, `${CANONICAL_SITE_URL}/resources`);
   assert.equal(getRouteSeoMetadata('/jobs?utm_source=test').canonicalUrl, `${CANONICAL_SITE_URL}/jobs`);
 });
 

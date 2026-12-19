@@ -9,7 +9,9 @@ import {
   Building2,
   MapPin,
   Briefcase,
+  Globe2,
 } from 'lucide-react';
+import { CountryFlagBadge } from '../ui';
 import { useApp } from '../../context/AppContext';
 import { careerDirectoryApi } from '../../services/careerDirectory/careerDirectoryApiClient';
 import {
@@ -262,13 +264,13 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
       <header className="space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-2 max-w-3xl">
-            <div className="text-xs font-semibold uppercase tracking-wider text-[#14A3A0]">
+            <div className="bio-eyebrow text-xs font-semibold uppercase tracking-wider text-[#14A3A0]">
               India Biotechnology Industry &amp; Employment Research Reference · Updated {summary.dataDate}
             </div>
-            <h1 className="text-3xl sm:text-4xl font-bold text-[#0B2A5B] dark:text-white tracking-tight">
+            <h1 className="bio-h1-page font-bold text-[#0B2A5B] dark:text-white tracking-tight">
               India Biotechnology Career Directory
             </h1>
-            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+            <p className="bio-body text-slate-600 dark:text-slate-300 leading-relaxed">
               Verified reference map of{' '}
               <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-white">
                 {summary.counts.employers}
@@ -293,7 +295,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
             <button
               type="button"
               onClick={() => navigate('/career-explorer')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#14A3A0] hover:bg-teal-700 text-white rounded-lg transition-colors cursor-pointer"
+              className="min-h-[44px] md:min-h-[38px] inline-flex items-center gap-1.5 px-4 py-2 text-[15px] md:text-xs font-semibold bg-[#14A3A0] hover:bg-teal-700 text-white rounded-lg transition-colors cursor-pointer"
             >
               <Compass className="w-3.5 h-3.5" />
               <span>Career Explorer</span>
@@ -301,7 +303,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
             <button
               type="button"
               onClick={() => setSuggestOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+              className="min-h-[44px] md:min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] md:text-xs font-semibold border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Suggest an Employer</span>
@@ -310,7 +312,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
               href={summary.masterPdfUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#0B2A5B] hover:bg-blue-900 text-white rounded-lg transition-colors"
+              className="min-h-[44px] md:min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-2 text-[15px] md:text-xs font-semibold bg-[#0B2A5B] hover:bg-blue-900 text-white rounded-lg transition-colors"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Master PDF</span>
@@ -331,7 +333,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => navigate(tab.path)}
-                className={`relative py-3 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                className={`relative min-h-[44px] py-3 text-[15px] sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   active
                     ? 'text-[#0B2A5B] dark:text-sky-300'
                     : 'text-slate-600 dark:text-slate-400 hover:text-[#0B2A5B] dark:hover:text-white'
@@ -352,16 +354,18 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
         <div className="space-y-10">
           {/* Unified Search Bar */}
           <form onSubmit={handleOverviewSearchSubmit} className="max-w-3xl">
-            <div className="flex items-center gap-2 p-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl shadow-xs">
-              <Search className="w-4 h-4 text-slate-400 ml-2.5 shrink-0" />
-              <input
-                type="text"
-                value={globalQuery}
-                onChange={(e) => setGlobalQuery(e.target.value)}
-                placeholder="Search any Indian biotech company, institute (e.g., Biocon, CCMB), role, or city..."
-                aria-label="Search Career Directory"
-                className="flex-1 bg-transparent text-sm py-2 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none"
-              />
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 p-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl shadow-xs">
+              <div className="flex items-center gap-2 flex-1 min-w-0">
+                <Search className="w-4 h-4 text-slate-400 ml-2.5 shrink-0" />
+                <input
+                  type="text"
+                  value={globalQuery}
+                  onChange={(e) => setGlobalQuery(e.target.value)}
+                  placeholder="Search biotech company, institute, role, or city..."
+                  aria-label="Search Career Directory"
+                  className="flex-1 min-w-0 bg-transparent text-base md:text-sm py-2 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none"
+                />
+              </div>
               {globalQuery && (
                 <button
                   type="button"
@@ -369,14 +373,14 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                     setGlobalQuery('');
                     navigate('/career-directory');
                   }}
-                  className="text-xs text-slate-500 hover:text-slate-900 dark:hover:text-white px-2 cursor-pointer"
+                  className="min-h-[40px] md:min-h-0 text-[15px] md:text-xs text-slate-500 hover:text-slate-900 dark:hover:text-white px-2 cursor-pointer"
                 >
                   Clear
                 </button>
               )}
               <button
                 type="submit"
-                className="px-4 py-2 text-xs font-semibold bg-[#0B2A5B] hover:bg-blue-900 text-white rounded-lg cursor-pointer"
+                className="min-h-[44px] md:min-h-[38px] w-full sm:w-auto px-4 py-2 text-[15px] md:text-xs font-semibold bg-[#0B2A5B] hover:bg-blue-900 text-white rounded-lg cursor-pointer shrink-0"
               >
                 Search
               </button>
@@ -384,7 +388,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
           </form>
 
           {/* Summary Metrics Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
             {[
               { label: 'Verified Organizations', value: summary.counts.employers, sub: 'Industry, CRO & Public Labs', path: '/career-directory/employers' },
               { label: 'Distinct Career Roles', value: summary.counts.roles, sub: 'Across 8 job families', path: '/career-directory/roles' },
@@ -397,13 +401,13 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                 onClick={() => navigate(m.path)}
                 className="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#14A3A0] transition-colors cursor-pointer"
               >
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <div className="text-sm md:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {m.label}
                 </div>
                 <div className="text-2xl font-bold font-mono tabular-nums text-[#0B2A5B] dark:text-sky-300 mt-1">
                   {m.value}
                 </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{m.sub}</div>
+                <div className="text-sm md:text-xs text-slate-500 dark:text-slate-400 mt-0.5">{m.sub}</div>
               </button>
             ))}
           </div>
@@ -412,8 +416,8 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
             <div className="space-y-10">
               {/* Matched Employers */}
               <section className="space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-lg font-bold text-[#0B2A5B] dark:text-white">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="bio-h2 text-[#0B2A5B] dark:text-white">
                     {globalQuery.trim()
                       ? `Matching Organizations (${unifiedResult.counts.employers})`
                       : 'Representative Indian Organizations'}
@@ -427,14 +431,14 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                           : '/career-directory/employers',
                       )
                     }
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#14A3A0] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[15px] md:text-xs font-semibold text-[#14A3A0] hover:underline cursor-pointer"
                   >
                     <span>Browse all employers</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
                 {unifiedResult.employers.length === 0 ? (
-                  <p className="text-sm text-slate-500 dark:text-slate-400">No organizations matched "{globalQuery}".</p>
+                  <p className="bio-body text-slate-500 dark:text-slate-400">No organizations matched "{globalQuery}".</p>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {unifiedResult.employers.slice(0, 6).map((emp) => (
@@ -444,11 +448,11 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                         onClick={() => navigate(`/career-directory/employers/${emp.slug}`)}
                         className="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#14A3A0] transition-colors space-y-1.5 cursor-pointer"
                       >
-                        <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        <div className="text-sm md:text-[11px] font-medium text-slate-500 dark:text-slate-400">
                           <span className="font-semibold text-[#14A3A0]">{emp.sectorName}</span> · {emp.headquarters}, {emp.headquartersState}
                         </div>
-                        <div className="text-sm font-bold text-[#0B2A5B] dark:text-white">{emp.name}</div>
-                        <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">{emp.description}</p>
+                        <div className="bio-card-title text-[#0B2A5B] dark:text-white">{emp.name}</div>
+                        <p className="bio-card-desc text-slate-600 dark:text-slate-300 line-clamp-2">{emp.description}</p>
                       </button>
                     ))}
                   </div>
@@ -457,8 +461,8 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
 
               {/* Matched Roles */}
               <section className="space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-lg font-bold text-[#0B2A5B] dark:text-white">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="bio-h2 text-[#0B2A5B] dark:text-white">
                     {globalQuery.trim()
                       ? `Matching Career Roles (${unifiedResult.counts.roles})`
                       : 'Representative Biotechnology Roles'}
@@ -472,14 +476,14 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                           : '/career-directory/roles',
                       )
                     }
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#14A3A0] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[15px] md:text-xs font-semibold text-[#14A3A0] hover:underline cursor-pointer"
                   >
                     <span>Browse all roles</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
                 {unifiedResult.roles.length === 0 ? (
-                  <p className="text-sm text-slate-500 dark:text-slate-400">No roles matched "{globalQuery}".</p>
+                  <p className="bio-body text-slate-500 dark:text-slate-400">No roles matched "{globalQuery}".</p>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {unifiedResult.roles.slice(0, 6).map((role) => (
@@ -489,11 +493,11 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                         onClick={() => navigate(`/career-directory/roles/${role.slug}`)}
                         className="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#14A3A0] transition-colors space-y-1.5 cursor-pointer"
                       >
-                        <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        <div className="text-sm md:text-[11px] font-medium text-slate-500 dark:text-slate-400">
                           <span className="font-semibold text-[#14A3A0]">{role.jobFamily}</span> · {role.workType}
                         </div>
-                        <div className="text-sm font-bold text-[#0B2A5B] dark:text-white">{role.title}</div>
-                        <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">{role.workDescription}</p>
+                        <div className="bio-card-title text-[#0B2A5B] dark:text-white">{role.title}</div>
+                        <p className="bio-card-desc text-slate-600 dark:text-slate-300 line-clamp-2">{role.workDescription}</p>
                       </button>
                     ))}
                   </div>
@@ -509,17 +513,41 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
       {/* ==================================================================== */}
       {section === 'employers' && (
         <div className="space-y-6">
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm text-slate-600 dark:text-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <span>
               <strong>Directory Reference Notice:</strong> Every listing below represents a verified Indian biotechnology or life-sciences organization — not a claim of active recruitment. Check official careers links or the BIO-INEXA Live Jobs board for open vacancies.
             </span>
             <button
               type="button"
               onClick={() => navigate('/jobs')}
-              className="inline-flex items-center gap-1 font-semibold text-[#0B2A5B] dark:text-sky-300 hover:underline shrink-0 cursor-pointer"
+              className="min-h-[40px] inline-flex items-center gap-1.5 font-semibold text-[#0B2A5B] dark:text-sky-300 hover:underline shrink-0 cursor-pointer"
             >
-              <Briefcase className="w-3.5 h-3.5" />
+              <Briefcase className="w-4 h-4" />
               <span>Live Jobs Board</span>
+            </button>
+          </div>
+
+          <div className="p-4 rounded-xl bg-[#F0F6FA] dark:bg-[#0D1B2E] border border-[#CFE5FC] dark:border-[#1D3E66] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="space-y-1.5">
+              <div className="text-sm font-bold text-[#071D38] dark:text-white flex items-center gap-2">
+                <Globe2 className="w-4 h-4 text-[#0F7A6E] dark:text-[#66DCCB]" aria-hidden="true" />
+                <span>Looking for International Biotech Employers &amp; Research Institutes?</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <CountryFlagBadge country="USA" compact />
+                <CountryFlagBadge country="UK" compact />
+                <CountryFlagBadge country="Germany" compact />
+                <CountryFlagBadge country="Singapore" compact />
+                <CountryFlagBadge country="Switzerland" compact />
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/international-directory')}
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-[#071D38] hover:bg-[#12385A] dark:bg-[#0F7A6E] text-white text-sm font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+            >
+              <span>View 15-Country Employer Directory</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
 
@@ -533,7 +561,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
               }}
               placeholder="Search organization, activity, skill, or city..."
               aria-label="Search employers"
-              className="md:col-span-2 px-3.5 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:border-[#14A3A0]"
+              className="md:col-span-2 min-h-[44px] md:min-h-[40px] px-3.5 py-2 text-base md:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:border-[#14A3A0]"
             />
             <select
               value={empSector}
@@ -542,7 +570,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                 setEmpPage(1);
               }}
               aria-label="Filter employers by sector"
-              className="px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+              className="min-h-[44px] md:min-h-[40px] px-3 py-2 text-base md:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
             >
               <option value="all">All 16 Sectors</option>
               {STATIC_SECTORS.map((s) => (
@@ -558,7 +586,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                 setEmpPage(1);
               }}
               aria-label="Filter employers by state"
-              className="px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+              className="min-h-[44px] md:min-h-[40px] px-3 py-2 text-base md:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
             >
               <option value="all">All States &amp; UTs</option>
               {employersData.facets.states.map((st) => (
@@ -574,7 +602,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                 setEmpPage(1);
               }}
               aria-label="Filter employers by category"
-              className="px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+              className="min-h-[44px] md:min-h-[40px] px-3 py-2 text-base md:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
             >
               <option value="all">All Categories</option>
               {employersData.facets.categories.map((cat) => (
@@ -585,7 +613,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
             </select>
           </div>
 
-          <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm md:text-xs text-slate-600 dark:text-slate-400">
             <span>
               Showing <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-white">{employersData.items.length}</span> of{' '}
               <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-white">{employersData.total}</span> verified organizations
@@ -600,7 +628,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                   setEmpCategory('all');
                   setEmpPage(1);
                 }}
-                className="text-[#14A3A0] font-semibold hover:underline cursor-pointer"
+                className="min-h-[38px] md:min-h-0 text-[#14A3A0] font-semibold hover:underline cursor-pointer"
               >
                 Reset filters
               </button>
@@ -611,37 +639,37 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
             {employersData.items.map((emp) => (
               <article
                 key={emp.id}
-                className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#14A3A0] transition-colors flex flex-col justify-between gap-3"
+                className="p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#14A3A0] transition-colors flex flex-col justify-between gap-3"
               >
                 <div className="space-y-2">
-                  <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  <div className="text-sm md:text-[11px] font-medium text-slate-500 dark:text-slate-400">
                     <span className="font-semibold text-[#14A3A0]">{emp.sectorName}</span> · {emp.category}
                   </div>
-                  <h3 className="text-base font-bold text-[#0B2A5B] dark:text-white">
+                  <h3 className="bio-card-title text-[#0B2A5B] dark:text-white">
                     <button
                       type="button"
                       onClick={() => navigate(`/career-directory/employers/${emp.slug}`)}
-                      className="text-left hover:text-[#14A3A0] transition-colors cursor-pointer"
+                      className="bio-card-title text-left hover:text-[#14A3A0] transition-colors cursor-pointer"
                     >
                       {emp.name}
                     </button>
                   </h3>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                  <div className="text-sm md:text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     <span>
                       {emp.headquarters}, {emp.headquartersState}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed">
+                  <p className="bio-card-desc text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed">
                     {emp.description}
                   </p>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[15px] md:text-xs">
                   <button
                     type="button"
                     onClick={() => navigate(`/career-directory/employers/${emp.slug}`)}
-                    className="font-semibold text-[#0B2A5B] dark:text-sky-300 hover:underline cursor-pointer"
+                    className="min-h-[40px] md:min-h-0 font-semibold text-[#0B2A5B] dark:text-sky-300 hover:underline cursor-pointer"
                   >
                     View Profile &rarr;
                   </button>
@@ -649,7 +677,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                     href={emp.officialCareersUrl || emp.officialWebsite}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-slate-500 hover:text-[#14A3A0]"
+                    className="min-h-[40px] md:min-h-0 inline-flex items-center gap-1 text-slate-500 hover:text-[#14A3A0]"
                   >
                     <span>{emp.officialCareersUrl ? 'Careers' : 'Website'}</span>
                     <ExternalLink className="w-3 h-3" />
@@ -660,7 +688,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
           </div>
 
           {employersData.totalPages > 1 && (
-            <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-800 text-xs">
+            <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-800 text-sm">
               <span className="font-mono tabular-nums text-slate-600 dark:text-slate-400">
                 Page {empPage} of {employersData.totalPages}
               </span>
@@ -669,7 +697,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                   type="button"
                   disabled={empPage <= 1}
                   onClick={() => setEmpPage((p) => p - 1)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                  className="min-h-[40px] px-3.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
                 >
                   Previous
                 </button>
@@ -677,7 +705,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                   type="button"
                   disabled={empPage >= employersData.totalPages}
                   onClick={() => setEmpPage((p) => p + 1)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                  className="min-h-[40px] px-3.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
                 >
                   Next
                 </button>
@@ -765,7 +793,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
       {/* ==================================================================== */}
       {section === 'roles' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
             <input
               type="text"
               value={roleSearch}
@@ -775,7 +803,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
               }}
               placeholder="Search role title, skill (HPLC, NGS, GMP), or task..."
               aria-label="Search career roles"
-              className="md:col-span-2 px-3.5 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:border-[#14A3A0]"
+              className="md:col-span-2 min-h-[44px] md:min-h-[40px] px-3.5 py-2 text-base md:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:border-[#14A3A0]"
             />
             <select
               value={roleFamily}
@@ -784,7 +812,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                 setRolePage(1);
               }}
               aria-label="Filter roles by job family"
-              className="px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+              className="min-h-[44px] md:min-h-[40px] px-3 py-2 text-base md:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
             >
               <option value="all">All 8 Job Families</option>
               {rolesData.facets.jobFamilies.map((jf) => (
@@ -800,7 +828,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                 setRolePage(1);
               }}
               aria-label="Filter roles by work type"
-              className="px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+              className="min-h-[44px] md:min-h-[40px] px-3 py-2 text-base md:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
             >
               <option value="all">All Work Types</option>
               {rolesData.facets.workTypes.map((wt) => (
@@ -816,7 +844,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                 setRolePage(1);
               }}
               aria-label="Filter roles by experience level"
-              className="px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+              className="min-h-[44px] md:min-h-[40px] px-3 py-2 text-base md:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
             >
               <option value="all">All Career Stages</option>
               {rolesData.facets.experienceLevels.map((el) => (
@@ -827,7 +855,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
             </select>
           </div>
 
-          <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm md:text-xs text-slate-600 dark:text-slate-400">
             <span>
               Showing <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-white">{rolesData.items.length}</span> of{' '}
               <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-white">{rolesData.total}</span> distinct career roles
@@ -843,7 +871,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                   setRoleExp('all');
                   setRolePage(1);
                 }}
-                className="text-[#14A3A0] font-semibold hover:underline cursor-pointer"
+                className="min-h-[38px] md:min-h-0 text-[#14A3A0] font-semibold hover:underline cursor-pointer"
               >
                 Reset filters
               </button>
@@ -856,18 +884,18 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                 key={role.id}
                 type="button"
                 onClick={() => navigate(`/career-directory/roles/${role.slug}`)}
-                className="text-left p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#14A3A0] transition-colors flex flex-col justify-between gap-3 cursor-pointer"
+                className="text-left p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#14A3A0] transition-colors flex flex-col justify-between gap-3 cursor-pointer"
               >
                 <div className="space-y-1.5">
-                  <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  <div className="text-sm md:text-[11px] font-medium text-slate-500 dark:text-slate-400">
                     <span className="font-semibold text-[#14A3A0]">{role.jobFamily}</span> · {role.workType}
                   </div>
-                  <h3 className="text-base font-bold text-[#0B2A5B] dark:text-white">{role.title}</h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed">
+                  <h3 className="bio-card-title text-[#0B2A5B] dark:text-white">{role.title}</h3>
+                  <p className="bio-card-desc text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed">
                     {role.workDescription}
                   </p>
                 </div>
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-sm md:text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
                   <span>{role.typicalExperienceLevel}</span>
                   <span className="font-semibold text-[#0B2A5B] dark:text-sky-300">Role Guide &rarr;</span>
                 </div>
@@ -876,7 +904,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
           </div>
 
           {rolesData.totalPages > 1 && (
-            <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-800 text-xs">
+            <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-800 text-sm md:text-xs">
               <span className="font-mono tabular-nums text-slate-600 dark:text-slate-400">
                 Page {rolePage} of {rolesData.totalPages}
               </span>
@@ -885,7 +913,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                   type="button"
                   disabled={rolePage <= 1}
                   onClick={() => setRolePage((p) => p - 1)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                  className="min-h-[40px] md:min-h-0 px-3.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
                 >
                   Previous
                 </button>
@@ -893,7 +921,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                   type="button"
                   disabled={rolePage >= rolesData.totalPages}
                   onClick={() => setRolePage((p) => p + 1)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                  className="min-h-[40px] md:min-h-0 px-3.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
                 >
                   Next
                 </button>
@@ -902,11 +930,11 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
           )}
           {/* Nov 2026 Directory PDF — Job Family Map & Important Eligibility Cautions */}
           <section className="space-y-4 pt-6 border-t border-slate-200 dark:border-slate-800">
-            <h3 className="text-base font-bold text-[#0B2A5B] dark:text-white">
+            <h3 className="bio-h3 text-[#0B2A5B] dark:text-white">
               Job Family Map: Where a Biotechnology Degree Can Be Applied
             </h3>
-            <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900">
-              <table className="w-full text-left border-collapse text-xs">
+            <div className="bio-table-wrap border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900">
+              <table className="w-full text-left border-collapse text-sm md:text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-400">
                     <th className="py-2.5 px-4 font-semibold">Work Area</th>
@@ -917,7 +945,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                 <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                   {PDF_2026_JOB_FAMILY_MAP.map((row) => (
                     <tr key={row.workArea} className="align-top">
-                      <td className="py-2.5 px-4 font-bold text-[#0B2A5B] dark:text-white whitespace-nowrap">
+                      <td className="py-2.5 px-4 font-bold text-[#0B2A5B] dark:text-white sm:whitespace-nowrap">
                         {row.workArea}
                       </td>
                       <td className="py-2.5 px-4 text-slate-700 dark:text-slate-300">{row.typicalTasks}</td>
@@ -927,7 +955,7 @@ export const CareerDirectoryPage: React.FC<{ initialSection?: CareerDirectorySec
                 </tbody>
               </table>
             </div>
-            <div className="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 space-y-2 text-xs text-amber-950 dark:text-amber-200">
+            <div className="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 space-y-2 text-sm md:text-xs text-amber-950 dark:text-amber-200">
               <h4 className="font-bold">Important Eligibility Cautions</h4>
               <ul className="list-disc pl-5 space-y-1">
                 {PDF_2026_ELIGIBILITY_CAUTIONS.map((caution) => (
